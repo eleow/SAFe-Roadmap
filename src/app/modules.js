@@ -7,6 +7,13 @@
 //
 // Order matters: later files may use anything defined by earlier ones.
 module.exports = [
+  { file: 'constants.js', pure: true },
   { file: 'dates.js', pure: true },
+  { file: 'pis.js', pure: true },
+  { file: 'rules.js', pure: true },
+  { file: 'selectors.js', pure: true },
+  { file: 'ops.js', pure: true },
+  { file: 'serialize.js', pure: true },
+  { file: 'sample.js', pure: true },
   { file: 'main.js', pure: false },
 ];

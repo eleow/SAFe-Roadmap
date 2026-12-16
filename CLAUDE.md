@@ -14,7 +14,9 @@ Agreed requirements and decisions live in `docs/requirements.md`. Keep that file
 - Source for the real tool is in `src/app/`. **Every `.js` file there must be listed in `src/app/modules.js`** (in load order, with `pure: true|false`); a test enforces this.
 - Modules marked `pure: true` must not touch the DOM or browser globals (a test enforces this). Put logic there so it can be unit-tested; keep page code in `pure: false` modules.
 - Never put a literal `</script` or `<!--` in source; the build refuses it.
-- The prototype in `src/ui-prototype/` is the behavioural reference. Port its rules into pure modules (M2), do not rewrite behaviour.
+- The prototype in `src/ui-prototype/` is the behavioural reference. M2 ported its rules into the pure modules; `tests/unit/parity.test.js` compares the two, so do not change a rule in one without the other (or record the difference in that test).
+- All edits go through `src/app/ops.js` (never change data in place). Each returns `{ok, data}` or `{ok:false, errors}` and has passed `validateRoadmap`. Add new rules to `rules.js` so import, loading and editing share them.
+- Milestone status: M1 (scaffold) and M2 (core domain) are done. Next is M3 (static board). See `docs/implementation-plan.md`.
 
 ## Layout
 

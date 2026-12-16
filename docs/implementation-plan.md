@@ -122,7 +122,7 @@ Acceptance tests are derived directly from `requirements.md`; each rule in secti
 | # | Milestone | Done when |
 |---|---|---|
 | M1 | Project scaffold | **Done.** Module layout, build script producing `dist/safe-roadmap.html`, test runner wired up, CI-free local `npm test` |
-| M2 | Core domain | `state.js`, `rules.js`, `storage.js` with unit tests; import/export round trip passes |
+| M2 | Core domain | **Done.** Pure modules for constants, PIs/sprints/snapping, validation, selectors, edit operations and import/export, with unit tests and a parity test against the prototype; import/export round trip passes |
 | M3 | Static board | All five rows render in all three views from state, matching the prototype visually |
 | M4 | Interaction | Drag, resize, snapping, highlight, hover, connector, LATE flag; undo/redo |
 | M5 | Dialogs and settings | Item, PI, funding and import dialogs with validation and PI-change preview |
@@ -136,10 +136,43 @@ M2 can proceed in parallel with M3 once the data model is frozen; M4 onwards is 
 
 - **Module list:** `src/app/modules.js` is the single list of source files, in load order, each marked `pure: true` (no DOM, unit-tested in Node) or `pure: false` (browser only). The build and the tests both read it, so they cannot disagree.
 - **Build:** `scripts/build.js` (no dependencies) inlines `styles.css` and every module into `index.template.html`, wrapping the code in one strict-mode function so nothing leaks to `window`. It refuses to build if source contains a literal `</script` or `<!--`, if a module is missing or listed twice, or if a template placeholder is missing or duplicated. Output is deterministic (CRLF is normalised to LF).
-- **Tests:** Node's built-in runner, nothing to install (`npm test`, 24 tests). Pure modules are loaded into an empty sandbox, so a "pure" module that touches the DOM fails. `purity.test.js` also fails if a `.js` file in `src/app/` is not in `modules.js`.
+- **Tests:** Node's built-in runner, nothing to install (`npm test`; 24 tests at M1, 146 after M2). Pure modules are loaded into an empty sandbox, so a "pure" module that touches the DOM fails. `purity.test.js` also fails if a `.js` file in `src/app/` is not in `modules.js`.
 - **`dist/` is not committed** (build output). How the finished file is published (committed, GitHub release, or Pages) is decided at M8.
-- **Only `dates.js` exists so far.** It is the first pure module (day arithmetic in UTC, so time zones and daylight saving cannot shift dates). The rest of the pure modules arrive in M2.
+- **`dates.js`** was the first pure module (day arithmetic in UTC, so time zones and daylight saving cannot shift dates). The rest arrived in M2 (below).
 - **Not yet in M1:** Playwright end-to-end tests (planned for M4 when there is interaction to test).
+
+### M2 as built
+
+All modules below are pure (no DOM) and listed in `src/app/modules.js` in load order.
+
+| Module | Responsibility |
+|---|---|
+| `constants.js` | Schema version, status codes, type and kind lists, ID pattern, size limits, date window (2000-01-01 to 2099-12-31) |
+| `dates.js` | UTC day arithmetic (from M1) |
+| `pis.js` | Finding PIs, sprint layout (2-week default, IP sprint last), the IP-sprint overlap test, and all drag/resize snapping: features to sprints (Single PI view), features by day (other views), epics to whole PIs, fitting items after PI edits |
+| `rules.js` | `validateRoadmap` (the single validation function), PI validation, item lookup, ID uniqueness, ID suggestion, funding-source usage |
+| `selectors.js` | Late test, selection links, feature lane packing, how many PIs each view shows, the visible range |
+| `ops.js` | Edits as functions that never change their input: title, new item, add, update (with ID rename that repoints links), delete (with an impact preview), drag, PI changes (with a preview), funding sources |
+| `serialize.js` | Export, import parsing, summary, safe file names, and the escaped text used for the embedded "Save as HTML" data |
+| `sample.js` | The sample roadmap (same data as the prototype) and an empty roadmap |
+
+Design decisions made while building M2:
+- **Every edit returns `{ ok, data }` or `{ ok:false, errors }`, and a successful result has always passed `validateRoadmap`.** A bad edit cannot reach the screen or storage. Because inputs are never changed, undo/redo (M4) is just keeping old copies.
+- **One validation function** serves import, loading saved data and every edit, so the rules cannot drift apart.
+- **Drags are computed from the dates the drag began with** (`originalDates`), so a drag is repeatable and reversible.
+- **Deleting an epic that is a feature's only epic is allowed**; the feature is left with no epic. `deleteImpact` lists those features so the UI can warn first. Deleting a milestone unlinks features but keeps their need-by dates.
+- **When PI dates change,** an epic whose end is no longer inside a PI snaps to the *nearest* PI end (not the new end of the PI it used to be in). `previewPiChange` lists every item that would move so the dialog can show it before saving.
+- **Funding sources in use cannot be removed**, and the error names the epics and features using them.
+- **Limits added** (not in the prototype): names 200 characters, descriptions 5,000, Jira keys 40, imported files 10 million characters, error lists capped at 25.
+- **Reading files, downloads and localStorage stay in browser-only modules** (M3 onwards); `serialize.js` only deals with text.
+
+Verification:
+- **146 tests** pass (`npm test`), including thousands of generated cases.
+- **Parity test** (`tests/unit/parity.test.js`) pulls the prototype's own rule functions out of `src/ui-prototype/index.html` and compares them with the new code over about 5,000 snapping cases, sprint layouts for many PI lengths, and IP-warning ranges. It also checks the sample data matches the prototype's.
+- **Random-drag test:** 1,500 random drags across all kinds, views and modes never produced invalid data.
+- **Mutation check:** 15 deliberate bugs were introduced one at a time (weaker uniqueness, features spanning PIs, epics ending mid-PI, wrong late rule, overlapping lanes, no IP sprint, renames not updating links, dangling milestone links, removable used funding sources, ignored highlighted epic, unescaped embedded data, colours not lower-cased, impossible dates accepted); the tests caught every one.
+
+Known differences from the prototype (intentional): every edit is validated; day numbers count from 1970 and the allowed date window is 2000 to 2099 (the prototype used 2025 to 2029); a feature may have no epic.
 
 ## 11. Risks
 
