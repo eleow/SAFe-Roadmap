@@ -121,7 +121,7 @@ Acceptance tests are derived directly from `requirements.md`; each rule in secti
 
 | # | Milestone | Done when |
 |---|---|---|
-| M1 | Project scaffold | Module layout, build script producing `dist/safe-roadmap.html`, test runner wired up, CI-free local `npm test` |
+| M1 | Project scaffold | **Done.** Module layout, build script producing `dist/safe-roadmap.html`, test runner wired up, CI-free local `npm test` |
 | M2 | Core domain | `state.js`, `rules.js`, `storage.js` with unit tests; import/export round trip passes |
 | M3 | Static board | All five rows render in all three views from state, matching the prototype visually |
 | M4 | Interaction | Drag, resize, snapping, highlight, hover, connector, LATE flag; undo/redo |
@@ -131,6 +131,15 @@ Acceptance tests are derived directly from `requirements.md`; each rule in secti
 | M8 | Release | README user guide, sample JSON in `docs/`, version tag |
 
 M2 can proceed in parallel with M3 once the data model is frozen; M4 onwards is sequential.
+
+### M1 as built
+
+- **Module list:** `src/app/modules.js` is the single list of source files, in load order, each marked `pure: true` (no DOM, unit-tested in Node) or `pure: false` (browser only). The build and the tests both read it, so they cannot disagree.
+- **Build:** `scripts/build.js` (no dependencies) inlines `styles.css` and every module into `index.template.html`, wrapping the code in one strict-mode function so nothing leaks to `window`. It refuses to build if source contains a literal `</script` or `<!--`, if a module is missing or listed twice, or if a template placeholder is missing or duplicated. Output is deterministic (CRLF is normalised to LF).
+- **Tests:** Node's built-in runner, nothing to install (`npm test`, 24 tests). Pure modules are loaded into an empty sandbox, so a "pure" module that touches the DOM fails. `purity.test.js` also fails if a `.js` file in `src/app/` is not in `modules.js`.
+- **`dist/` is not committed** (build output). How the finished file is published (committed, GitHub release, or Pages) is decided at M8.
+- **Only `dates.js` exists so far.** It is the first pure module (day arithmetic in UTC, so time zones and daylight saving cannot shift dates). The rest of the pure modules arrive in M2.
+- **Not yet in M1:** Playwright end-to-end tests (planned for M4 when there is interaction to test).
 
 ## 11. Risks
 

@@ -11,8 +11,11 @@ desktop.ini
 # Claude Code local settings
 .claude/settings.local.json
 
-# Node (if tooling is added later)
+# Node
 node_modules/
+
+# Build output (regenerate with: npm run build). Publishing a built file is decided at milestone M8.
+dist/
 
 # Logs and temp
 *.log

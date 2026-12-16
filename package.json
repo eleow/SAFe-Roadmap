@@ -1,0 +1,14 @@
+{
+  "name": "safe-roadmap",
+  "version": "0.1.0",
+  "description": "Standalone single-file HTML SAFe roadmap tool (epics, features, enablers, milestones).",
+  "private": true,
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "node scripts/build.js",
+    "test": "node --test \"tests/unit/*.test.js\" \"tests/build/*.test.js\""
+  }
+}

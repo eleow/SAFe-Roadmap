@@ -6,6 +6,12 @@
       "runtimeExecutable": "python",
       "runtimeArgs": ["-m", "http.server", "8765", "--directory", "src/ui-prototype"],
       "port": 8765
+    },
+    {
+      "name": "app-dist",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8766", "--directory", "dist"],
+      "port": 8766
     }
   ]
 }

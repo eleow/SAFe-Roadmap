@@ -8,9 +8,18 @@ A standalone single-file HTML SAFe roadmap tool (no backend, no build step). Cur
 
 Agreed requirements and decisions live in `docs/requirements.md`. Keep that file current when decisions change. The data shape is in `docs/data-model.md`.
 
+## Build and test
+
+- `npm test` runs the Node built-in tests (no dependencies). `npm run build` writes `dist/safe-roadmap.html` (git-ignored).
+- Source for the real tool is in `src/app/`. **Every `.js` file there must be listed in `src/app/modules.js`** (in load order, with `pure: true|false`); a test enforces this.
+- Modules marked `pure: true` must not touch the DOM or browser globals (a test enforces this). Put logic there so it can be unit-tested; keep page code in `pure: false` modules.
+- Never put a literal `</script` or `<!--` in source; the build refuses it.
+- The prototype in `src/ui-prototype/` is the behavioural reference. Port its rules into pure modules (M2), do not rewrite behaviour.
+
 ## Layout
 
 - `src/ui-prototype/`: HTML prototypes. `index.html` is the roadmap; `hatch-options.html` was a one-off design aid.
+- `src/app/`: source of the real tool (modules, template, styles). `scripts/build.js` assembles it.
 - `docs/`: requirements, data model, implementation plan
 - `tests/`: test plan and cases
 - `skills/`: reusable Claude skills for this project
