@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Technical enabler hatch options</title>
+<style>
+body{font:13px/1.35 Segoe UI,Arial,sans-serif;color:#1f2933;margin:0;padding:16px 20px;background:#f4f6f8}
+h1{font-size:16px;margin:0 0 4px}p{margin:0 0 14px;color:#6b7684}
+.opt{background:#fff;border:1px solid #d9dde3;border-radius:6px;padding:10px 12px;margin-bottom:12px}
+.opt h2{font-size:13px;margin:0 0 2px}.opt small{color:#6b7684;display:block;margin-bottom:8px}
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.bar{height:28px;border-radius:4px;font-size:12px;padding:5px 10px;white-space:nowrap;overflow:hidden;border:1px solid #0003;box-shadow:0 1px 2px #0002;position:relative}
+.ty{display:inline-block;font-weight:700;font-size:10px;border:1px solid #333;border-radius:3px;padding:0 3px;margin-right:4px;color:#333;background:#fff}
+.ref .bar{background:#fff}
+/* A: fine, low-contrast white cross-hatch */
+.A{background-image:repeating-linear-gradient(45deg,#ffffff38 0 1px,#0000 1px 7px),repeating-linear-gradient(-45deg,#ffffff38 0 1px,#0000 1px 7px)}
+/* B: fine, low-contrast dark cross-hatch */
+.B{background-image:repeating-linear-gradient(45deg,#00000026 0 1px,#0000 1px 7px),repeating-linear-gradient(-45deg,#00000026 0 1px,#0000 1px 7px)}
+/* C: wide-spaced very faint cross-hatch */
+.C{background-image:repeating-linear-gradient(45deg,#ffffff4d 0 1px,#0000 1px 10px),repeating-linear-gradient(-45deg,#ffffff4d 0 1px,#0000 1px 10px)}
+/* D: cross-hatch fading out behind the text (hatch only on the right) */
+.D::before{content:"";position:absolute;inset:0;background-image:repeating-linear-gradient(45deg,#ffffff59 0 1px,#0000 1px 7px),repeating-linear-gradient(-45deg,#ffffff59 0 1px,#0000 1px 7px);-webkit-mask-image:linear-gradient(90deg,#0000 35%,#000);mask-image:linear-gradient(90deg,#0000 35%,#000);pointer-events:none}
+.D>*{position:relative}
+/* E: orthogonal grid (square cross-hatch), faint */
+.E{background-image:repeating-linear-gradient(0deg,#ffffff40 0 1px,#0000 1px 7px),repeating-linear-gradient(90deg,#ffffff40 0 1px,#0000 1px 7px)}
+/* F: cross-hatch with a semi-opaque label plate behind the text */
+.F{background-image:repeating-linear-gradient(45deg,#ffffff4d 0 1px,#0000 1px 6px),repeating-linear-gradient(-45deg,#ffffff4d 0 1px,#0000 1px 6px)}
+.F .lbl{background:var(--plate);padding:1px 6px;border-radius:3px;margin-left:-2px}
+</style></head><body>
+<h1>Technical enabler pattern options</h1>
+<p>Each row shows one option on the five funding colours (B1 violet, B2 blue, B3 green, B4 yellow, B5 orange). The first row is a plain feature for comparison. Pick a letter, or tell me to tweak one (denser, fainter, darker lines).</p>
+<div id="root"></div>
+<script>
+const C=[['B1','#8e44ad'],['B2','#2f80ed'],['B3','#27ae60'],['B4','#f1c40f'],['B5','#e67e22']];
+const textOn=c=>{const n=parseInt(c.slice(1),16),r=n>>16,g=n>>8&255,b=n&255;return (0.299*r+0.587*g+0.114*b)/255>0.6?'#111':'#fff'};
+const O=[
+['Reference: feature (solid fill)','What a feature looks like, so you can compare text legibility.','ref',0],
+['A - Fine white cross-hatch, faint','Thin light diagonals in both directions, 7px spacing, low opacity.','A',0],
+['B - Fine dark cross-hatch, faint','Same grid but with dark lines. Works best on yellow/orange, subtler on violet.','B',0],
+['C - Wide, very faint white cross-hatch','10px spacing so more solid colour shows through behind the text.','C',0],
+['D - Cross-hatch fading out behind the text','Pattern is strongest at the right edge and fades to solid colour under the label.','D',0],
+['E - Square grid (orthogonal cross-hatch)','Horizontal and vertical fine lines instead of diagonals.','E',0],
+['F - Cross-hatch with a text plate','Denser cross-hatch, but the label sits on a soft plate of the fill colour so it stays readable.','F',1]];
+document.getElementById('root').innerHTML=O.map(([t,d,k,plate])=>`<div class="opt ${k=='ref'?'ref':''}"><h2>${t}</h2><small>${d}</small><div class="grid">${C.map(([n,c])=>{const tc=textOn(c);
+const style=k=='ref'?`background:${c};color:${tc}`:`background-color:${c};color:${tc};--plate:${c}e6`;
+const inner=`<span class="ty">T</span>${k=='F'?'<span class="lbl">':''}Data lake ingestion${k=='F'?'</span>':''}`;
+return `<div class="bar ${k=='ref'?'':k}" style="${style}">${k=='D'?`<span>${inner}</span>`:inner}</div>`}).join('')}</div></div>`).join('');
+</script></body></html>

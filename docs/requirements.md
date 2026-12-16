@@ -1,0 +1,120 @@
+# Requirements and decisions log
+
+Agreed during the planning interview. Update this file when a decision changes.
+
+## Purpose
+
+A standalone HTML page to create and plan features and enablers across:
+1. A single PI
+2. A roadmap across 3 PIs
+3. A longer-term product roadmap
+
+## Views and time axis
+
+One dataset shown at three zoom levels. Each view starts at a chosen PI.
+
+| View | PIs shown | Time axis |
+|---|---|---|
+| Single PI | 1 | Weeks |
+| PI roadmap | 3 | Months |
+| Product roadmap | up to 6 in the prototype (18-36 months target) | Quarters |
+
+## Rows (top to bottom)
+
+1. Month / year
+2. PI (name plus start and end dates)
+3. Milestones and deliverables
+4. Epics
+5. Features and technical enablers
+
+## PI calendar
+
+- Fully custom start and end date per PI; editable by clicking a PI header or via the PI dates dialog.
+- Saving re-snaps epics to PI boundaries and fits features inside their PI.
+- Overlapping PIs and end-before-start are rejected.
+- Prototype test data: PI 07 (1 Oct 2026 - 31 Jan 2027), PI 08 (1 Feb - 31 May 2027), PI 09 (1 Jun - 30 Sep 2027), PI 10 (1 Oct 2027 - 31 Jan 2028), PI 11 (1 Feb - 31 May 2028), PI 12 (1 Jun - 30 Sep 2028).
+
+## Items
+
+| Item | Rules |
+|---|---|
+| Epic | Snaps to whole PIs (starts at the beginning of a PI, ends at the end of a PI). One funding source. |
+| Feature (F) | Within a single PI. One funding source (defaults to the first linked epic's). |
+| Technical enabler (T) | Same as feature; drawn with a faint white cross-hatch. |
+| Milestone / deliverable | Single date. No funding source. Draggable. |
+
+- Epics to features and enablers is **many-to-many**.
+- Linkage is shown only by highlighting when an epic or feature is selected (no stripes or chips).
+- Features and enablers can carry an optional **need-by date**, optionally linked to a milestone or deliverable.
+- The need-by connector appears on hover only. If the finish date is after the need-by date the item is flagged (red LATE tag, red marker and connector).
+
+## Colour and status
+
+- **Fill colour = funding source.** Configurable list with a name and a customisable colour. Defaults: B1 violet, B2 blue, B3 green, B4 yellow, B5 orange.
+- Funding source is edited in the edit dialog, not by dragging. A source in use cannot be removed.
+- **Status** (not started, in progress, done, at risk) is shown as an icon, **only in the Single PI view**.
+
+## Interaction
+
+- All items are draggable: epics move by whole PIs, features by day within a PI, milestones by day.
+- Epics, features and enablers can be resized by their edges (epics in whole PIs).
+- Double-click any item to open an editable details dialog (dates, funding source, status, links).
+- Items can be added via buttons: + Epic, + Feature, + Enabler, + Milestone.
+
+## Descriptions
+
+Epics, features, enablers, milestones and deliverables each have an optional description, edited in the details dialog and shown in the hover tooltip.
+
+## Title
+
+The roadmap has an editable title in the page header (click to rename; Enter confirms, Escape reverts, blank is ignored). It is part of the export and import data, appears as the browser tab title, and names the exported and saved files.
+
+## Built-in default data (Save as HTML)
+
+- **💾 Save as HTML** downloads a copy of the page with the **current** roadmap built in. Anyone opening that file starts from that data instead of the sample data.
+- To make **imported** data the default, import it first, then use Save as HTML.
+- A web page cannot overwrite its own file, so this always downloads a **copy**; the file you are using is not changed, and later edits are not written back into it. Make a new copy to update it.
+- Corrupt or invalid built-in data falls back to the sample data with a visible banner.
+- **Conflict rule (decided):** when the browser already holds auto-saved data for the file, the **saved data wins**. A **Reset to built-in data** button (with confirmation) discards the saved data and reloads the embedded roadmap. The button appears only for files that have built-in data.
+
+## Persistence
+
+localStorage auto-save (planned) plus JSON import and export.
+
+- **Export** downloads the whole roadmap as `safe-roadmap-YYYY-MM-DD.json` (format in [data-model.md](data-model.md)).
+- **Import** validates the file first and changes nothing if it is invalid (the dialog lists the problems). A valid file replaces the whole roadmap after confirmation.
+- Import checks: version, PIs (valid, non-overlapping), funding sources (unique), epics on PI boundaries, features inside one PI, valid links, unique IDs, valid statuses.
+
+## IDs and Jira keys
+
+- Every item has an **ID** the user can edit in the details dialog. IDs must be unique across all epics, features, enablers, milestones and deliverables (case-insensitive); the dialog checks this as the user types, and import enforces it too.
+- An ID is 1 to 30 characters: letters, digits, dots, dashes and underscores (no spaces).
+- **Renaming an ID updates every link** that points to it (epic links and milestone links on features, and the current selection).
+- Changing a feature's type suggests a matching ID (F1 to T3) only while the ID still looks auto-generated; a custom ID is never changed automatically.
+- A separate optional **Jira key** field (up to 40 characters) holds external references. It does not affect the ID and is **not checked for uniqueness**. It shows in the hover tooltip and is part of export/import.
+
+## Sprints and snapping
+
+- Each PI is divided into sprints (default 2 weeks, set per PI). In the **Single PI view**, dragging and resizing features and enablers **snaps to sprints**.
+- The **last sprint of every PI is the Innovation and Planning (IP) sprint**, shown as a labelled band in the Single PI view.
+- Planning a feature or enabler in the IP sprint **shows a warning but is allowed** (advisory, never blocks save or import).
+- A feature that is **off a sprint boundary** (from import or the 3-PI view) is shown as it is in the Single PI view and snaps to sprints only when next moved or resized.
+- In the 3-PI and Product views, dragging is by day (assumption, not yet confirmed).
+- PIs with no data are always shown on the roadmap.
+- Epics always start at the start of a PI and end at the end of a PI.
+
+## Selection and keys
+
+- Click highlights linked items. `Escape` clears the highlight. A mistaken move is reversed with undo, so there is no cancel-drag gesture.
+
+## Defaults
+
+- A new feature or enabler defaults to the currently highlighted epic if one is selected, otherwise the first epic. Its funding source follows that epic until changed.
+
+## Future versions
+
+- Team swimlanes: **Single PI view only**. Not for the 3-PI or Product views.
+
+## Open questions
+
+None outstanding.

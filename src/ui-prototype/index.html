@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>SAFe Roadmap - layout mockup v4</title>
+<style>
+:root{--lab:140px;--line:#d9dde3;--ink:#1f2933;--mut:#6b7684}
+*{box-sizing:border-box}body{font:13px/1.35 Segoe UI,Arial,sans-serif;color:var(--ink);margin:0;background:#f4f6f8}
+header{padding:10px 16px;background:#fff;border-bottom:1px solid var(--line);display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+header h1{font-size:16px;margin:0}
+#title{font:inherit;font-weight:700;font-size:16px;color:var(--ink);border:1px solid transparent;border-radius:4px;padding:3px 6px;background:transparent;min-width:12ch;max-width:60vw}
+#title:hover{border-color:var(--line);background:#fafbfc}#title:focus{border-color:#1f4e8c;background:#fff;outline:none}
+.tabs button,header .set{border:1px solid var(--line);background:#fff;padding:5px 12px;cursor:pointer;font:inherit}
+.tabs button.on{background:#1f4e8c;color:#fff;border-color:#1f4e8c}
+header select{font:inherit;padding:4px}
+header .spacer{flex:1}
+.legend{display:flex;gap:14px;color:var(--mut);font-size:12px;flex-wrap:wrap;align-items:center;padding:6px 16px;background:#fff;border-bottom:1px solid var(--line)}
+.legend b{color:var(--ink)}
+.legend .sw{display:inline-block;width:12px;height:12px;border-radius:2px;vertical-align:-2px;margin-right:3px;border:1px solid #0003}
+.note{padding:8px 16px;color:var(--mut);font-size:12px}
+.board{margin:8px 16px 24px;background:#fff;border:1px solid var(--line);position:relative;user-select:none}
+.row{display:flex;border-bottom:1px solid var(--line);position:relative}
+.lab{width:var(--lab);flex:none;padding:8px;font-weight:600;background:#fafbfc;border-right:1px solid var(--line);font-size:12px}
+.lab small{display:block;font-weight:400;color:var(--mut)}
+.track{flex:1;position:relative;overflow:hidden}
+.pt{position:absolute;top:0;bottom:0;border-left:2px solid #b8c0cc;pointer-events:none}
+.yr{position:absolute;top:0;height:22px;text-align:center;font-weight:700;padding:3px;background:#f0f2f5;border-left:2px solid #b8c0cc}
+.cell{position:absolute;text-align:center;padding:5px 0;border-left:1px solid var(--line);font-size:12px;overflow:hidden;white-space:nowrap}
+.cell.wk{font-size:11px;color:var(--mut);padding:3px 0}
+.pib{position:absolute;top:0;bottom:0;text-align:center;padding:7px 0;font-weight:700;background:#e8f0fb;color:#1f4e8c;border-left:2px solid #b8c0cc;border-right:2px solid #b8c0cc;overflow:hidden;white-space:nowrap;cursor:pointer}
+.pib small{display:block;font-weight:400;color:#3b5a85;font-size:11px}
+.pib:hover{background:#d6e5fa}
+.bar{position:absolute;height:28px;border-radius:4px;font-size:12px;padding:5px 10px 5px 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:grab;border:1px solid #0003;box-shadow:0 1px 2px #0002}
+.bar.T{background-image:repeating-linear-gradient(45deg,#ffffff38 0 1px,#0000 1px 7px),repeating-linear-gradient(-45deg,#ffffff38 0 1px,#0000 1px 7px)}
+.lab button.add{display:block;margin-top:6px;font:inherit;font-size:11px;font-weight:600;padding:3px 8px;border:1px dashed #1f4e8c;color:#1f4e8c;background:#fff;border-radius:4px;cursor:pointer}
+.lab button.add:hover{background:#e8f0fb}
+.bar .h{position:absolute;top:0;bottom:0;width:7px;cursor:ew-resize;z-index:2}.bar .h.l{left:0}.bar .h.r{right:0}
+.ic{display:inline-block;width:15px;height:15px;line-height:15px;text-align:center;border-radius:50%;font-size:10px;font-weight:700;margin-right:5px;background:#fff;vertical-align:1px}
+.ic.ns{color:#6b7684;border:1px solid #6b7684}.ic.ip{color:#2f6fd0;border:1px solid #2f6fd0}.ic.dn{color:#1e8449;border:1px solid #1e8449}.ic.ar{color:#fff;background:#c0392b;border:1px solid #c0392b}
+.ty{display:inline-block;font-weight:700;font-size:10px;border:1px solid #333;border-radius:3px;padding:0 3px;margin-right:4px;color:#333;background:#fff}
+.late{background:#c0392b;color:#fff;font-size:10px;font-weight:700;padding:1px 5px;border-radius:3px;margin-left:8px;border:1px solid #fff}
+.dim{opacity:.18}.hl{outline:3px solid #111;outline-offset:1px;z-index:5}
+.ms{position:absolute;top:8px;width:0;cursor:grab}
+.ms b.d{display:block;width:16px;height:16px;background:#555;transform:rotate(45deg);margin:0 0 0 -8px;border-radius:2px}
+.ms.dl b.d{background:#fff;border:3px solid #555}
+.ms span{position:absolute;top:22px;left:-55px;width:110px;text-align:center;font-size:11px;line-height:1.15}
+.ms.hl b.d{outline:3px solid #111;outline-offset:2px}
+.nb{position:absolute;width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:10px solid #555;margin-left:-6px;z-index:6}
+.nb.late{border-top-color:#c0392b}
+svg#ov{position:absolute;inset:0;pointer-events:none;z-index:20;width:100%;height:100%}
+#tip{position:fixed;background:#111;color:#fff;padding:6px 9px;border-radius:5px;font-size:12px;pointer-events:none;display:none;z-index:99;max-width:300px}
+dialog{border:1px solid #aab;border-radius:8px;padding:0;width:460px;box-shadow:0 10px 40px #0005}
+dialog::backdrop{background:#0004}
+dialog form{padding:16px;display:grid;gap:10px}
+dialog h2{margin:0;font-size:15px}
+dialog label{display:grid;gap:3px;font-size:12px;color:var(--mut)}
+dialog input,dialog select{font:inherit;padding:5px;border:1px solid #b8c0cc;border-radius:4px;color:var(--ink)}
+dialog input[type=color]{padding:1px;height:30px;width:50px}
+dialog .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+dialog .chk{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--ink)}
+dialog .chk label{display:flex;gap:4px;align-items:center;color:var(--ink)}
+dialog textarea{font:inherit;padding:5px;border:1px solid #b8c0cc;border-radius:4px;color:var(--ink);resize:vertical;min-height:54px}
+dialog ul.errs{margin:0;padding-left:18px;font-size:12px;color:#c0392b}
+.tdesc{margin-top:5px;padding-top:5px;border-top:1px solid #fff4;white-space:pre-wrap;color:#dfe6ee}
+dialog .hint{font-size:12px;color:#1f4e8c;background:#e8f0fb;padding:5px 8px;border-radius:4px}
+dialog .err{color:#c0392b;font-size:12px;min-height:16px}
+dialog .btns{display:flex;gap:8px;justify-content:flex-end}
+dialog button{padding:6px 14px;border:1px solid #b8c0cc;background:#fff;border-radius:4px;cursor:pointer;font:inherit}
+dialog button.pri{background:#1f4e8c;color:#fff;border-color:#1f4e8c}
+dialog button.del{margin-right:auto;color:#c0392b}
+dialog button:disabled{opacity:.4;cursor:not-allowed}
+dialog .srow{display:grid;gap:8px;align-items:center}
+dialog .srow.f{grid-template-columns:1fr 50px 70px}
+dialog .srow.p{grid-template-columns:80px 1fr 1fr 66px 70px}
+#sdlg{width:620px}
+.cell.sp{font-size:11px;color:var(--mut);padding:3px 0;background:#fafbfc}
+.cell.sp.ip{background:#fff1c9;color:#7a5200;font-weight:700}
+.ipband{position:absolute;top:0;bottom:0;background:repeating-linear-gradient(135deg,#fff3cf 0 6px,#fff9e6 6px 12px);border-left:2px solid #e0b84a;pointer-events:none}
+.pt.sp{border-left:1px dashed #d3d9e0}
+.ipw{display:inline-block;background:#fff1c9;color:#7a5200;border:1px solid #e0b84a;font-size:10px;font-weight:700;padding:0 4px;border-radius:3px;margin-left:8px}
+dialog .srow button{padding:5px 8px}
+dialog .hd{font-size:11px;color:var(--mut)}
+</style></head><body>
+<header><h1><input id="title" value="SAFe Roadmap" maxlength="120" title="Click to rename the roadmap" aria-label="Roadmap title"></h1>
+<div class="tabs" id="tabs"><button data-v="single">Single PI (sprints)</button><button data-v="3pi">3-PI roadmap (months)</button><button data-v="prod">Product roadmap (quarters)</button></div>
+<label id="startw">Starting PI <select id="start"></select></label>
+<span class="spacer"></span>
+<button class="set" id="btnExport">⬇ Export</button><button class="set" id="btnImport">⬆ Import</button><button class="set" id="btnShare" title="Download a copy of this page with the current roadmap built in">💾 Save as HTML</button><input type="file" id="fileIn" accept=".json,application/json" hidden>
+<button class="set" id="setPI">⚙ PI dates</button><button class="set" id="setFund">⚙ Funding sources</button></header>
+<div class="legend" id="legend"></div>
+<div class="note" id="banner" style="display:none;color:#c0392b"></div>
+<div class="note">Working mockup. <b>Try:</b> Single PI view: drag/resize features (snap to 2-week sprints; the last sprint of each PI is the IP sprint, which warns but allows) · F10 is deliberately off-sprint and keeps its dates until moved · other views move by day · ⚙ PI dates sets sprint length · drag epics (whole PIs) · <b>double-click</b> to edit · click an item to highlight its links · hover for details.</div>
+<div class="board" id="b"></div>
+<div id="tip"></div>
+<dialog id="dlg"><form method="dialog" id="frm"></form></dialog>
+<dialog id="sdlg"><form method="dialog" id="sfrm"></form></dialog>
+<script>
+const D0=Date.UTC(2025,0,1),DAY=864e5;
+const day=s=>Math.round((Date.parse(s)-D0)/DAY),iso=n=>new Date(D0+n*DAY).toISOString().slice(0,10);
+const MAXD=day('2029-12-31');
+const fmt=(s,y)=>new Date(s).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:y?'numeric':undefined,timeZone:'UTC'});
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+// ---------- config data ----------
+let PIS=[
+{n:'PI 07',s:'2026-10-01',e:'2027-01-31',sw:2},{n:'PI 08',s:'2027-02-01',e:'2027-05-31',sw:2},{n:'PI 09',s:'2027-06-01',e:'2027-09-30',sw:2},
+{n:'PI 10',s:'2027-10-01',e:'2028-01-31',sw:2},{n:'PI 11',s:'2028-02-01',e:'2028-05-31',sw:2},{n:'PI 12',s:'2028-06-01',e:'2028-09-30',sw:2}];
+let FUND=[{id:'FS1',n:'B1',c:'#8e44ad'},{id:'FS2',n:'B2',c:'#2f80ed'},{id:'FS3',n:'B3',c:'#27ae60'},{id:'FS4',n:'B4',c:'#f1c40f'},{id:'FS5',n:'B5',c:'#e67e22'}];
+let fsCounter=6;
+// ---------- title ----------
+const DEFAULT_TITLE='SAFe Roadmap';let TITLE=DEFAULT_TITLE;
+function setTitle(t){TITLE=t;document.title=t;const el=document.getElementById('title');el.value=t;el.style.width=Math.max(12,t.length+2)+'ch'}
+const slug=s=>(s.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'')||'safe-roadmap').slice(0,60);
+(()=>{const el=document.getElementById('title');
+el.addEventListener('change',()=>setTitle(el.value.trim()||TITLE));
+el.addEventListener('keydown',e=>{if(e.key=='Enter')el.blur();if(e.key=='Escape'){el.value=TITLE;el.blur()}});
+setTitle(TITLE)})();
+const fund=id=>FUND.find(f=>f.id==id)||{n:'(none)',c:'#9aa5b1'};
+const textOn=c=>{const n=parseInt(c.slice(1),16),r=n>>16,g=n>>8&255,b=n&255;return (0.299*r+0.587*g+0.114*b)/255>0.6?'#111':'#fff'};
+// ---------- view state ----------
+const VIEWS={single:1,'3pi':3,prod:6};
+let view='single',startIdx=0,lo,hi,span;
+const cnt=()=>Math.min(VIEWS[view],PIS.length);
+function setRange(){const c=cnt();startIdx=Math.max(0,Math.min(startIdx,PIS.length-c));
+lo=day(PIS[startIdx].s);hi=day(PIS[startIdx+c-1].e);span=hi-lo+1}
+const showStatus=()=>view=='single';
+const pcx=n=>((n-lo)/span*100)+'%';
+const place=(s,e)=>{const a=Math.max(day(s),lo),b=Math.min(day(e),hi);if(b<a)return null;return{l:pcx(a),w:((b-a+1)/span*100)+'%',cl:day(s)<lo,cr:day(e)>hi}};
+// ---------- PI helpers ----------
+const piDist=(p,d)=>d<day(p.s)?day(p.s)-d:d>day(p.e)?d-day(p.e):0;
+const nearestPI=d=>PIS.reduce((b,p,i)=>piDist(p,d)<piDist(PIS[b],d)?i:b,0);
+const piContaining=s=>PIS.findIndex(p=>p.s<=s&&p.e>=s);
+function piRange(s,e){const a=PIS.filter(p=>p.s<=e&&p.e>=s);return !a.length?'between PIs':a.length==1?a[0].n:a[0].n+' - '+a[a.length-1].n}
+// sprints: length sw weeks from the PI start; the last sprint of the PI is the IP sprint; leftover days go to the last delivery sprint
+function sprintsOf(p){const w=(p.sw||2)*7,s=day(p.s),e=day(p.e),hasIP=e-s+1>=2*w,dEnd=hasIP?e-w:e,n=Math.max(1,Math.floor((dEnd-s+1)/w)),out=[];
+for(let i=0;i<n;i++)out.push({s:s+i*w,e:i==n-1?dEnd:s+(i+1)*w-1,ip:false,n:i+1});
+if(hasIP)out.push({s:e-w+1,e,ip:true,n:0});return out}
+function inIP(f){const pi=piContaining(f.s);if(pi<0)return false;const ip=sprintsOf(PIS[pi]).find(x=>x.ip);return !!ip&&day(f.s)<=ip.e&&day(f.e)>=ip.s}
+function sprintSnap(mode,gs,ge,dd){
+const SP=PIS.flatMap((p,pi)=>sprintsOf(p).map(x=>({...x,pi})));
+const near=(a,b,key,d)=>{let best=a;for(let i=a;i<=b;i++)if(Math.abs(SP[i][key]-d)<Math.abs(SP[best][key]-d))best=i;return best};
+const idxOf=d=>{const i=SP.findIndex(x=>x.s<=d&&x.e>=d);return i>=0?i:near(0,SP.length-1,'s',d)};
+const rng=pi=>[SP.findIndex(x=>x.pi==pi),SP.map(x=>x.pi).lastIndexOf(pi)];
+const si=idxOf(gs),[f0,l0]=rng(SP[si].pi),ei=Math.min(Math.max(idxOf(ge),si),l0);
+if(mode=='m'){const len=ei-si,t0=near(0,SP.length-1,'s',gs+dd),[f,l]=rng(SP[t0].pi),L=Math.min(len,l-f),t=Math.max(f,Math.min(t0,l-L));return[SP[t].s,SP[t+L].e]}
+if(mode=='l'){const t=near(f0,ei,'s',gs+dd);return[SP[t].s,SP[ei].e]}
+const t=near(si,l0,'e',ge+dd);return[SP[si].s,SP[t].e]}
+function snapEpic(o){let i=nearestPI(day(o.s)),j=nearestPI(day(o.e));if(j<i)j=i;o.s=PIS[i].s;o.e=PIS[j].e}
+function fitFeat(f){const p=PIS[nearestPI(day(f.s))];let s=Math.max(day(f.s),day(p.s)),e=Math.min(Math.max(day(f.e),s),day(p.e));if(s>day(p.e))s=day(p.e);f.s=iso(s);f.e=iso(e)}
+// ---------- data ----------
+const EP=[
+{id:'EP1',n:'Customer Portal v2',fs:'FS1',s:'2026-10-01',e:'2027-05-31',st:'ip'},
+{id:'EP2',n:'Payments Modernisation',fs:'FS2',s:'2027-02-01',e:'2027-09-30',st:'ar'},
+{id:'EP3',n:'Data Platform',fs:'FS3',s:'2027-02-01',e:'2028-01-31',st:'ns'},
+{id:'EP4',n:'Security Hardening',fs:'FS1',s:'2026-10-01',e:'2027-01-31',st:'dn'}];
+const MS=[{id:'M1',n:'Beta launch',d:'2027-01-22',k:'m'},{id:'M2',n:'Compliance audit',d:'2027-05-14',k:'d'},{id:'M3',n:'Go-live',d:'2027-09-17',k:'m'}];
+const FT=[
+{id:'F1',n:'SSO login',t:'F',fs:'FS1',s:'2026-10-05',e:'2026-12-18',ep:['EP1','EP4'],st:'dn'},
+{id:'F2',n:'Dashboard widgets',t:'F',fs:'FS1',s:'2027-02-01',e:'2027-04-30',ep:['EP1'],st:'ip',nb:'2027-05-14',ms:'M2'},
+{id:'F3',n:'Self-service profile',t:'F',fs:'FS2',s:'2027-03-01',e:'2027-05-28',ep:['EP1'],st:'ns'},
+{id:'T1',n:'CI/CD pipeline upgrade',t:'T',fs:'FS3',s:'2026-10-12',e:'2027-01-29',ep:['EP2','EP3'],st:'ip'},
+{id:'F5',n:'Payment gateway adapter',t:'F',fs:'FS2',s:'2027-02-08',e:'2027-05-28',ep:['EP2'],st:'ar',nb:'2027-05-14',ms:'M2'},
+{id:'F6',n:'Refunds & reconciliation',t:'F',fs:'FS2',s:'2027-06-07',e:'2027-09-10',ep:['EP2'],st:'ns',nb:'2027-09-17',ms:'M3'},
+{id:'F7',n:'Pen-test fixes',t:'F',fs:'FS4',s:'2026-10-05',e:'2027-01-15',ep:['EP4'],st:'dn',nb:'2027-01-22',ms:'M1'},
+{id:'T2',n:'Data lake ingestion',t:'T',fs:'FS3',s:'2027-02-08',e:'2027-05-28',ep:['EP3'],st:'ip'},
+{id:'F9',n:'Reporting layer',t:'F',fs:'FS3',s:'2027-06-07',e:'2027-09-24',ep:['EP3','EP2'],st:'ns'},
+{id:'F10',n:'Data migration (off-sprint)',t:'F',fs:'FS5',s:'2026-11-04',e:'2026-12-09',ep:['EP3'],st:'ns'}];
+const DESC={
+EP1:'Rebuild the customer-facing portal with SSO, dashboards and self-service so customers stop raising support tickets for routine changes.',
+EP2:'Replace the legacy payment stack with the new gateway, including refunds and reconciliation.',
+EP3:'Central data platform: ingestion, storage and a reporting layer for finance and product.',
+EP4:'Close the findings from the annual penetration test and add SSO.',
+M1:'Closed beta opens to 50 pilot customers.',M2:'Evidence pack submitted to the compliance auditor.',M3:'Production go-live of the new portal and payments.',
+F2:'Configurable widgets on the customer dashboard.\nNeeded for the compliance audit.',
+T1:'Move build and release to the new pipeline with automated rollback.'};
+[...EP,...FT,...MS].forEach(o=>{if(DESC[o.id])o.desc=DESC[o.id]});
+const JIRA={EP1:'PORTAL-100',EP2:'PAY-200',F2:'PORTAL-142',F5:'PAY-231',T1:'PLAT-17'};
+[...EP,...FT,...MS].forEach(o=>{if(JIRA[o.id])o.jira=JIRA[o.id]});
+const nid={F:11,T:3,EP:5,M:4};
+// ---------- item IDs: user-editable, unique across epics, features/enablers and milestones/deliverables ----------
+const ID_RE=/^[A-Za-z0-9._-]{1,30}$/;
+const allItems=()=>[...EP,...FT,...MS];
+const idTaken=(id,except)=>allItems().some(o=>o!==except&&String(o.id).toLowerCase()==String(id).toLowerCase());
+function idProblem(id,o){if(!id)return'ID is required.';if(!ID_RE.test(id))return'Use 1 to 30 letters, digits, dots, dashes or underscores (no spaces).';
+const c=allItems().find(x=>x!==o&&String(x.id).toLowerCase()==id.toLowerCase());return c?`ID ${c.id} is already used by "${c.n}" (IDs are not case-sensitive).`:''}
+function freeId(pre,peek,except){let n=nid[pre]||1;while(idTaken(pre+n,except))n++;if(!peek)nid[pre]=n+1;return pre+n}
+// renaming an ID repoints every link that used it
+function renameId(kind,o,newId){const old=o.id;if(old==newId)return;
+if(kind=='epic')FT.forEach(f=>{f.ep=f.ep.map(x=>x==old?newId:x)});
+if(kind=='ms')FT.forEach(f=>{if(f.ms==old)f.ms=newId});
+if(sel&&sel.kind==kind&&sel.id==old)sel.id=newId;o.id=newId}
+let NL=1,pendingNew=null;
+function packLanes(){const ends=[];FT.filter(f=>place(f.s,f.e)).sort((a,b)=>a.s<b.s?-1:a.s>b.s?1:0).forEach(f=>{let i=ends.findIndex(e=>e<f.s);if(i<0){i=ends.length;ends.push('')}f.lane=i;ends[i]=f.e});NL=Math.max(1,ends.length)}
+const ST={ns:['○','Not started'],ip:['◐','In progress'],dn:['✔','Done'],ar:['!','At risk']};
+const late=f=>f.nb&&f.e>f.nb;
+const lateDays=f=>day(f.e)-day(f.nb);
+let sel=null;
+const ic=s=>showStatus()?`<span class="ic ${s}">${ST[s][0]}</span>`:'';
+const grid=()=>PIS.filter(p=>day(p.s)>lo&&day(p.s)<=hi).map(p=>`<div class="pt" style="left:${pcx(day(p.s))}"></div>`).join('')+
+(view=='single'?PIS.flatMap(p=>sprintsOf(p)).filter(x=>x.e>=lo&&x.s<=hi).map(x=>x.ip?`<div class="ipband" style="left:${pcx(x.s)};width:${(x.e-x.s+1)/span*100}%"></div>`:(x.n>1?`<div class="pt sp" style="left:${pcx(x.s)}"></div>`:'')).join(''):'');
+function $(s,r=document){return [...r.querySelectorAll(s)]}
+// ---------- render ----------
+function render(){
+setRange();packLanes();
+$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v==view));
+const sc=cnt();
+document.getElementById('start').innerHTML=PIS.slice(0,PIS.length-sc+1).map((p,i)=>`<option value="${i}"${i==startIdx?' selected':''}>${esc(p.n)}</option>`).join('');
+document.getElementById('startw').style.display=sc>=PIS.length?'none':'';
+document.getElementById('legend').innerHTML=`<span><b>Fill = funding source:</b> ${FUND.map(f=>`<span class="sw" style="background:${f.c}"></span>${esc(f.n)}`).join(' &nbsp; ')}</span>`+
+(showStatus()?`<span><b>Status:</b> <span class="ic ns">○</span>Not started <span class="ic ip">◐</span>In progress <span class="ic dn">✔</span>Done <span class="ic ar">!</span>At risk</span>`:`<span style="font-style:italic">Status shown in Single PI view only</span>`)+
+`<span><b>Type:</b> <b>ID prefix:</b> <span class="ty">EP</span>Epic <span class="ty">F</span>Feature <span class="ty">T</span>Technical enabler (hatched)</span><span>◆ Milestone &nbsp; ◇ Deliverable &nbsp; ▼ Need-by (red = finishes late)</span>`+(view=='single'?`<span><span class="cell sp ip" style="position:static;display:inline-block;padding:0 6px;border:1px solid #e0b84a">IP</span> Innovation and Planning sprint (last sprint of each PI) · <span class="ipw" style="margin:0">⚠ IP</span> work planned in it (allowed)</span>`:'');
+let h='',yr='',per='',wk='';
+for(let y=new Date(D0+lo*DAY).getUTCFullYear();y<=new Date(D0+hi*DAY).getUTCFullYear();y++){const a=Math.max(day(y+'-01-01'),lo),b=Math.min(day(y+'-12-31'),hi);yr+=`<div class="yr" style="left:${pcx(a)};width:${(b-a+1)/span*100}%">${y}</div>`}
+const step=view=='prod'?3:1;let d0=new Date(D0+lo*DAY);let y=d0.getUTCFullYear(),m=view=='prod'?Math.floor(d0.getUTCMonth()/3)*3:d0.getUTCMonth();
+for(;;y+=Math.floor((m+step)/12),m=(m+step)%12){const a0=Date.UTC(y,m,1),b0=Date.UTC(y,m+step,1);const a=Math.max((a0-D0)/DAY,lo),b=Math.min((b0-D0)/DAY-1,hi);if(a>hi)break;
+if(b>=a)per+=`<div class="cell" style="left:${pcx(a)};width:${(b-a+1)/span*100}%">${view=='prod'?'Q'+(m/3+1):new Date(a0).toLocaleString('en',{month:'short',timeZone:'UTC'})}</div>`}
+if(view=='single'){for(let a=lo,i=1;a<=hi;a+=7,i++){const b=Math.min(a+6,hi);wk+=`<div class="cell wk" style="left:${pcx(a)};width:${(b-a+1)/span*100}%">W${i}</div>`}}
+let sp='';if(view=='single')PIS.forEach(p=>sprintsOf(p).forEach(x=>{if(x.e<lo||x.s>hi)return;sp+=`<div class="cell sp${x.ip?' ip':''}" style="left:${pcx(x.s)};width:${(x.e-x.s+1)/span*100}%" title="${x.ip?'Innovation and Planning sprint':'Sprint '+x.n}: ${fmt(iso(x.s))} - ${fmt(iso(x.e))}">${x.ip?'IP':'S'+x.n}</div>`}));
+h+=`<div class="row" style="height:${22+26+(view=='single'?40:0)}px"><div class="lab">Month / Year${view=='single'?'<small>weeks, sprints</small>':''}</div><div class="track"><div style="position:relative;height:22px">${yr}</div><div style="position:relative;height:26px">${per}</div>${view=='single'?`<div style="position:relative;height:20px">${wk}</div><div style="position:relative;height:20px">${sp}</div>`:''}</div></div>`;
+h+=`<div class="row" style="height:48px"><div class="lab">PI<small>click to edit dates</small></div><div class="track">${PIS.map(p=>{const pl=place(p.s,p.e);return pl?`<div class="pib" data-pi="1" style="left:${pl.l};width:${pl.w}">${esc(p.n)}<small>${fmt(p.s)} - ${fmt(p.e)}</small></div>`:''}).join('')}</div></div>`;
+h+=`<div class="row" style="height:78px"><div class="lab">Milestones &amp; deliverables<button class="add" data-add="ms">+ Milestone</button></div><div class="track" style="overflow:visible">${grid()}${MS.filter(m=>day(m.d)>=lo&&day(m.d)<=hi).map(m=>`<div class="ms ${m.k=='d'?'dl':''}" data-kind="ms" data-id="${m.id}" style="left:${pcx(day(m.d)+.5)}"><b class="d"></b><span><b>${m.k=='d'?'Deliverable':'Milestone'}</b><br>${esc(m.n)}<br>${fmt(m.d)}</span></div>`).join('')}</div></div>`;
+h+=`<div class="row" style="height:${EP.length*36+10}px"><div class="lab">Epics<small>whole PIs</small><button class="add" data-add="ep">+ Epic</button></div><div class="track">${grid()}${EP.map((e,i)=>{const pl=place(e.s,e.e);if(!pl)return'';const c=fund(e.fs).c;
+return `<div class="bar" data-kind="epic" data-id="${e.id}" style="left:${pl.l};width:${pl.w};top:${6+i*36}px;background:${c};color:${textOn(c)}">${pl.cl?'':'<span class="h l"></span>'}${pl.cl?'‹ ':''}${ic(e.st)}<span class="ty">${e.id}</span>${esc(e.n)}${pl.cr?' ›':''}${pl.cr?'':'<span class="h r"></span>'}</div>`}).join('')}</div></div>`;
+h+=`<div class="row" style="height:${NL*46+16}px"><div class="lab">Features &amp; Enablers<small>one PI each</small><button class="add" data-add="ft">+ Feature</button><button class="add" data-add="tf">+ Enabler</button></div><div class="track">${grid()}${FT.map(f=>{const top=10+f.lane*46;const pl=place(f.s,f.e);let s='';const c=fund(f.fs).c;
+if(pl)s+=`<div class="bar ${f.t=='T'?'T':''}" data-kind="ft" data-id="${f.id}" style="left:${pl.l};width:${pl.w};top:${top+8}px;background-color:${c};color:${textOn(c)}">${pl.cl?'':'<span class="h l"></span>'}${ic(f.st)}<span class="ty">${f.id}</span>${esc(f.n)}${view=='single'&&inIP(f)?'<span class="ipw" title="Planned in the IP sprint">⚠ IP</span>':''}${late(f)?'<span class="late">LATE</span>':''}${pl.cr?'':'<span class="h r"></span>'}</div>`;
+if(f.nb&&day(f.nb)>=lo&&day(f.nb)<=hi)s+=`<div class="nb ${late(f)?'late':''}" data-nb="${f.id}" style="left:${pcx(day(f.nb)+.5)};top:${top-2}px"></div>`;
+return s}).join('')}</div></div>`;
+h+=`<svg id="ov"></svg>`;
+document.getElementById('b').innerHTML=h;applyHL();
+}
+const itemEl=(k,id)=>$(`[data-kind="${k}"][data-id="${id}"]`)[0];
+function linkedOf(kind,id){
+if(kind=='epic')return FT.filter(f=>f.ep.includes(id)).map(f=>['ft',f.id]);
+if(kind=='ft'){const f=FT.find(x=>x.id==id);return f.ep.map(e=>['epic',e]).concat(f.ms?[['ms',f.ms]]:[])}
+if(kind=='ms')return FT.filter(f=>f.ms==id).map(f=>['ft',f.id]);return[]}
+function applyHL(){const all=$('[data-kind]');
+if(!sel){all.forEach(x=>x.classList.remove('dim','hl'));return}
+const keep=new Set([sel.kind+sel.id,...linkedOf(sel.kind,sel.id).map(([k,i])=>k+i)]);
+all.forEach(x=>{const on=keep.has(x.dataset.kind+x.dataset.id);x.classList.toggle('hl',on);x.classList.toggle('dim',!on)})}
+document.getElementById('tabs').onclick=e=>{const v=e.target.dataset.v;if(v){view=v;render()}};
+document.getElementById('start').onchange=e=>{startIdx=+e.target.value;render()};
+// ---------- drag / resize / click ----------
+const board=document.getElementById('b'),tip=document.getElementById('tip');
+const find=(k,id)=>k=='epic'?EP.find(x=>x.id==id):k=='ft'?FT.find(x=>x.id==id):MS.find(x=>x.id==id);
+let drag=null;
+board.addEventListener('pointerdown',e=>{
+const el=e.target.closest('[data-kind]');if(!el||e.button)return;
+const o=find(el.dataset.kind,el.dataset.id);const px=board.querySelector('.track').getBoundingClientRect().width/span;
+const mode=e.target.classList.contains('l')?'l':e.target.classList.contains('r')?'r':'m';
+drag={kind:el.dataset.kind,id:el.dataset.id,o,mode,x:e.clientX,px,orig:{...o},moved:false};e.preventDefault()});
+document.addEventListener('pointermove',e=>{if(!drag)return;
+const dd=Math.round((e.clientX-drag.x)/drag.px);if(Math.abs(e.clientX-drag.x)>3)drag.moved=true;if(!drag.moved)return;
+const o=drag.o,g=drag.orig;
+if(drag.kind=='ms'){o.d=iso(Math.max(0,Math.min(MAXD,day(g.d)+dd)))}
+else if(drag.kind=='epic'){
+const si=nearestPI(day(g.s)),ei=nearestPI(day(g.e));
+if(drag.mode=='m'){let sh=nearestPI(day(g.s)+dd)-si;sh=Math.max(-si,Math.min(sh,PIS.length-1-ei));o.s=PIS[si+sh].s;o.e=PIS[ei+sh].e}
+else if(drag.mode=='l'){o.s=PIS[Math.min(nearestPI(day(g.s)+dd),ei)].s}
+else{o.e=PIS[Math.max(nearestPI(day(g.e)+dd),si)].e}}
+else{ // feature / enabler: always inside one PI
+const gs=day(g.s),ge=day(g.e),len=ge-gs;let s,en;
+if(view=='single'){[s,en]=sprintSnap(drag.mode,gs,ge,dd)}
+else if(drag.mode=='m'){const p=PIS[nearestPI(gs+dd)],ps=day(p.s),pe=day(p.e),L=Math.min(len,pe-ps);s=Math.max(ps,Math.min(gs+dd,pe-L));en=s+L}
+else{const p=PIS[nearestPI(gs)],ps=day(p.s),pe=day(p.e);
+if(drag.mode=='l'){s=Math.max(ps,Math.min(gs+dd,ge));en=ge}else{s=gs;en=Math.min(pe,Math.max(ge+dd,gs))}}
+o.s=iso(s);o.e=iso(en)}
+tip.style.display='none';render()});
+document.addEventListener('pointerup',()=>{if(!drag)return;const d=drag;drag=null;
+if(!d.moved){if(sel&&sel.kind==d.kind&&sel.id==d.id)sel=null;else sel={kind:d.kind,id:d.id};applyHL()}});
+board.addEventListener('dblclick',e=>{const el=e.target.closest('[data-kind]');if(el)openDlg(el.dataset.kind,el.dataset.id)});
+board.addEventListener('click',e=>{const a=e.target.dataset.add;if(a)return addItem(a);if(e.target.closest('[data-pi]'))openPIs()});
+function addItem(type){const p=PIS[startIdx];let o,kind;
+if(type=='ep'){kind='epic';o={id:freeId('EP'),n:'New epic',fs:FUND[0].id,s:p.s,e:p.e,st:'ns'};EP.push(o)}
+else if(type=='ms'){kind='ms';o={id:freeId('M'),n:'New milestone',d:iso(Math.round((day(p.s)+day(p.e))/2)),k:'m'};MS.push(o)}
+else{kind='ft';const t=type=='tf'?'T':'F',first=EP[0];o={id:freeId(t),n:t=='T'?'New enabler':'New feature',t,fs:first?first.fs:FUND[0].id,s:p.s,e:iso(Math.min(day(p.s)+27,day(p.e))),ep:first?[first.id]:[],st:'ns'};FT.push(o)}
+render();openDlg(kind,o.id,true)}
+function tipHtml(kind,id){const o=find(kind,id),d=(o.desc||'').trim();
+return tipBase(kind,id)+(o.jira?`<br>Jira: ${esc(o.jira)}`:'')+(d?`<div class="tdesc">${esc(d.length>300?d.slice(0,300)+'…':d)}</div>`:'')}
+function tipBase(kind,id){const o=find(kind,id);
+if(kind=='epic')return `<b>${o.id} ${esc(o.n)}</b><br>${piRange(o.s,o.e)}<br>${fmt(o.s)} - ${fmt(o.e)}<br>Funding: ${esc(fund(o.fs).n)}`+(showStatus()?`<br>Status: ${ST[o.st][1]}`:'');
+if(kind=='ms')return `<b>${o.k=='d'?'Deliverable':'Milestone'}: ${esc(o.n)}</b><br>${fmt(o.d,1)}`;
+return `<b>${o.id} ${esc(o.n)}</b> (${o.t=='F'?'feature':'technical enabler'})<br>${piRange(o.s,o.e)} · ${fmt(o.s)} - ${fmt(o.e)}<br>Funding: ${esc(fund(o.fs).n)}`+(showStatus()?`<br>Status: ${ST[o.st][1]}`:'')+(o.nb?`<br>Need-by: ${fmt(o.nb)}${o.ms?' (for '+esc(MS.find(m=>m.id==o.ms).n)+')':''}`:'')+(view=='single'&&inIP(o)?'<br><span style="color:#ffd27a">⚠ Planned in the IP sprint (allowed)</span>':'')+(late(o)?`<br><span style="color:#ff8a80">⚠ Finishes ${lateDays(o)} days after need-by</span>`:'')}
+board.addEventListener('mousemove',e=>{if(drag)return;const el=e.target.closest('[data-kind]');const ov=document.getElementById('ov');
+if(!el){tip.style.display='none';ov.innerHTML='';return}
+tip.innerHTML=tipHtml(el.dataset.kind,el.dataset.id);tip.style.display='block';tip.style.left=e.clientX+14+'px';tip.style.top=e.clientY+14+'px';
+let lines='';const br=board.getBoundingClientRect();
+const pairs=el.dataset.kind=='ft'?FT.filter(f=>f.id==el.dataset.id):el.dataset.kind=='ms'?FT.filter(f=>f.ms==el.dataset.id):[];
+pairs.forEach(f=>{if(!f.nb||!f.ms)return;const nb=board.querySelector(`[data-nb="${f.id}"]`),me=itemEl('ms',f.ms);if(!nb||!me)return;
+const a=nb.getBoundingClientRect(),m=me.querySelector('b.d').getBoundingClientRect();
+const x1=a.left+a.width/2-br.left,y1=a.top-br.top,x2=m.left+m.width/2-br.left,y2=m.bottom-br.top;
+lines+=`<path d="M${x1},${y1} C${x1},${(y1+y2)/2} ${x2},${(y1+y2)/2} ${x2},${y2}" fill="none" stroke="${late(f)?'#c0392b':'#555'}" stroke-width="2" stroke-dasharray="5 4"/>`});
+ov.innerHTML=lines});
+board.addEventListener('mouseleave',()=>{tip.style.display='none';document.getElementById('ov').innerHTML=''});
+// ---------- item details dialog ----------
+const dlg=document.getElementById('dlg'),frm=document.getElementById('frm');
+const fundSel=(id)=>`<label>Funding source<select id="f_fs">${FUND.map(f=>`<option value="${f.id}"${id==f.id?' selected':''}>${esc(f.n)}</option>`).join('')}</select></label>`;
+dlg.addEventListener('close',()=>{if(!pendingNew)return;const{kind,o}=pendingNew;pendingNew=null;const arr=kind=='epic'?EP:kind=='ft'?FT:MS,i=arr.indexOf(o);if(i>=0)arr.splice(i,1);render()});
+function openDlg(kind,id,isNew){tip.style.display='none';const o=find(kind,id);let h='';pendingNew=isNew?{kind,o}:null;
+const title=kind=='epic'?'Epic':kind=='ms'?(o.k=='d'?'Deliverable':'Milestone'):(o.t=='F'?'Feature':'Technical enabler');
+h+=`<h2>${isNew?'New':'Edit'} ${title}</h2><div class="two"><label>ID (unique)<input id="f_id" value="${esc(o.id)}" maxlength="30" spellcheck="false"></label><label>Jira key (optional)<input id="f_jira" value="${esc(o.jira||'')}" maxlength="40" placeholder="e.g. PROJ-123" spellcheck="false"></label></div><div class="err" id="idmsg" style="min-height:0"></div><label>Name<input id="f_n" value="${esc(o.n)}"></label><label>Description<textarea id="f_desc" placeholder="Optional. Shown when you hover over the item.">${esc(o.desc||'')}</textarea></label>`;
+if(kind=='ms'){h+=`<div class="two"><label>Type<select id="f_k"><option value="m"${o.k=='m'?' selected':''}>Milestone</option><option value="d"${o.k=='d'?' selected':''}>Deliverable</option></select></label><label>Date<input type="date" id="f_d" value="${o.d}"></label></div>`}
+else{
+if(kind=='epic'){const si=nearestPI(day(o.s)),ei=nearestPI(day(o.e));const opts=i=>PIS.map((p,k)=>`<option value="${k}"${k==i?' selected':''}>${esc(p.n)} (${fmt(p.s)} - ${fmt(p.e)})</option>`).join('');
+h+=`<div class="two"><label>Starts at beginning of<select id="f_si">${opts(si)}</select></label><label>Ends at end of<select id="f_ei">${opts(ei)}</select></label></div>`}
+else h+=`<div class="two"><label>Start date<input type="date" id="f_s" value="${o.s}"></label><label>End date<input type="date" id="f_e" value="${o.e}"></label></div><div class="hint">A feature/enabler must start and end within a single PI.</div><div class="hint" id="ipw" style="display:none;background:#fff1c9;color:#7a5200"></div>`;
+h+=`<div class="two">${fundSel(o.fs)}`;
+if(kind=='ft')h+=`<label>Type<select id="f_t"><option value="F"${o.t=='F'?' selected':''}>Feature</option><option value="T"${o.t=='T'?' selected':''}>Technical enabler</option></select></label>`;else h+='<span></span>';
+h+=`</div>`;
+if(showStatus())h+=`<label>Status<select id="f_st">${Object.entries(ST).map(([k,v])=>`<option value="${k}"${o.st==k?' selected':''}>${v[0]} ${v[1]}</option>`).join('')}</select></label>`;
+if(kind=='ft'){h+=`<div class="two"><label>Need-by date (optional)<input type="date" id="f_nb" value="${o.nb||''}"></label><label>Linked milestone / deliverable<select id="f_ms"><option value="">- none -</option>${MS.map(m=>`<option value="${m.id}"${o.ms==m.id?' selected':''}>${m.k=='d'?'◇':'◆'} ${esc(m.n)}</option>`).join('')}</select></label></div>
+<label>Supports epics</label><div class="chk">${EP.map(e=>`<label><input type="checkbox" class="f_ep" value="${e.id}"${o.ep.includes(e.id)?' checked':''}>${e.id} ${esc(e.n)}</label>`).join('')}</div>`}
+else h+=`<label>Linked features / enablers</label><div style="font-size:12px;color:#1f2933">${FT.filter(f=>f.ep.includes(o.id)).map(f=>f.t+' '+esc(f.n)).join(' · ')||'none'}</div>`}
+h+=`<div class="err" id="err"></div><div class="btns">${isNew?'<span style="margin-right:auto"></span>':'<button type="button" class="del" id="bdel">Delete</button>'}<button type="button" id="bc">Cancel</button><button type="button" class="pri" id="bs">${isNew?'Add':'Save'}</button></div>`;
+frm.innerHTML=h;dlg.showModal();
+document.getElementById('f_n').select();
+{const idIn=document.getElementById('f_id'),msg=document.getElementById('idmsg'),origId=o.id,origT=o.t;let idTouched=false;
+const chk=()=>{const p=idProblem(idIn.value.trim(),o);msg.textContent=p;msg.style.minHeight=p?'16px':'0';idIn.style.borderColor=p?'#c0392b':''};
+idIn.oninput=()=>{idTouched=true;chk()};
+const ts=document.getElementById('f_t');
+if(ts)ts.onchange=()=>{ // an auto-style ID follows the type (F1 <-> T1); a custom ID is left alone
+if(idTouched||!/^[FT]\d+$/i.test(idIn.value.trim()))return;
+idIn.value=ts.value==origT?origId:freeId(ts.value,true,o);chk()}}
+if(kind=='ft'&&view=='single'){const upd=()=>{const s=document.getElementById('f_s').value,e=document.getElementById('f_e').value,w=document.getElementById('ipw');w.style.display=s&&e&&inIP({s,e})?'':'none';w.textContent='⚠ This overlaps the IP (Innovation and Planning) sprint. It is allowed, but check it is intended.'};
+['f_s','f_e'].forEach(i=>document.getElementById(i).oninput=upd);upd()}
+if(isNew&&kind=='ft'){let touched=false;const fs=document.getElementById('f_fs');fs.onchange=()=>{touched=true};
+$('.f_ep').forEach(c=>c.onchange=()=>{if(touched)return;const first=$('.f_ep:checked')[0];if(first)fs.value=EP.find(e=>e.id==first.value).fs})}
+document.getElementById('bc').onclick=()=>dlg.close();
+if(!isNew)document.getElementById('bdel').onclick=()=>{if(kind=='epic')EP.splice(EP.indexOf(o),1),FT.forEach(f=>f.ep=f.ep.filter(x=>x!=o.id));else if(kind=='ft')FT.splice(FT.indexOf(o),1);else MS.splice(MS.indexOf(o),1),FT.forEach(f=>{if(f.ms==o.id){f.ms='';f.nb=''}});sel=null;dlg.close();render()};
+document.getElementById('bs').onclick=()=>{const g=i=>document.getElementById(i),v=i=>g(i).value,err=t=>g('err').textContent=t;
+const newId=v('f_id').trim(),ip=idProblem(newId,o);if(ip)return err(ip);
+if(v('f_jira').trim().length>40)return err('Jira key is too long (40 characters at most).');
+if(!v('f_n').trim())return err('Name is required.');
+if(kind=='ms'){if(!v('f_d'))return err('Date is required.');o.n=v('f_n');o.k=v('f_k');o.d=v('f_d')}
+else if(kind=='epic'){const si=+v('f_si'),ei=+v('f_ei');if(ei<si)return err('End PI cannot be before start PI.');
+o.n=v('f_n');o.s=PIS[si].s;o.e=PIS[ei].e;o.fs=v('f_fs');if(g('f_st'))o.st=v('f_st')}
+else{const s=v('f_s'),e=v('f_e');if(!s||!e)return err('Start and end dates are required.');if(e<s)return err('End date must be on or after start date.');
+const pi=piContaining(s);if(pi<0)return err('Start date is not inside any PI.');if(e>PIS[pi].e)return err(`Must finish within ${PIS[pi].n} (ends ${fmt(PIS[pi].e)}).`);
+o.n=v('f_n');o.s=s;o.e=e;o.fs=v('f_fs');o.t=v('f_t');o.nb=v('f_nb');o.ms=v('f_ms');o.ep=$('.f_ep:checked').map(c=>c.value);if(g('f_st'))o.st=v('f_st')}
+o.desc=v('f_desc').trim();o.jira=v('f_jira').trim();renameId(kind,o,newId);pendingNew=null;dlg.close();render()}}
+// ---------- settings dialogs ----------
+const sdlg=document.getElementById('sdlg'),sfrm=document.getElementById('sfrm');
+document.getElementById('setPI').onclick=openPIs;document.getElementById('setFund').onclick=openFund;
+function openFund(){let rows=FUND.map(f=>({...f}));
+const inUse=id=>EP.some(e=>e.fs==id)||FT.some(f=>f.fs==id);
+function draw(){sfrm.innerHTML=`<h2>Funding sources</h2><div class="hint">Each epic and feature uses exactly one funding source; its colour is the fill colour on the roadmap.</div>
+<div class="srow f hd"><span>Name</span><span>Colour</span><span></span></div>
+${rows.map((r,i)=>`<div class="srow f"><input data-i="${i}" data-k="n" value="${esc(r.n)}"><input type="color" data-i="${i}" data-k="c" value="${r.c}"><button type="button" data-del="${i}" ${inUse(r.id)||rows.length<2?'disabled title="In use"':''}>Remove</button></div>`).join('')}
+<div><button type="button" id="sadd">+ Add funding source</button></div><div class="err" id="serr"></div>
+<div class="btns"><button type="button" id="sc">Cancel</button><button type="button" class="pri" id="ss">Save</button></div>`;
+$('input',sfrm).forEach(inp=>inp.oninput=()=>{rows[+inp.dataset.i][inp.dataset.k]=inp.value});
+$('[data-del]',sfrm).forEach(b=>b.onclick=()=>{rows.splice(+b.dataset.del,1);draw()});
+document.getElementById('sadd').onclick=()=>{rows.push({id:'FS'+fsCounter++,n:'B'+(rows.length+1),c:'#'+Math.floor(Math.random()*0x888888+0x555555).toString(16)});draw()};
+document.getElementById('sc').onclick=()=>sdlg.close();
+document.getElementById('ss').onclick=()=>{const names=rows.map(r=>r.n.trim());if(names.some(n=>!n))return document.getElementById('serr').textContent='Every funding source needs a name.';
+if(new Set(names.map(n=>n.toLowerCase())).size<names.length)return document.getElementById('serr').textContent='Names must be unique.';
+rows.forEach(r=>r.n=r.n.trim());FUND=rows;sdlg.close();render()}}
+draw();sdlg.showModal()}
+function openPIs(){let rows=PIS.map(p=>({...p}));
+function draw(){sfrm.innerHTML=`<h2>PI dates</h2><div class="hint">Set the start and end date of each PI. Epics re-snap to PI boundaries, and features are fitted inside their PI, when you save.</div>
+<div class="srow p hd"><span>Name</span><span>Start</span><span>End</span><span title="Sprint length in weeks. The last sprint of the PI is the IP sprint.">Sprint wks</span><span></span></div>
+${rows.map((r,i)=>`<div class="srow p"><input data-i="${i}" data-k="n" value="${esc(r.n)}"><input type="date" data-i="${i}" data-k="s" value="${r.s}"><input type="date" data-i="${i}" data-k="e" value="${r.e}"><input type="number" min="1" max="6" data-i="${i}" data-k="sw" value="${r.sw||2}"><button type="button" data-del="${i}" ${rows.length<2?'disabled':''}>Remove</button></div>`).join('')}
+<div><button type="button" id="sadd">+ Add PI</button></div><div class="err" id="serr"></div>
+<div class="btns"><button type="button" id="sc">Cancel</button><button type="button" class="pri" id="ss">Save</button></div>`;
+$('input',sfrm).forEach(inp=>inp.oninput=()=>{rows[+inp.dataset.i][inp.dataset.k]=inp.value});
+$('[data-del]',sfrm).forEach(b=>b.onclick=()=>{rows.splice(+b.dataset.del,1);draw()});
+document.getElementById('sadd').onclick=()=>{const l=rows[rows.length-1];const s=iso(day(l.e)+3);rows.push({n:'PI '+(rows.length+1),s,e:iso(day(s)+82),sw:2});draw()};
+document.getElementById('sc').onclick=()=>sdlg.close();
+document.getElementById('ss').onclick=()=>{const er=t=>document.getElementById('serr').textContent=t;
+if(rows.some(r=>!r.n.trim()||!r.s||!r.e))return er('Every PI needs a name, start and end date.');
+if(rows.some(r=>r.e<r.s))return er('A PI cannot end before it starts.');
+if(rows.some(r=>!(+r.sw>=1&&+r.sw<=6&&Number.isInteger(+r.sw))))return er('Sprint length must be a whole number of weeks from 1 to 6.');
+const sorted=[...rows].sort((a,b)=>a.s<b.s?-1:1);
+for(let i=1;i<sorted.length;i++)if(sorted[i].s<=sorted[i-1].e)return er(`${sorted[i-1].n} and ${sorted[i].n} overlap.`);
+PIS=sorted.map(r=>({n:r.n.trim(),s:r.s,e:r.e,sw:+r.sw||2}));EP.forEach(snapEpic);FT.forEach(fitFeat);sdlg.close();render()}}
+draw();sdlg.showModal()}
+// ---------- export / import (format: docs/data-model.md) ----------
+function toJSON(){return{version:1,title:TITLE,
+pis:PIS.map(p=>({name:p.n,start:p.s,end:p.e,sprintWeeks:p.sw||2})),
+fundingSources:FUND.map(f=>({id:f.id,name:f.n,colour:f.c})),
+epics:EP.map(e=>({id:e.id,jiraKey:e.jira||'',name:e.n,description:e.desc||'',fundingSourceId:e.fs,start:e.s,end:e.e,status:e.st})),
+features:FT.map(f=>({id:f.id,jiraKey:f.jira||'',name:f.n,description:f.desc||'',type:f.t,fundingSourceId:f.fs,start:f.s,end:f.e,status:f.st,epicIds:[...f.ep],needBy:f.nb||null,milestoneId:f.ms||null})),
+milestones:MS.map(m=>({id:m.id,jiraKey:m.jira||'',name:m.n,description:m.desc||'',kind:m.k=='d'?'deliverable':'milestone',date:m.d}))}}
+document.getElementById('btnExport').onclick=()=>{
+const blob=new Blob([JSON.stringify(toJSON(),null,2)],{type:'application/json'}),a=document.createElement('a');
+a.href=URL.createObjectURL(blob);a.download=slug(TITLE)+'-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+const fileIn=document.getElementById('fileIn');
+document.getElementById('btnImport').onclick=()=>{fileIn.value='';fileIn.click()};
+fileIn.onchange=()=>{const f=fileIn.files[0];if(!f)return;const r=new FileReader();
+r.onload=()=>{let j;try{j=JSON.parse(r.result)}catch(e){return importDialog(['This file is not valid JSON.'])}
+const errs=validateImport(j);errs.length?importDialog(errs):importDialog(null,j)};
+r.onerror=()=>importDialog(['The file could not be read.']);r.readAsText(f)};
+function validateImport(j){const errs=[],E=m=>{if(errs.length<10)errs.push(m)};
+const isDate=s=>{if(typeof s!='string'||!/^\d{4}-\d{2}-\d{2}$/.test(s))return false;const t=Date.parse(s);return !isNaN(t)&&new Date(t).toISOString().slice(0,10)==s&&s>='2025-01-01'&&s<='2029-12-31'};
+const str=s=>typeof s=='string'&&s.trim()!=='';
+if(!j||typeof j!='object'||Array.isArray(j))return['The file is not a roadmap export (expected a JSON object).'];
+if(j.version!==1)return['Unsupported or missing "version" (expected 1).'];
+if(j.title!=null&&(typeof j.title!='string'||j.title.length>120))E('"title" must be text of at most 120 characters.');
+for(const k of['pis','fundingSources','epics','features','milestones'])if(!Array.isArray(j[k]))E(`"${k}" must be a list.`);
+if(errs.length)return errs;
+if(!j.pis.length)E('At least one PI is required.');if(!j.fundingSources.length)E('At least one funding source is required.');
+const pis=j.pis.filter(p=>p&&str(p.name)&&isDate(p.start)&&isDate(p.end)&&p.end>=p.start);
+if(pis.length!=j.pis.length)E('Every PI needs a name and valid start and end dates (2025-01-01 to 2029-12-31, end not before start).');
+if(j.pis.some(p=>p&&p.sprintWeeks!=null&&!(Number.isInteger(p.sprintWeeks)&&p.sprintWeeks>=1&&p.sprintWeeks<=6)))E('sprintWeeks must be a whole number from 1 to 6.');
+const sp=[...pis].sort((a,b)=>a.start<b.start?-1:1);for(let i=1;i<sp.length;i++)if(sp[i].start<=sp[i-1].end)E(`${sp[i-1].name} and ${sp[i].name} overlap.`);
+const fids=new Set(),fnames=new Set();
+j.fundingSources.forEach((f,i)=>{if(!f||!str(f.id)||!str(f.name)||!/^#[0-9a-f]{6}$/i.test(f.colour||''))return E(`Funding source ${i+1} needs an id, a name and a #rrggbb colour.`);
+if(fids.has(f.id))E(`Duplicate funding source id ${f.id}.`);if(fnames.has(f.name.toLowerCase()))E(`Duplicate funding source name ${f.name}.`);fids.add(f.id);fnames.add(f.name.toLowerCase())});
+const ids=new Set(),dupe=id=>{if(!str(id))return E('Every item needs an id.');if(!ID_RE.test(id))return E(`Id "${String(id).slice(0,30)}" must be 1 to 30 letters, digits, dots, dashes or underscores.`);
+if(ids.has(id.toLowerCase()))E(`Duplicate id ${id} (ids are not case-sensitive).`);ids.add(id.toLowerCase())};
+const stOk=s=>Object.prototype.hasOwnProperty.call(ST,s),textOk=o=>o.description==null||typeof o.description=='string';
+const descOk=o=>textOk(o)&&(o.jiraKey==null||(typeof o.jiraKey=='string'&&o.jiraKey.length<=40));
+const descMsg=(w,o)=>textOk(o)?`${w} jiraKey must be text of at most 40 characters.`:`${w} description must be text.`;
+j.epics.forEach(e=>{if(!e||typeof e!='object')return E('An epic entry is invalid.');dupe(e.id);const w=`Epic ${e.id}`;
+if(!str(e.name))E(`${w} needs a name.`);if(!descOk(e))E(descMsg(w,e));if(!fids.has(e.fundingSourceId))E(`${w} has an unknown funding source.`);if(!stOk(e.status))E(`${w} has an invalid status.`);
+if(!pis.some(p=>p.start==e.start))E(`${w} must start on a PI start date.`);if(!pis.some(p=>p.end==e.end))E(`${w} must end on a PI end date.`);if(e.end<e.start)E(`${w} ends before it starts.`)});
+const eids=new Set(j.epics.map(e=>e&&e.id)),mids=new Set(j.milestones.map(m=>m&&m.id));
+j.milestones.forEach(m=>{if(!m||typeof m!='object')return E('A milestone entry is invalid.');dupe(m.id);const w=`Milestone ${m.id}`;
+if(!str(m.name))E(`${w} needs a name.`);if(!descOk(m))E(descMsg(w,m));if(!['milestone','deliverable'].includes(m.kind))E(`${w} kind must be "milestone" or "deliverable".`);if(!isDate(m.date))E(`${w} needs a valid date.`)});
+j.features.forEach(f=>{if(!f||typeof f!='object')return E('A feature entry is invalid.');dupe(f.id);const w=`Feature ${f.id}`;
+if(!str(f.name))E(`${w} needs a name.`);if(!descOk(f))E(descMsg(w,f));if(!['F','T'].includes(f.type))E(`${w} type must be "F" or "T".`);
+if(!fids.has(f.fundingSourceId))E(`${w} has an unknown funding source.`);if(!stOk(f.status))E(`${w} has an invalid status.`);
+if(!isDate(f.start)||!isDate(f.end))E(`${w} needs valid start and end dates.`);
+else{if(f.end<f.start)E(`${w} ends before it starts.`);const p=pis.find(p=>p.start<=f.start&&p.end>=f.start);if(!p||f.end>p.end)E(`${w} must sit inside a single PI.`)}
+if(!Array.isArray(f.epicIds)||f.epicIds.some(x=>!eids.has(x)))E(`${w} links to an unknown epic.`);
+if(f.needBy!=null&&f.needBy!==''&&!isDate(f.needBy))E(`${w} needBy is not a valid date.`);
+if(f.milestoneId!=null&&f.milestoneId!==''&&!mids.has(f.milestoneId))E(`${w} links to an unknown milestone.`)});
+return errs}
+function importDialog(errs,j){
+if(errs){sfrm.innerHTML=`<h2>Import failed</h2><div class="hint">Nothing was changed.</div><ul class="errs">${errs.map(e=>`<li>${esc(e)}</li>`).join('')}</ul><div class="btns"><button type="button" class="pri" id="sc">Close</button></div>`;
+document.getElementById('sc').onclick=()=>sdlg.close();sdlg.showModal();return}
+sfrm.innerHTML=`<h2>Import roadmap</h2><div class="hint">This replaces everything currently in the roadmap. Export first if you want to keep it.</div>
+<div style="font-size:13px">${typeof j.title=='string'&&j.title.trim()?`<b>${esc(j.title.trim())}</b><br>`:''}${j.pis.length} PIs · ${j.fundingSources.length} funding sources · ${j.epics.length} epics · ${j.features.length} features/enablers · ${j.milestones.length} milestones/deliverables</div>
+<div class="btns"><button type="button" id="sc">Cancel</button><button type="button" class="pri" id="ss">Replace roadmap</button></div>`;
+document.getElementById('sc').onclick=()=>sdlg.close();
+document.getElementById('ss').onclick=()=>{applyImport(j);sdlg.close()};sdlg.showModal()}
+function applyImport(j){
+if(typeof j.title=='string'&&j.title.trim())setTitle(j.title.trim());
+PIS=j.pis.map(p=>({n:p.name.trim(),s:p.start,e:p.end,sw:p.sprintWeeks||2})).sort((a,b)=>a.s<b.s?-1:1);
+FUND=j.fundingSources.map(f=>({id:f.id,n:f.name.trim(),c:f.colour.toLowerCase()}));
+const dsc=o=>(o.description||'').trim();
+EP.splice(0,EP.length,...j.epics.map(e=>({id:e.id,jira:(e.jiraKey||'').trim(),n:e.name.trim(),desc:dsc(e),fs:e.fundingSourceId,s:e.start,e:e.end,st:e.status})));
+FT.splice(0,FT.length,...j.features.map(f=>({id:f.id,jira:(f.jiraKey||'').trim(),n:f.name.trim(),desc:dsc(f),t:f.type,fs:f.fundingSourceId,s:f.start,e:f.end,st:f.status,ep:[...f.epicIds],nb:f.needBy||'',ms:f.milestoneId||''})));
+MS.splice(0,MS.length,...j.milestones.map(m=>({id:m.id,jira:(m.jiraKey||'').trim(),n:m.name.trim(),desc:dsc(m),k:m.kind=='deliverable'?'d':'m',d:m.date})));
+const next=(arr,pre)=>arr.reduce((mx,o)=>{const m=String(o.id).match(/^([A-Za-z]+)(\d+)$/);return m&&m[1]==pre?Math.max(mx,+m[2]):mx},0)+1;
+nid.EP=next(EP,'EP');nid.F=next(FT,'F');nid.T=next(FT,'T');nid.M=next(MS,'M');
+fsCounter=FUND.reduce((mx,f)=>{const m=String(f.id).match(/^FS(\d+)$/);return m?Math.max(mx,+m[1]):mx},0)+1;
+sel=null;pendingNew=null;startIdx=0;render()}
+// ---------- save as HTML with built-in default data ----------
+// A page cannot overwrite its own file, so this downloads a COPY of the page with the current roadmap embedded.
+// On open, the copy starts from that data instead of the sample data.
+function buildHtml(){
+const c=document.documentElement.cloneNode(true);
+['#b','#legend','#start','#frm','#sfrm','#tip'].forEach(s=>{const n=c.querySelector(s);if(n){n.innerHTML='';n.removeAttribute('style')}});
+const bn=c.querySelector('#banner');if(bn){bn.innerHTML='';bn.setAttribute('style','display:none;color:#c0392b')}
+c.querySelectorAll('dialog').forEach(d=>d.removeAttribute('open'));
+const t=c.querySelector('#title');if(t){t.setAttribute('value',TITLE);t.removeAttribute('style')}
+const ti=c.querySelector('title');if(ti)ti.textContent=TITLE;
+const old=c.querySelector('#embedded-data');if(old)old.remove();
+const d=document.createElement('script');d.type='application/json';d.id='embedded-data';
+d.textContent=JSON.stringify(toJSON()).replace(/</g,'\\u003c');
+const body=c.querySelector('body');body.insertBefore(d,body.firstChild);
+return '<!DOCTYPE html>\n'+c.outerHTML}
+document.getElementById('btnShare').onclick=()=>{
+sfrm.innerHTML=`<h2>Save as HTML with this roadmap built in</h2>
+<div class="hint">Downloads a copy of this page that opens with the roadmap you see now (<b>${esc(TITLE)}</b>: ${EP.length} epics, ${FT.length} features/enablers, ${MS.length} milestones/deliverables) instead of the sample data. Send that file to someone and they start from your data.</div>
+<div style="font-size:12px;color:#6b7684">The page you are using is not changed, and edits made after opening the copy are not written back into it. Use this button again to produce an updated copy.${document.getElementById('embedded-data')?'<br><b>This file already has built-in data; the copy will replace it with the current roadmap.</b>':''}</div>
+<div class="btns"><button type="button" id="sc">Cancel</button><button type="button" class="pri" id="ss">Download copy</button></div>`;
+document.getElementById('sc').onclick=()=>sdlg.close();
+document.getElementById('ss').onclick=()=>{const blob=new Blob([buildHtml()],{type:'text/html'}),a=document.createElement('a');
+a.href=URL.createObjectURL(blob);a.download=slug(TITLE)+'.html';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);sdlg.close()};
+sdlg.showModal()};
+// ---------- startup: use built-in data if this file has any ----------
+(()=>{const el=document.getElementById('embedded-data');if(!el)return;
+const bn=document.getElementById('banner'),warn=m=>{bn.textContent=m;bn.style.display=''};
+let j;try{j=JSON.parse(el.textContent)}catch(e){return warn('The roadmap built into this file could not be read, so sample data is shown.')}
+const errs=validateImport(j);if(errs.length)return warn('The roadmap built into this file is invalid ('+errs[0]+'), so sample data is shown.');
+applyImport(j)})();
+render();
+</script></body></html>

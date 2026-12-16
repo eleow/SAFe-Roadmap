@@ -1,0 +1,45 @@
+# CLAUDE.md
+
+Context for AI assistants working in this repository.
+
+## What this is
+
+A standalone single-file HTML SAFe roadmap tool (no backend, no build step). Currently at UI-prototype stage in `src/ui-prototype/index.html`. The implementation plan is drafted in `docs/implementation-plan.md` (milestones M1-M8) and awaiting approval. Confirm before building the real tool, and resolve its open questions (section 12) first.
+
+Agreed requirements and decisions live in `docs/requirements.md`. Keep that file current when decisions change. The data shape is in `docs/data-model.md`.
+
+## Layout
+
+- `src/ui-prototype/`: HTML prototypes. `index.html` is the roadmap; `hatch-options.html` was a one-off design aid.
+- `docs/`: requirements, data model, implementation plan
+- `tests/`: test plan and cases
+- `skills/`: reusable Claude skills for this project
+
+## Key rules (do not regress)
+
+- One dataset, three views: Single PI (weeks), 3-PI (months), Product (quarters).
+- Rows top to bottom: month/year, PI, milestones & deliverables, epics, features & enablers.
+- Fill colour means **funding source** only. Each epic and feature has exactly one funding source; milestones and deliverables have none. Sources are configurable (name + colour). Defaults: B1 violet, B2 blue, B3 green, B4 yellow, B5 orange.
+- Type: **F** = Feature, **T** = Technical enabler (never "E", which was confused with Epic). Technical enablers are drawn with a faint white cross-hatch.
+- Status (not started / in progress / done / at risk) shows **only in the Single PI view**.
+- Epics always start at a PI start and end at a PI end (never mid-PI). Features and enablers must sit inside one PI.
+- Single PI view: drag/resize of features and enablers snaps to sprints (default 2 weeks, per PI). Other views snap by day.
+- The last sprint of every PI is the IP (Innovation and Planning) sprint. Work planned in it shows a warning (advisory, never blocks). Items off a sprint boundary are shown as is until next moved.
+- PIs with no data are always shown.
+- Item IDs are user-editable (1 to 30 letters/digits/dot/dash/underscore) and must be unique across all item types, case-insensitively; renaming an ID updates every link to it. Jira key is a separate optional field and is not checked for uniqueness.
+- Built-in vs saved data: saved browser data wins, with a "Reset to built-in data" button.
+- New feature defaults to the highlighted epic (else the first epic). `Escape` clears the selection; there is no cancel-drag, undo covers mistakes.
+- Team swimlanes are a future feature for the Single PI view only, never 3-PI or Product.
+- Epics-to-features is many-to-many, shown only by highlighting on selection. No coloured stripes or chips for epics on features.
+- Need-by date on features, optionally linked to a milestone/deliverable. The connector appears on hover only. Finishing after need-by shows a red LATE tag.
+- Everything is draggable; double-click opens an editable details dialog.
+- PI dates are fully custom (editable start and end per PI).
+- The roadmap title is editable and is part of the export/import data.
+- "Save as HTML" downloads a copy of the page with the current roadmap embedded (`<script type="application/json" id="embedded-data">`) as default data; a page cannot overwrite its own file, so it is always a copy. Bad embedded data falls back to sample data with a banner.
+- Persistence (planned): localStorage plus JSON import/export.
+
+## Conventions
+
+- Keep the tool a single self-contained HTML file with no external dependencies.
+- Use British English in UI text and docs.
+- Never commit `.claude/settings.local.json`.
