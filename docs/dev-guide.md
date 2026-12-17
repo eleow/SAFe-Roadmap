@@ -1,0 +1,46 @@
+# Developer guide
+
+Detailed rules for changing the code. `CLAUDE.md` links here; read the section for the area you are working on.
+
+## Build and test
+
+- `npm test` runs the Node built-in unit and build tests. No dependencies; keep it that way.
+- `npm run build` writes `dist/safe-roadmap.html` (git-ignored).
+- End-to-end tests use Playwright (dev dependency only, never shipped) in `tests/e2e/`, run with `npm run test:e2e` against the built file opened as `file://`.
+- `node tests/helpers/mutate.js` introduces deliberate bugs one by one to check the tests catch them. Add an entry when you add a rule worth protecting.
+- Never put a literal `</script` or `<!--` in source; the build refuses it.
+
+More: `tests/README.md`.
+
+## Modules
+
+- Every `.js` file in `src/app/` must be listed in `src/app/modules.js`, in load order, with `pure: true|false`. A test enforces this.
+- `pure: true` modules must not touch the DOM or browser globals (a test enforces this). Put logic there so it can be unit-tested; keep page code in `pure: false` modules.
+- Module responsibilities: section 3 and the "as built" notes in section 10 of `implementation-plan.md`.
+
+## Editing data
+
+- All edits go through `src/app/ops.js`; never change data in place.
+- Each op returns `{ok, data}` or `{ok:false, errors}`, and a successful result has passed `validateRoadmap`.
+- New rules go in `rules.js` so import, loading and editing share them.
+
+## Drawing
+
+- Three layers: `layout.js` (pure: data to positioned model), `render.js` (pure: model to HTML text), `main.js` (browser-only).
+- Positioning rules belong in `layout.js` so they are testable.
+
+## HTML safety
+
+- Every piece of user text goes through `escapeHtml()` in `render.js`, colours through `safeColour()`, numbers through `cssNumber()`.
+- Never build HTML from user text any other way; never use `innerHTML` with unescaped data.
+- A test fails if the HTML contains any element or attribute the app did not write.
+
+## Prototype parity
+
+- `src/ui-prototype/index.html` is the behavioural reference. `tests/unit/parity.test.js` compares its rules with `src/app/`.
+- Do not change a rule in one without the other, or record the difference in that test.
+
+## Release
+
+- Releases are GitHub releases with the compiled `dist/safe-roadmap.html` attached (no built-in data). Steps: M8 in `implementation-plan.md`.
+- Never commit or release "Save as HTML" copies; they hold user data.
