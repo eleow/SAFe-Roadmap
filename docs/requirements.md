@@ -110,7 +110,7 @@ localStorage auto-save (planned) plus JSON import and export. Whether browsers k
 
 ## Selection and keys
 
-- Click highlights linked items. `Escape` clears the highlight. A mistaken move is reversed with undo, so there is no cancel-drag gesture.
+- Click highlights linked items. `Escape` clears the highlight. Items can be focused with `Tab`; the left and right arrow keys move the focused item (one day, or one week with Shift; epics one whole PI; features one sprint in the Single PI view). A mistaken move is reversed with undo, so there is no cancel-drag gesture.
 - Undo/redo (`Ctrl+Z`, `Ctrl+Y`) is multi-step: the last 50 moves, edits and deletes. A whole drag counts as one step. History is kept in memory only and is lost on reload.
 - A feature moved into a PI shorter than itself is shortened to fit, with a notice saying so; undo restores it.
 

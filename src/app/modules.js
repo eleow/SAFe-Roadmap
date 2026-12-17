@@ -18,5 +18,8 @@ module.exports = [
   { file: 'format.js', pure: true },
   { file: 'layout.js', pure: true },
   { file: 'render.js', pure: true },
+  { file: 'drag.js', pure: true },
+  { file: 'history.js', pure: true },
+  { file: 'inspect.js', pure: true },
   { file: 'main.js', pure: false },
 ];

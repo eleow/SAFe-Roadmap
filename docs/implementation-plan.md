@@ -1,6 +1,6 @@
 # Implementation plan
 
-Status: **approved, in progress.** M1 to M3 are done; next is M4 (interaction). Requirements: [requirements.md](requirements.md). Data shape: [data-model.md](data-model.md). The clickable prototype is `src/ui-prototype/index.html`.
+Status: **approved, in progress.** M1 to M4 are done (Playwright and the storage check, drag, resize, undo/redo, highlight, tooltip, need-by connector and keyboard nudging; all Playwright specs pass in Chromium, Firefox and WebKit); next is M5 (dialogs). Manual storage checks in real Chrome and Edge profiles are still open ([storage-findings.md](storage-findings.md)). Requirements: [requirements.md](requirements.md). Data shape: [data-model.md](data-model.md). The clickable prototype is `src/ui-prototype/index.html`.
 
 ## 1. Goal and scope
 
@@ -31,7 +31,7 @@ Single file, `dist/safe-roadmap.html`, assembled from source modules so the code
 Source modules (all under `src/app/`, listed in load order in `modules.js`). Details of each are in the "as built" notes in section 10.
 
 ```
-Built (M1 to M3)
+Built (M1 to M4 so far)
   constants.js   pure   schema version, codes, ID pattern, limits, date window
   dates.js       pure   UTC day arithmetic
   pis.js         pure   PIs, sprints, IP sprint, all drag/resize snapping
@@ -43,13 +43,14 @@ Built (M1 to M3)
   format.js      pure   escapeHtml, safeColour, cssNumber, date text
   layout.js      pure   data -> positioned board model
   render.js      pure   model -> HTML text
-  main.js        page   view state, writes the board, wires tabs and pickers
+  drag.js        pure   pointer pixels -> days, click/drag threshold, drag preview and notice
+  history.js     pure   undo/redo stack of past roadmap copies (50 steps)
+  inspect.js     pure   selection links, need-by connector pairs, hover tooltip text (escaped)
+  main.js        page   view state, writes the board, pointer drag, keyboard, highlight, tooltip, connector
   styles.css, index.template.html
 
 Planned (names may change when built)
-  history.js     pure   undo/redo stack of past roadmap copies (M4)
-  drag.js        pure   pointer movement -> snapped preview dates (M4)
-  page code      page   pointer and keyboard handling, tooltip, dialogs (M4, M5)
+  page code      page   dialogs (M5)
   storage code   page   localStorage, file reading, downloads, Save as HTML (M6)
 ```
 
@@ -158,7 +159,7 @@ Acceptance tests are derived directly from `requirements.md`; each rule in secti
 | M1 | Project scaffold | **Done.** Module layout, build script producing `dist/safe-roadmap.html`, test runner wired up, CI-free local `npm test` |
 | M2 | Core domain | **Done.** Pure modules for constants, PIs/sprints/snapping, validation, selectors, edit operations and import/export, with unit tests and a parity test against the prototype; import/export round trip passes |
 | M3 | Static board | **Done.** All five rows render in all three views from state, matching the prototype's positions; view tabs and pickers work; read-only |
-| M4 | Interaction | First: Playwright set up (section 9) and the browser storage check done (section 4.1). Then drag, resize, snapping, highlight, hover, connector, LATE flag; multi-step undo/redo, all covered by Playwright tests |
+| M4 | Interaction | **Done.** First: Playwright set up (section 9) and the browser storage check done (section 4.1). Then drag, resize, snapping, highlight, hover, connector, LATE flag; multi-step undo/redo, all covered by Playwright tests |
 | M5 | Dialogs and settings | Item, PI, funding and import dialogs with validation and PI-change preview |
 | M6 | Persistence | Auto-save, load, broken-data recovery, sample data and empty roadmap, designed from `docs/storage-findings.md` |
 | M7 | Hardening | Keyboard support, contrast check, large-data check (500+ items), cross-browser pass |
@@ -242,6 +243,30 @@ Verification:
 
 Not in M3 (by design): hover tooltips and the need-by connector, selection highlighting, dragging, dialogs, and saving (M4 onwards). Keyboard focus and screen-reader roles for board items arrive in M7.
 
+### M4 as built
+
+- **Playwright** (`playwright.config.js`, `tests/e2e/`, `npm run test:e2e` builds first). Chromium, Firefox and WebKit; Edge with `E2E_EDGE=1`.
+- **Storage check** done in all three engines; results and decisions in [storage-findings.md](storage-findings.md). Manual checks in real profiles are still open.
+- **Drag and resize.** `drag.js` (pure) turns pointer pixels into whole days for the visible range, decides when a press becomes a drag (more than 4 px sideways; less is a click), and wraps `ops.dragItem` as `dragPreview`, which also reports whether the item changed and the "Shortened to fit PI x" notice. Snapping stays in `pis.js`.
+- **Pointer handling** (`main.js`): the board captures the pointer (`setPointerCapture`), not the bar, because the board is redrawn on every step and the bar element is replaced; the drag keeps working over the toolbar and outside the window. Each step is computed from the dates the drag began with and drawn as a preview; only the drop changes the data. A drop that ends where it began adds no undo step. `pointercancel` drops nothing.
+- **Resize handles** are 7 px areas at each end of epic and feature bars. An edge cut off by the visible range has no handle, since the real edge is off screen. Milestones have none.
+- **Undo/redo** (`history.js`, pure): 50 steps in memory; `Ctrl+Z`, `Ctrl+Y` and `Ctrl+Shift+Z`, plus Undo and Redo buttons in the header. A new edit clears redo.
+- **Notice** after a feature is shortened to fit a shorter PI, shown under the legend for 8 seconds (`role="status"`).
+- Simplification found while testing: sprint snapping of an off-grid feature only ever lengthens it to whole sprints, so a shorter result after a move always means the target PI was too short.
+
+Verification: 234 unit and build tests pass; the mutation check now has 36 entries (drag threshold, day rounding, unchanged drop, notice, history limit and order, handles on clipped edges), all caught; `tests/e2e/drag.spec.js` covers sprint snapping, resizing, whole-PI epics, staying in one PI, milestones by day, live preview, click versus drag, pointer capture over the toolbar and multi-step undo/redo.
+
+**Highlight, tooltip, connector and keyboard (added after the first drag work):**
+- **Click** an item to highlight it and everything linked to it (`selectionKeys`); the rest dims. Click it again, or press `Escape`, to clear. The highlight survives drags, undo and view changes, and is dropped only if the item is deleted.
+- **Hover tooltip** (`tooltipHtml` in `inspect.js`): ID, name, type, PI range, dates, funding source, status and the IP-sprint warning (Single PI only), need-by with its milestone, LATE days, Jira key and the description (cut at 300 characters). Every piece of user text goes through `escapeHtml`; the only markup is `b`, `br`, `div` and `span`. Feature bars no longer carry a native `title`, which would show a second tooltip on top of ours. It stays on screen near the right and bottom edges and is hidden while dragging.
+- **Need-by connector:** hovering a feature draws a dashed curve from its need-by marker to its milestone; hovering a milestone draws one for every linked feature; epics draw none. Red when the feature finishes late. It is an SVG laid over the board and rebuilt after every redraw, written from measured numbers only.
+- **Keyboard:** every board item has `tabindex="0"`, and focusing one shows its tooltip and connector. `ArrowLeft` and `ArrowRight` nudge the focused item as an ordinary move (so every snapping rule applies, and each press is one undo step): milestones one day (a week with Shift), epics one whole PI, features one sprint in the Single PI view or one day (a week with Shift) elsewhere. An item at either end does not move and adds no undo step. `Enter` and `Delete` arrive with the dialogs (M5).
+- **Positions check:** the M3 one-off comparison is now `tests/e2e/positions.spec.js`. It opens the built page and the prototype with the same data, in nine view and starting-PI combinations, and compares which items are drawn, each bar's left and width (as a percentage of its track, within 0.1), each milestone's centre and each feature's line.
+
+Verification: 248 unit and build tests pass; the mutation check has 42 entries, all caught (tooltip escaping for the name, description and Jira key, the connector rule, the IP and status rules per view, and sprint nudging). Playwright now has `drag`, `interact`, `positions` and `storage` specs.
+
+All Playwright specs (`storage`, `drag`, `interact`, `positions`) pass in Chromium, Firefox and WebKit.
+
 ## 11. Risks
 
 | Risk | Mitigation |
@@ -293,7 +318,7 @@ Not in M3 (by design): hover tooltips and the need-by connector, selection highl
 
 None blocking M4. Still to decide before the milestone that needs it:
 - Which browsers are supported (Safari or not) for the cross-browser pass in M7 and the storage check in section 4.1.
-- The storage key per file, from the storage check findings (M6).
+- The exact storage key and conflict rule (M6). The automated check found `file://` storage shared by all files in a browser profile, so the key must include a roadmap identifier; see [storage-findings.md](storage-findings.md). Manual checks in real Chrome and Edge (including a downloaded copy) are still open.
 
 ### 12.5 Later ideas (not v1)
 

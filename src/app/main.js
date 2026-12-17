@@ -1,17 +1,35 @@
 // Entry point. NOT pure: this is the only file (so far) that touches the page.
-// M3: draws the read-only board and switches views. Dragging, dialogs and saving come in M4 to M6.
+// Draws the board, switches views, and handles drag/resize with undo/redo (M4). Dialogs and saving come in M5 to M6.
 // APP_VERSION is defined by scripts/build.js.
 
 (function start() {
   var VIEWS = ['single', '3pi', 'product'];
   var state = {
     data: sampleRoadmap(),
+    preview: null,          // the roadmap as it would be if the current drag were dropped now
+    history: emptyHistory(),
+    selection: null,        // { kind, id } of the clicked item, whose linked items are highlighted
     view: 'single',
     startIndex: 0,
-    productCount: 6
+    productCount: 6,
+    range: null             // the dates the board currently shows (set by draw)
   };
+  var drag = null;          // the drag in progress, see the pointerdown handler
+  var noticeTimer = null;
 
   function byId(id) { return document.getElementById(id); }
+  var board = byId('board');
+  var tip = byId('tip');
+  var hover = null;         // 'kind:id' of the item the tooltip is for
+  // The need-by connector is an SVG laid over the board. The board's HTML is rewritten on every draw, so the
+  // overlay is created once here and put back after each draw.
+  var SVG_NS = 'http://www.w3.org/2000/svg';
+  var overlay = document.createElementNS(SVG_NS, 'svg');
+  overlay.setAttribute('class', 'overlay');
+  overlay.setAttribute('aria-hidden', 'true');
+
+  // What is on screen: the drag preview while dragging, otherwise the saved data.
+  function shown() { return state.preview || state.data; }
 
   // Keeps what the user chose valid for the current data (the number of PIs can change later).
   function clampState() {
@@ -23,7 +41,7 @@
   // knows how tall that is, so after drawing we measure every bar and let fitFeatureLanes() (pure, tested)
   // decide where each lane goes: a taller bar pushes the lanes below it down instead of overlapping them.
   function fitFeatureBars() {
-    var track = byId('board').querySelector('.feat-track');
+    var track = board.querySelector('.feat-track');
     if (!track) return;
     var bars = Array.prototype.slice.call(track.querySelectorAll('.bar.feat'));
     var markers = Array.prototype.slice.call(track.querySelectorAll('.nb'));
@@ -49,15 +67,34 @@
     track.parentNode.style.height = fit.rowHeight + 'px';
   }
 
+  // The element drawn for an item. Compared attribute by attribute, so an ID never has to be put in a selector.
+  function itemElement(kind, id) {
+    var all = board.querySelectorAll('[data-kind][data-id]');
+    for (var i = 0; i < all.length; i++) {
+      if (all[i].getAttribute('data-kind') === kind && all[i].getAttribute('data-id') === id) return all[i];
+    }
+    return null;
+  }
+
   function draw() {
     clampState();
-    var model = buildBoard(state.data, state.view, state.startIndex, state.productCount);
+    var data = shown();
+    var model = buildBoard(data, state.view, state.startIndex, state.productCount);
+    state.range = model.range;
 
-    document.title = state.data.title;
-    byId('roadmap-title').textContent = state.data.title;
-    byId('board').innerHTML = boardHtml(model);
+    document.title = data.title;
+    byId('roadmap-title').textContent = data.title;
+    board.innerHTML = boardHtml(model);
     byId('legend').innerHTML = legendHtml(model);
     fitFeatureBars();
+    board.appendChild(overlay);
+    clearOverlay();
+    hideTip();
+    applySelection();
+    if (drag && drag.moved) {
+      var el = itemElement(drag.kind, drag.id);
+      if (el) el.classList.add('dragging');
+    }
 
     Array.prototype.forEach.call(byId('tabs').children, function (button) {
       var on = button.getAttribute('data-view') === state.view;
@@ -70,7 +107,268 @@
     byId('start-wrap').hidden = !c.startPicker.visible;
     byId('pi-count').innerHTML = optionsHtml(c.countPicker);
     byId('count-wrap').hidden = !c.countPicker.visible;
+    byId('undo').disabled = !canUndo(state.history);
+    byId('redo').disabled = !canRedo(state.history);
   }
+
+
+  // ---------- selection highlight ----------
+
+  // Dims everything except the selected item and the items linked to it (selectionKeys decides which).
+  function applySelection() {
+    var keys = selectionKeys(shown(), state.selection);
+    var all = board.querySelectorAll('[data-kind][data-id]');
+    for (var i = 0; i < all.length; i++) {
+      var on = keys.indexOf(all[i].getAttribute('data-kind') + ':' + all[i].getAttribute('data-id')) !== -1;
+      all[i].classList.toggle('hl', keys.length > 0 && on);
+      all[i].classList.toggle('dim', keys.length > 0 && !on);
+    }
+  }
+
+  function toggleSelection(kind, id) {
+    var same = state.selection && state.selection.kind === kind && state.selection.id === id;
+    state.selection = same ? null : { kind: kind, id: id };
+    applySelection();
+  }
+
+  // ---------- hover tooltip and need-by connector ----------
+
+  function hideTip() { tip.hidden = true; hover = null; }
+
+  // tooltipHtml escapes all user text, so its result can be written as HTML.
+  function showTip(kind, id, x, y) {
+    var key = kind + ':' + id;
+    if (hover !== key) {
+      var html = tooltipHtml(shown(), state.view, kind, id);
+      if (!html) { hideTip(); return; }
+      tip.innerHTML = html;
+      hover = key;
+    }
+    tip.hidden = false;
+    var w = tip.offsetWidth;
+    var h = tip.offsetHeight;
+    var left = x + 14 + w > window.innerWidth - 8 ? x - w - 14 : x + 14;
+    var top = y + 14 + h > window.innerHeight - 8 ? y - h - 14 : y + 14;
+    tip.style.left = Math.max(4, left) + 'px';
+    tip.style.top = Math.max(4, top) + 'px';
+  }
+
+  function clearOverlay() {
+    while (overlay.firstChild) overlay.removeChild(overlay.firstChild);
+  }
+
+  function needByElement(id) {
+    var all = board.querySelectorAll('[data-nb]');
+    for (var i = 0; i < all.length; i++) if (all[i].getAttribute('data-nb') === id) return all[i];
+    return null;
+  }
+
+  // A curved dashed line from a feature's need-by marker to its milestone, red when the feature finishes late.
+  // Only numbers measured from the page go into the SVG, never user text.
+  function showConnectors(kind, id) {
+    clearOverlay();
+    var area = board.getBoundingClientRect();
+    var originX = area.left + board.clientLeft; // the overlay is placed inside the board's border
+    var originY = area.top + board.clientTop;
+    connectorPairs(shown(), kind, id).forEach(function (pair) {
+      var marker = needByElement(pair.featureId);
+      var ms = itemElement('milestone', pair.milestoneId);
+      var diamond = ms && ms.querySelector('b.d');
+      if (!marker || !diamond) return; // one end is outside the visible range
+      var a = marker.getBoundingClientRect();
+      var m = diamond.getBoundingClientRect();
+      var x1 = a.left + a.width / 2 - originX;
+      var y1 = a.top - originY;
+      var x2 = m.left + m.width / 2 - originX;
+      var y2 = m.bottom - originY;
+      var mid = (y1 + y2) / 2;
+      var path = document.createElementNS(SVG_NS, 'path');
+      path.setAttribute('d', 'M' + x1 + ',' + y1 + ' C' + x1 + ',' + mid + ' ' + x2 + ',' + mid + ' ' + x2 + ',' + y2);
+      path.setAttribute('class', 'connector' + (pair.late ? ' late' : ''));
+      overlay.appendChild(path);
+    });
+  }
+
+  board.addEventListener('mousemove', function (event) {
+    if (drag) return;
+    var el = event.target.closest && event.target.closest('[data-kind][data-id]');
+    if (!el || !board.contains(el)) { hideTip(); clearOverlay(); return; }
+    var kind = el.getAttribute('data-kind');
+    var id = el.getAttribute('data-id');
+    if (hover !== kind + ':' + id) showConnectors(kind, id);
+    showTip(kind, id, event.clientX, event.clientY);
+  });
+  board.addEventListener('mouseleave', function () { hideTip(); clearOverlay(); });
+
+  // The same details for keyboard users: focusing an item shows its tooltip and connector.
+  board.addEventListener('focusin', function (event) {
+    var el = event.target.closest && event.target.closest('[data-kind][data-id]');
+    if (!el || drag || quietFocus) return;
+    var kind = el.getAttribute('data-kind');
+    var id = el.getAttribute('data-id');
+    var r = el.getBoundingClientRect();
+    showConnectors(kind, id);
+    showTip(kind, id, r.left, r.bottom);
+  });
+  board.addEventListener('focusout', function () { hideTip(); clearOverlay(); });
+
+  // ---------- keyboard: arrow keys nudge, Escape clears the highlight ----------
+
+  // Puts the keyboard focus back on an item after a redraw. By default quietly: after a mouse click or drop the
+  // pointer's own tooltip is enough. After an arrow-key move (showDetails) the item's new dates are shown.
+  var quietFocus = false;
+  function focusItem(kind, id, showDetails) {
+    var el = itemElement(kind, id);
+    if (!el) return;
+    quietFocus = !showDetails;
+    el.focus({ preventScroll: true });
+    quietFocus = false;
+  }
+
+  board.addEventListener('keydown', function (event) {
+    if (drag || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    var el = event.target.closest && event.target.closest('[data-kind][data-id]');
+    if (!el || !board.contains(el)) return;
+    event.preventDefault();
+    var kind = el.getAttribute('data-kind');
+    var id = el.getAttribute('data-id');
+    var delta = nudgeDelta(state.data, kind, id, state.view, event.key === 'ArrowLeft' ? -1 : 1, event.shiftKey);
+    if (!delta) return;
+    var r = dragPreview(state.data, kind, id, state.view, 'move', delta);
+    if (!r.ok || !r.changed) return;
+    state.history = recordStep(state.history, state.data);
+    state.data = r.data;
+    draw();
+    showNotice(r.notice);
+    focusItem(kind, id, true);
+  });
+
+  document.addEventListener('keydown', function (event) {
+    if (event.key !== 'Escape' || isTyping(event.target)) return;
+    state.selection = null;
+    applySelection();
+  });
+
+  // ---------- notices ("Shortened to fit PI 09") ----------
+
+  function showNotice(text) {
+    var el = byId('notice');
+    clearTimeout(noticeTimer);
+    el.textContent = text;
+    el.hidden = !text;
+    if (text) noticeTimer = setTimeout(hideNotice, 8000);
+  }
+  function hideNotice() { showNotice(''); }
+
+  // ---------- drag and resize ----------
+  // The pointer is captured by the board itself, not by the bar: the board is redrawn on every step of a drag,
+  // which replaces the bar, but the board element stays, so the drag keeps working over the toolbar and outside
+  // the window. Every step is computed from the dates the item had when the drag began (dragPreview), and only
+  // the drop changes the data, as one undo step.
+
+  board.addEventListener('pointerdown', function (event) {
+    if (event.button !== 0 || drag || !event.target.closest) return;
+    var el = event.target.closest('[data-kind][data-id]');
+    if (!el || !board.contains(el)) return;
+    var kind = el.getAttribute('data-kind');
+    var id = el.getAttribute('data-id');
+    var cls = event.target.classList;
+    var mode = cls.contains('hs') ? 'resize-start' : cls.contains('he') ? 'resize-end' : 'move';
+    var item = findItem(state.data, kind, id);
+    var track = el.closest('.track');
+    if (!item || !track || !allowedDragMode(kind, mode) || !state.range) return;
+    drag = {
+      kind: kind, id: id, mode: mode, pointerId: event.pointerId,
+      x: event.clientX,
+      trackWidth: track.getBoundingClientRect().width,
+      span: dayNumber(state.range.end) - dayNumber(state.range.start) + 1,
+      original: datesOf(kind, item),
+      moved: false, delta: null, result: null
+    };
+    board.setPointerCapture(event.pointerId);
+    event.preventDefault(); // no text selection or native image drag
+  });
+
+  board.addEventListener('pointermove', function (event) {
+    if (!drag || event.pointerId !== drag.pointerId) return;
+    var dx = event.clientX - drag.x;
+    if (!drag.moved) {
+      if (!isDragDistance(dx)) return;
+      drag.moved = true;
+      hideNotice();
+      board.classList.add('dragging');
+      board.classList.toggle('resizing', drag.mode !== 'move');
+    }
+    var delta = pixelsToDays(dx, drag.trackWidth, drag.span);
+    if (delta === drag.delta) return; // same day as last time: nothing to redraw
+    drag.delta = delta;
+    var r = dragPreview(state.data, drag.kind, drag.id, state.view, drag.mode, delta, drag.original);
+    if (!r.ok) return;
+    drag.result = r;
+    state.preview = r.data;
+    draw();
+  });
+
+  function endDrag(event, keep) {
+    if (!drag || (event && event.pointerId !== drag.pointerId)) return;
+    var d = drag;
+    drag = null;
+    board.classList.remove('dragging', 'resizing');
+    if (board.hasPointerCapture && board.hasPointerCapture(d.pointerId)) board.releasePointerCapture(d.pointerId);
+    if (!d.moved) { // a click, not a drag: select (or deselect) the item and focus it so the arrow keys work
+      if (keep) { toggleSelection(d.kind, d.id); focusItem(d.kind, d.id); }
+      return;
+    }
+    state.preview = null;
+    if (keep && d.result && d.result.changed) {
+      state.history = recordStep(state.history, state.data);
+      state.data = d.result.data;
+    }
+    draw();
+    if (keep && d.result && d.result.changed) showNotice(d.result.notice);
+    focusItem(d.kind, d.id);
+  }
+  board.addEventListener('pointerup', function (event) { endDrag(event, true); });
+  // the system took the pointer away (for example a touch turned into a scroll): drop nothing
+  board.addEventListener('pointercancel', function (event) { endDrag(event, false); });
+  board.addEventListener('lostpointercapture', function (event) { endDrag(event, false); });
+
+  // ---------- undo / redo ----------
+
+  function undo() {
+    if (drag) return;
+    var u = undoStep(state.history, state.data);
+    if (!u) return;
+    state.history = u.history;
+    state.data = u.data;
+    hideNotice();
+    draw();
+  }
+  function redo() {
+    if (drag) return;
+    var r = redoStep(state.history, state.data);
+    if (!r) return;
+    state.history = r.history;
+    state.data = r.data;
+    hideNotice();
+    draw();
+  }
+
+  function isTyping(target) {
+    var tag = target && target.tagName;
+    return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || !!(target && target.isContentEditable);
+  }
+  document.addEventListener('keydown', function (event) {
+    if (!(event.ctrlKey || event.metaKey) || event.altKey || isTyping(event.target)) return;
+    var key = event.key.toLowerCase();
+    if (key === 'z' && !event.shiftKey) { event.preventDefault(); undo(); }
+    else if (key === 'y' || (key === 'z' && event.shiftKey)) { event.preventDefault(); redo(); }
+  });
+  byId('undo').addEventListener('click', undo);
+  byId('redo').addEventListener('click', redo);
+
+  // ---------- views ----------
 
   byId('tabs').addEventListener('click', function (event) {
     var view = event.target.getAttribute && event.target.getAttribute('data-view');

@@ -15,6 +15,12 @@ function statusIconHtml(code) {
   return icon ? '<span class="ic ' + escapeHtml(code) + '" title="' + escapeHtml(STATUS_LABELS[code]) + '">' + icon + '</span>' : '';
 }
 
+// Grab areas on a bar's edges for resizing (main.js reads the class). An edge cut off by the visible range has
+// none: the real edge is off screen, so there is nothing there to grab.
+function resizeHandlesHtml(item) {
+  return (item.clipStart ? '' : '<span class="h hs"></span>') + (item.clipEnd ? '' : '<span class="h he"></span>');
+}
+
 function stripHtml(cellList, extraClass, height) {
   var inner = cellList.map(function (c) {
     var title = c.title ? ' title="' + escapeHtml(c.title) + '"' : '';
@@ -69,7 +75,7 @@ function milestoneRowHtml(row, lines) {
   var inner = guidesHtml(lines) + row.items.map(function (m) {
     var isDeliverable = m.kind === 'deliverable';
     return '<div class="ms' + (isDeliverable ? ' dl' : '') + (m.edge ? ' edge-' + m.edge : '') + '" data-kind="milestone" data-id="' + escapeHtml(m.id) +
-      '" style="left:' + cssNumber(m.left) + '%"><b class="d"></b><span><b>' + (isDeliverable ? 'Deliverable' : 'Milestone') +
+      '" tabindex="0" style="left:' + cssNumber(m.left) + '%"><b class="d"></b><span><b>' + (isDeliverable ? 'Deliverable' : 'Milestone') +
       '</b><br>' + escapeHtml(m.name) + '<br>' + escapeHtml(formatDay(m.date)) + '</span></div>';
   }).join('');
   return rowHtml(row.height, 'Milestones &amp; deliverables', '', 'vis', inner);
@@ -77,10 +83,10 @@ function milestoneRowHtml(row, lines) {
 
 function epicRowHtml(row, lines, showStatus) {
   var inner = guidesHtml(lines) + row.items.map(function (e) {
-    return '<div class="bar" data-kind="epic" data-id="' + escapeHtml(e.id) + '" style="' + leftWidthStyle(e.left, e.width) +
+    return '<div class="bar" data-kind="epic" data-id="' + escapeHtml(e.id) + '" tabindex="0" style="' + leftWidthStyle(e.left, e.width) +
       ';top:' + e.top + 'px;background:' + e.colour + ';color:' + e.textColour + '">' +
       (e.clipStart ? '‹ ' : '') + (showStatus ? statusIconHtml(e.status) : '') +
-      '<span class="ty">' + escapeHtml(e.id) + '</span>' + escapeHtml(e.name) + (e.clipEnd ? ' ›' : '') + '</div>';
+      '<span class="ty">' + escapeHtml(e.id) + '</span>' + escapeHtml(e.name) + (e.clipEnd ? ' ›' : '') + resizeHandlesHtml(e) + '</div>';
   }).join('') + (row.empty ? emptyNoteHtml('No epics in this range') : '');
   return rowHtml(row.height, 'Epics', 'whole PIs', '', inner);
 }
@@ -89,16 +95,16 @@ function featureRowHtml(row, lines, showStatus) {
   var bars = row.items.map(function (f) {
     // class "feat": the name wraps and the bar grows (main.js then measures it); "data-lane" tells it which lane.
     // Everything except the ID badge sits inside <span class="rest">, which main.js hides when the bar is too
-    // narrow for text ("compact"). The title attribute always carries the full details, so a compact bar loses nothing.
-    var tip = f.id + ' ' + f.name + (f.ipWarning ? ' (planned in the IP sprint)' : '') + (f.late ? ' (finishes after its need-by date)' : '');
+    // narrow for text ("compact"). The hover and focus tooltip (inspect.js) carries the full details, so a compact
+    // bar loses nothing.
     return '<div class="bar feat' + (f.type === 'T' ? ' T' : '') + '" data-kind="feature" data-id="' + escapeHtml(f.id) +
-      '" data-lane="' + f.lane + '" title="' + escapeHtml(tip) + '" style="' + leftWidthStyle(f.left, f.width) +
+      '" data-lane="' + f.lane + '" tabindex="0" style="' + leftWidthStyle(f.left, f.width) +
       ';top:' + f.top + 'px;background-color:' + f.colour + ';color:' + f.textColour + '">' +
       '<span class="ty">' + escapeHtml(f.id) + '</span>' +
       '<span class="rest">' + (f.clipStart ? '‹ ' : '') + (showStatus ? statusIconHtml(f.status) : '') + escapeHtml(f.name) +
       (f.ipWarning ? '<span class="ipw">⚠ IP</span>' : '') +
       (f.late ? '<span class="late">LATE</span>' : '') +
-      (f.clipEnd ? ' ›' : '') + '</span></div>';
+      (f.clipEnd ? ' ›' : '') + '</span>' + resizeHandlesHtml(f) + '</div>';
   }).join('');
   var markers = row.needBy.map(function (n) {
     return '<div class="nb' + (n.late ? ' late' : '') + '" data-nb="' + escapeHtml(n.id) + '" data-lane="' + n.lane + '" style="left:' +

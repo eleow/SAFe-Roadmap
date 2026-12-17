@@ -11,7 +11,7 @@ const count = (text, re) => (text.match(re) || []).length;
 // quoted value always ends at the first '"'. Text that merely LOOKS like an attribute (inside a value, or
 // between tags) is therefore never mistaken for one.
 const ALLOWED_TAGS = ['b', 'br', 'div', 'small', 'span'];
-const ALLOWED_ATTRS = ['class', 'style', 'title', 'data-kind', 'data-id', 'data-nb', 'data-lane'];
+const ALLOWED_ATTRS = ['class', 'style', 'title', 'data-kind', 'data-id', 'data-nb', 'data-lane', 'tabindex'];
 function markup(out) {
   const tags = new Set();
   const attrs = new Set();
@@ -83,23 +83,23 @@ test('a feature bar keeps its ID badge outside the part that is hidden when the 
   const restAt = bar.indexOf('<span class="rest">');
   assert.ok(badgeAt > 0 && restAt > badgeAt, 'badge comes first and is not inside the hideable part');
   assert.ok(bar.slice(restAt).includes('Dashboard widgets'), 'the name is inside the hideable part');
-  assert.equal(bar.slice(0, restAt).includes('Dashboard widgets'), false, 'the name is not outside it');
+  // check only the content between the opening tag and the hideable part
+  const visible = bar.slice(bar.indexOf('>') + 1, restAt);
+  assert.equal(visible.includes('Dashboard widgets'), false, 'the name is not outside it');
 });
 
-test('LATE and IP flags are inside the hideable part and echoed in the tooltip, so a compact bar loses no information', () => {
+test('LATE and IP flags are inside the hideable part; the full details are in the hover tooltip (inspect.js)', () => {
   const late = html('single', 1).match(/<div class="bar feat" data-kind="feature" data-id="F5"[^>]*>[^]*?<\/div>/)[0];
   assert.ok(late.indexOf('class="late"') > late.indexOf('<span class="rest">'));
-  assert.match(late, /title="F5 Payment gateway adapter \(finishes after its need-by date\)"/);
-  const ip = html('single', 0).match(/<div class="bar feat T" data-kind="feature" data-id="T1"[^>]*>[^]*?<\/div>/)[0];
-  assert.match(ip, /title="T1 CI\/CD pipeline upgrade \(planned in the IP sprint\)"/);
+  assert.ok(late.includes('class="ipw"'));
+  assert.equal(late.slice(0, late.indexOf('>')).includes('title='), false, 'no native title on the bar: it would show a second tooltip on top of ours');
 });
 
-test('the tooltip text is escaped like everything else', () => {
-  const d = sample();
-  d.features[0].name = '"><script>alert(1)</script>';
-  const out = M.boardHtml(M.buildBoard(d, '3pi', 0, 6));
-  assert.doesNotMatch(out, /<script/i);
-  assert.match(out, /title="F1 &quot;&gt;&lt;script&gt;alert\(1\)&lt;\/script&gt;"/);
+test('every board item can be focused with the keyboard', () => {
+  const out = html('3pi');
+  const items = out.match(/<div class="(?:bar|ms)[^"]*" data-kind="[^"]+" data-id="[^"]*"[^>]*>/g);
+  assert.ok(items.length >= 10);
+  items.forEach((tag) => assert.match(tag, /tabindex="0"/));
 });
 
 test('every need-by marker names its lane so it can follow its bar when lanes move', () => {
@@ -242,4 +242,21 @@ test('legend lists funding sources and explains the view-specific marks', () => 
 test('optionsHtml marks the selected option and escapes labels', () => {
   const out = M.optionsHtml({ options: [{ value: 0, label: '<b>', selected: false }, { value: 1, label: 'PI 08', selected: true }] });
   assert.equal(out, '<option value="0">&lt;b&gt;</option><option value="1" selected>PI 08</option>');
+});
+
+test('epics and features have a resize handle on each edge, except an edge cut off by the visible range', () => {
+  const out = html('single', 0);
+  const bar = (kind, id) => out.match(new RegExp('<div class="bar[^"]*" data-kind="' + kind + '" data-id="' + id + '"[^>]*>[^]*?</div>'))[0];
+  const whole = bar('epic', 'EP4');          // PI 07 only: fully visible
+  assert.ok(whole.includes('<span class="h hs"></span>') && whole.includes('<span class="h he"></span>'));
+  const cut = bar('epic', 'EP1');            // PI 07 to PI 08: its end is off screen
+  assert.ok(cut.includes('class="h hs"'));
+  assert.equal(cut.includes('class="h he"'), false);
+  const later = html('single', 1).match(/<div class="bar" data-kind="epic" data-id="EP1"[^>]*>[^]*?<\/div>/)[0];
+  assert.equal(later.includes('class="h hs"'), false, 'in PI 08 its start is off screen');
+  assert.ok(later.includes('class="h he"'));
+  const f = bar('feature', 'T1');
+  assert.ok(f.includes('class="h hs"') && f.includes('class="h he"'));
+  assert.ok(f.indexOf('class="h hs"') > f.indexOf('<span class="rest">'), 'handles are not inside the part a compact bar hides');
+  assert.equal(count(out, /data-kind="milestone"[^>]*>(?:(?!<\/div>)[^])*class="h /g), 0, 'milestones cannot be resized');
 });

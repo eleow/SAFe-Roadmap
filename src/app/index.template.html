@@ -18,11 +18,17 @@
   </div>
   <label id="start-wrap">Starting PI <select id="start-pi"></select></label>
   <label id="count-wrap">Show <select id="pi-count"></select></label>
+  <span class="history">
+    <button type="button" id="undo" title="Undo (Ctrl+Z)" disabled>Undo</button>
+    <button type="button" id="redo" title="Redo (Ctrl+Y)" disabled>Redo</button>
+  </span>
 </header>
 <div class="legend" id="legend"></div>
 <div class="note" id="banner" hidden></div>
+<div class="note notice" id="notice" role="status" hidden></div>
 <main class="board" id="board" aria-label="Roadmap board"></main>
-<div class="note">Milestone M3: read-only board. Dragging, editing, import/export and saving arrive in later milestones.</div>
+<div id="tip" role="tooltip" hidden></div>
+<div class="note">Drag an item to move it; drag the edge of an epic, feature or enabler to resize it. Click an item to highlight what it links to (Esc clears). Arrow keys move the focused item. Ctrl+Z undoes, Ctrl+Y redoes. Editing, import/export and saving arrive in later milestones.</div>
 <script>
 /*__SCRIPT__*/
 </script>

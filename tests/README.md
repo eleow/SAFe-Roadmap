@@ -10,7 +10,7 @@ npm test
 
 | Folder | What it tests |
 |---|---|
-| `unit/` | The pure modules in `src/app/` (no DOM): `dates`, `pis` (sprints and snapping), `rules` (validation, IDs), `selectors`, `ops` (edits), `serialize` (import/export), `format` (escaping, colours), `layout` (positions) and `render` (HTML text, including the rule that user text can never become markup). Also `purity.test.js` (fails if a pure module touches the browser or a source file is not in `modules.js`) and `parity.test.js` (compares the new rules with the approved prototype over thousands of inputs). |
+| `unit/` | The pure modules in `src/app/` (no DOM): `dates`, `pis` (sprints and snapping), `rules` (validation, IDs), `selectors`, `ops` (edits), `serialize` (import/export), `format` (escaping, colours), `layout` (positions), `render` (HTML text, including the rule that user text can never become markup), `drag` (pointer to days, drag previews, the shortened notice, keyboard nudging), `history` (undo/redo) and `inspect` (selection links, connector pairs, tooltip text). Also `purity.test.js` (fails if a pure module touches the browser or a source file is not in `modules.js`) and `parity.test.js` (compares the new rules with the approved prototype over thousands of inputs). |
 | `build/` | `scripts/build.js`: output is one self-contained HTML file, no external requests, modules in order, deterministic, and the build refuses unsafe input (a literal `</script`, missing files, bad template). |
 | `helpers/` | `load.js` loads the pure modules into an empty sandbox (no `document`, `window` or `localStorage`), using the same module list as the build; it copies data across the sandbox boundary so `deepStrictEqual` works. `fixtures.js` gives each test a fresh copy of the sample roadmap. |
 
@@ -20,9 +20,26 @@ npm test
 2. Create `tests/unit/<module>.test.js` and call `loadPure()` to get its functions.
 3. Run `npm test`.
 
+## End-to-end tests (Playwright)
+
+```powershell
+npm install                                  # once, installs the Playwright dev dependency
+npx playwright install chromium firefox webkit   # once
+npm run test:e2e                             # builds, then runs tests/e2e/ in all three browsers
+```
+
+Set `E2E_EDGE=1` to add the installed Edge. Playwright is a dev dependency only; `npm test` stays dependency-free.
+
+| File | What it tests |
+|---|---|
+| `e2e/storage.spec.js` | The `file://` storage check (plan section 4.1); prints `FINDING` lines for `docs/storage-findings.md` |
+| `e2e/positions.spec.js` | Positions of every item in eight view/starting-PI cases, compared with the approved prototype (replaces the one-off M3 check) |
+| `e2e/interact.spec.js` | Click-to-highlight and `Escape`, hover tooltip, need-by connector, keyboard focus and arrow-key nudging |
+| `e2e/drag.spec.js` | Drag and resize on the built page: sprint snapping, whole-PI epics, staying in one PI, milestones by day, live preview, click versus drag, pointer capture over the toolbar, multi-step undo/redo |
+
 ## Planned (later milestones)
 
-- Playwright end-to-end tests in `tests/e2e/` (set up at the start of M4): dragging, resizing, dialogs, persistence and the browser storage check for `file://` pages. Playwright is a dev dependency only; it runs with `npm run test:e2e` (builds first, then opens `dist/safe-roadmap.html` from disk). `npm test` stays dependency-free.
+- Playwright tests for dialogs and persistence (M5, M6)
 - A manual visual checklist built from `docs/requirements.md` (M7)
 
 ## Checking the tests can fail
@@ -33,4 +50,4 @@ A passing suite only means something if it would fail when the code is wrong. `t
 node tests/helpers/mutate.js
 ```
 
-It introduces one deliberate bug at a time (wrong positions, missing warnings, a place where text is not escaped, an unvalidated colour...), runs the tests, restores the file, and reports any bug the tests did **not** catch. Each entry copies the exact source text to change, so nothing is retyped; if the text can no longer be found the run fails, and it refuses to start if the tests already fail. When you add a rule worth protecting, add an entry. All 21 current entries are caught.
+It introduces one deliberate bug at a time (wrong positions, missing warnings, a place where text is not escaped, an unvalidated colour...), runs the tests, restores the file, and reports any bug the tests did **not** catch. Each entry copies the exact source text to change, so nothing is retyped; if the text can no longer be found the run fails, and it refuses to start if the tests already fail. When you add a rule worth protecting, add an entry. All 42 current entries are caught.

@@ -22,6 +22,11 @@ header select { font: inherit; padding: 4px; }
 .legend .legend-ip { position: static; display: inline-block; padding: 0 6px; border: 1px solid #e0b84a; }
 .note { padding: 8px 16px; color: var(--mut); font-size: 12px; }
 #banner { color: #c0392b; }
+.notice { color: #7a5200; background: #fff8e1; border-bottom: 1px solid #f0d58a; }
+.history { display: flex; gap: 4px; margin-left: auto; }
+.history button { border: 1px solid var(--line); background: #fff; padding: 4px 10px; cursor: pointer; font: inherit; color: var(--ink); border-radius: 3px; }
+.history button:disabled { opacity: .45; cursor: default; }
+.history button:focus-visible { outline: 3px solid #f0b429; outline-offset: 1px; }
 
 /* ---------- board ---------- */
 .board { margin: 8px 16px 24px; background: #fff; border: 1px solid var(--line); position: relative; user-select: none; display: block; overflow: hidden; }
@@ -76,3 +81,28 @@ header select { font: inherit; padding: 4px; }
 .ms span { position: absolute; top: 22px; left: -55px; width: 110px; text-align: center; font-size: 11px; line-height: 1.15; }
 .nb { position: absolute; width: 0; height: 0; border-left: 6px solid transparent; border-right: 6px solid transparent; border-top: 10px solid #555; margin-left: -6px; z-index: 6; }
 .nb.late { border-top-color: #c0392b; }
+
+/* ---------- dragging and resizing ---------- */
+.bar, .ms { cursor: grab; touch-action: none; }
+.bar .h { position: absolute; top: 0; bottom: 0; width: 7px; cursor: ew-resize; z-index: 2; }
+.bar .h.hs { left: 0; }
+.bar .h.he { right: 0; }
+.board.dragging, .board.dragging * { cursor: grabbing !important; }
+.board.resizing, .board.resizing * { cursor: ew-resize !important; }
+.bar.dragging { outline: 2px solid #1f4e8c; outline-offset: 1px; z-index: 5; }
+.ms.dragging b.d { outline: 2px solid #1f4e8c; outline-offset: 2px; }
+
+/* ---------- highlight, tooltip, need-by connector, keyboard focus ---------- */
+.dim { opacity: .18; }
+.hl { outline: 3px solid #111; outline-offset: 1px; z-index: 5; }
+.ms.hl b.d { outline: 3px solid #111; outline-offset: 2px; }
+.bar:focus-visible, .ms:focus-visible { outline: 3px solid #f0b429; outline-offset: 2px; z-index: 6; }
+.ms:focus-visible { outline: none; }
+.ms:focus-visible b.d { outline: 3px solid #f0b429; outline-offset: 2px; }
+.overlay { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; z-index: 20; overflow: visible; }
+.connector { fill: none; stroke: #555; stroke-width: 2; stroke-dasharray: 5 4; }
+.connector.late { stroke: #c0392b; }
+#tip { position: fixed; background: #111; color: #fff; padding: 6px 9px; border-radius: 5px; font-size: 12px; pointer-events: none; z-index: 99; max-width: 300px; }
+#tip .tdesc { margin-top: 5px; padding-top: 5px; border-top: 1px solid #ffffff44; white-space: pre-line; color: #e4e7eb; }
+#tip .warn { color: #ffd27a; }
+#tip .warn-late { color: #ff8a80; }

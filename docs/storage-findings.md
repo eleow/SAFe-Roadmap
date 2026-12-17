@@ -1,0 +1,32 @@
+# Browser storage findings (`file://` pages)
+
+Plan section 4.1. Automated with Playwright (`tests/e2e/storage.spec.js`, fresh profiles, run 2026-12-17). Real profiles and company policies can differ, so the "by hand" column is still open.
+
+## Results
+
+| Question | Chromium | Firefox | WebKit | By hand (Chrome, Edge, Firefox, Safari) |
+|---|---|---|---|---|
+| 1. Survives reload | Kept | Kept | Kept | Not yet checked |
+| 1. Survives full browser restart | Kept | Kept | Kept | Not yet checked |
+| 2. Two files in different folders | **Shared** | **Shared** | **Shared** | Not yet checked |
+| 3. File moved or renamed | Kept | Kept | Kept | Not yet checked |
+| 4. Copy in a Downloads-style folder | Available | Available | Available | **Needed:** a real downloaded file carries the Windows "Mark of the Web", which Playwright cannot reproduce |
+| 5. New private context | Starts empty | Starts empty | Starts empty | Not yet checked (real private windows) |
+
+## What this means
+
+- **Storage works** for `file://` pages in all three engines, across reload and restart.
+- **All files share one storage area** per browser profile. Two roadmap files, or a released file and a Save as HTML copy, would read and overwrite each other's `localStorage` entry if they used the same key.
+- Because the area is shared and survives moving or renaming, the file location cannot identify a roadmap. Data would follow the browser, not the file.
+- Private windows start empty and lose data on close, as expected.
+
+## Decisions
+
+1. **Storage key:** include a roadmap identifier in the key (for example `safe-roadmap:<roadmapId>`), not a fixed key. The identifier is stored in the roadmap data and carried by Save as HTML copies. To be settled in M6, with the conflict rule in section 4.
+2. **Several roadmaps in one profile:** the page must cope with finding more than one saved roadmap (choose or ask) rather than silently loading the only key.
+3. **Warning:** show a short notice when a storage write fails or storage is unavailable (private windows, blocked storage), saying that work is not being kept and to use Export. Export and import stay the dependable way to keep work.
+
+## Still to do by hand
+
+- Q4 with a genuinely downloaded copy, in Chrome and Edge, on Windows.
+- Q1, Q2, Q3 and Q5 in the installed Chrome and Edge, and Safari if it is supported. Run `E2E_EDGE=1 npm run test:e2e` for Edge with a fresh profile.

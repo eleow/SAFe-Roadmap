@@ -9,6 +9,10 @@
   },
   "scripts": {
     "build": "node scripts/build.js",
-    "test": "node --test \"tests/unit/*.test.js\" \"tests/build/*.test.js\""
+    "test": "node --test \"tests/unit/*.test.js\" \"tests/build/*.test.js\"",
+    "test:e2e": "node scripts/e2e.js"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0"
   }
 }
