@@ -1,14 +1,14 @@
 # Implementation plan
 
-Status: **draft for approval.** Requirements: [requirements.md](requirements.md). Data shape: [data-model.md](data-model.md). The clickable prototype is `src/ui-prototype/index.html`.
+Status: **approved, in progress.** M1 to M3 are done; next is M4 (interaction). Requirements: [requirements.md](requirements.md). Data shape: [data-model.md](data-model.md). The clickable prototype is `src/ui-prototype/index.html`.
 
 ## 1. Goal and scope
 
-Deliver the SAFe roadmap tool as **one self-contained HTML file** (no server, no build step, no external dependencies) that plans epics, features, technical enablers, milestones and deliverables for a single PI, a 3-PI roadmap and a longer-term product roadmap.
+Deliver the SAFe roadmap tool as **one self-contained HTML file** (no server, no external dependencies; the shipped file needs no build step to run, although it is assembled from source modules by `scripts/build.js`) that plans epics, features, technical enablers, milestones and deliverables for a single PI, a 3-PI roadmap and a longer-term product roadmap.
 
 **In scope (v1):** everything the prototype demonstrates, plus auto-save, hardening, accessibility basics and automated tests.
 
-**Out of scope (v1):** multi-user or cloud sync, dependencies between features, WSJF/size fields, undo history beyond a single step, mobile touch dragging, printing/PDF export. Team swimlanes are a **future version, Single PI view only**; they will never apply to the 3-PI or Product views.
+**Out of scope (v1):** multi-user or cloud sync, dependencies between features, WSJF/size fields, undo history that survives a page reload, mobile touch dragging, printing/PDF export. Team swimlanes are a **future version, Single PI view only**; they will never apply to the 3-PI or Product views.
 
 ## 2. Starting point
 
@@ -28,21 +28,32 @@ Single file, `dist/safe-roadmap.html`, assembled from source modules so the code
 | Rendering | Re-render the board from state on every change (current approach) | Simple and fast enough at the expected size (hundreds of items) |
 | State | One plain object matching `data-model.md`; all mutation through small functions | Single source of truth, easy to test and to serialise |
 
-Proposed source modules (all under `src/app/`):
+Source modules (all under `src/app/`, listed in load order in `modules.js`). Details of each are in the "as built" notes in section 10.
 
 ```
-state.js        state object, ID generation, selectors (late, PI of date, linked items)
-rules.js        pure rules: snapping, fitting features into a PI, validation
-storage.js      localStorage load/save, JSON export, import + validation
-view.js         view definitions (range, scale), date <-> pixel mapping
-render.js       builds the board HTML for the current view
-interact.js     drag, resize, click highlight, hover tooltip and connector
-dialogs.js      item dialog, PI dates dialog, funding sources dialog, import dialog
-main.js         wiring, toolbar, startup
-styles.css
+Built (M1 to M3)
+  constants.js   pure   schema version, codes, ID pattern, limits, date window
+  dates.js       pure   UTC day arithmetic
+  pis.js         pure   PIs, sprints, IP sprint, all drag/resize snapping
+  rules.js       pure   validateRoadmap and the rules it uses
+  selectors.js   pure   late test, selection links, lane packing, visible range
+  ops.js         pure   every edit; returns {ok, data} or {ok:false, errors}
+  serialize.js   pure   export, import parsing, embedded-data text
+  sample.js      pure   sample and empty roadmaps
+  format.js      pure   escapeHtml, safeColour, cssNumber, date text
+  layout.js      pure   data -> positioned board model
+  render.js      pure   model -> HTML text
+  main.js        page   view state, writes the board, wires tabs and pickers
+  styles.css, index.template.html
+
+Planned (names may change when built)
+  history.js     pure   undo/redo stack of past roadmap copies (M4)
+  drag.js        pure   pointer movement -> snapped preview dates (M4)
+  page code      page   pointer and keyboard handling, tooltip, dialogs (M4, M5)
+  storage code   page   localStorage, file reading, downloads, Save as HTML (M6)
 ```
 
-`rules.js` and the validation in `storage.js` must stay **pure** (no DOM) so they can be unit-tested in Node.
+Pure modules must not touch the DOM or browser globals (a test enforces this), so all rules stay unit-testable in Node. Browser-only code is kept as thin as possible.
 
 ## 4. State and persistence
 
@@ -55,6 +66,23 @@ styles.css
 - **Conflict rule (decided):** if the browser already has auto-saved data for the same file, the **saved data wins**. A **Reset to built-in data** button (with a confirmation) discards the saved data and reloads the embedded roadmap. The button is shown only when the file has built-in data. The localStorage key must be derived from something stable per file (for example a short hash of the embedded data's `title` plus a random `fileId` written by Save as HTML) so two different shared files in one browser do not overwrite each other.
 - **Storage failure** (private mode, quota): show a visible warning and prompt the user to export.
 - **View settings** (current view, starting PI) are saved separately from roadmap data and are not part of the export.
+- **Released file vs shared copies:** the file published in a GitHub release has **no built-in data** (an empty `embedded-data` block), so it opens with the sample roadmap. Save as HTML copies carry one user's roadmap and are for sharing between users; they are never published in a release or committed to the repository.
+
+### 4.1 Browser storage check (before the M6 design is fixed)
+
+The persistence design assumes that a page opened by double-click (a `file://` address) can keep data in `localStorage` reliably. Browsers differ here, so this is checked first, at the start of M4, and the results decide the storage key and any warnings before M6 is built.
+
+Questions to answer for each browser: at least current Chrome, Edge and Firefox, plus Safari if it is to be supported (the final browser list is still open, see section 12.4):
+
+1. Does saved data survive a reload, and a full browser restart?
+2. Do two different files in different folders share one storage area, or is each file separate?
+3. Is the data still there after the file is moved or renamed?
+4. Does a Save as HTML copy opened from the Downloads folder behave the same way (for example, is it blocked or restricted because it was downloaded)?
+5. What happens in a private window (no storage, or storage lost on close)?
+
+Method: a small throwaway test page, automated with Playwright where possible, then confirmed by hand in the browsers actually installed, because real profiles and company policies can differ from Playwright's fresh profiles.
+
+Output: `docs/storage-findings.md` with a table of results per browser, and a decision on the storage key (section 4 conflict rule) and on any warning the page should show when storage is unreliable. If storage turns out to be unreliable in a supported browser, export/import becomes the main way to keep work and the page says so.
 
 ## 5. Rendering
 
@@ -72,7 +100,7 @@ styles.css
 | Action | Rule |
 |---|---|
 | Drag epic | Moves by whole PIs; edges snap to PI start/end |
-| Drag/resize feature or enabler | Single PI view: **snaps to whole sprints**. 3-PI and Product views: by day (assumption, see section 12). Always clamped inside one PI; dragging across a PI boundary moves it to the next PI |
+| Drag/resize feature or enabler | Single PI view: **snaps to whole sprints**. 3-PI and Product views: by day (see section 12.2). Always kept inside one PI. **Move:** the item goes into the PI nearest its new start (which may be a PI further away when PIs have gaps between them), and is pushed back inside that PI if it would run past either end. If the item is longer than the target PI it is **shortened** to fit; dropping it then shows a notice ("Shortened to fit PI x") so the change is not silent, and undo restores it. **Resize:** an edge can only move within the item's own PI |
 | Drag milestone/deliverable | By day |
 | Click | Highlights linked items; click again to clear |
 | Double-click | Opens the details dialog |
@@ -83,7 +111,7 @@ Improvements over the prototype:
 - Pointer events with `setPointerCapture` so dragging works over the toolbar and outside the board.
 - `Escape` clears the current selection (highlight). A mistaken drag is reversed with undo (`Ctrl+Z`), so there is no separate cancel-drag gesture.
 - Keyboard: items focusable; `Enter` opens details, `Delete` removes (with confirm), arrow keys nudge.
-- One-step **undo/redo** (`Ctrl+Z`, `Ctrl+Y`) for moves, edits and deletes.
+- Multi-step **undo/redo** (`Ctrl+Z`, `Ctrl+Y`) for moves, edits and deletes, keeping the last **50** steps. Edits never change their input, so each step is just the previous roadmap copy. A whole drag counts as one step. Any new edit clears the redo list. History is kept in memory only and is lost on reload.
 
 ## 7. Dialogs
 
@@ -112,8 +140,14 @@ The same functions run on dialog save, import, localStorage load and in the test
 | Layer | Tool | Covers |
 |---|---|---|
 | Unit | Node built-in test runner | `rules.js`, validation, import/export round trip, ID generation |
-| End-to-end | Playwright (dev dependency only; not shipped) | Views, drag/resize with snapping, dialogs, import/export, persistence across reload |
+| End-to-end | Playwright (dev dependency only; not shipped) | Views, drag/resize with snapping, dialogs, import/export, persistence across reload, the browser storage check (section 4.1) |
 | Manual | Checklist in `tests/manual-checklist.md` | Visual checks: colours, hatch legibility, alignment across views |
+
+**Playwright (decided):**
+- Installed as a dev dependency (`@playwright/test`), with `package-lock.json` committed. It is never part of the shipped file; the build test that forbids external requests still applies.
+- `npm test` stays as it is: unit and build tests only, nothing to install, fast. End-to-end tests run separately with `npm run test:e2e`, which builds first and then opens `dist/safe-roadmap.html` as a `file://` page, the same way users open it.
+- Tests live in `tests/e2e/`. Browsers: Chromium, Firefox and WebKit from Playwright, plus installed Edge (`channel: 'msedge'`) when present.
+- Set up at the **start of M4**, so drag and resize are tested as they are built. The scripted position check used in M3 is moved into a Playwright test so it can be rerun.
 
 Acceptance tests are derived directly from `requirements.md`; each rule in section 8 gets at least one failing-input test. The prototype's Node round-trip script becomes the first unit test.
 
@@ -124,22 +158,22 @@ Acceptance tests are derived directly from `requirements.md`; each rule in secti
 | M1 | Project scaffold | **Done.** Module layout, build script producing `dist/safe-roadmap.html`, test runner wired up, CI-free local `npm test` |
 | M2 | Core domain | **Done.** Pure modules for constants, PIs/sprints/snapping, validation, selectors, edit operations and import/export, with unit tests and a parity test against the prototype; import/export round trip passes |
 | M3 | Static board | **Done.** All five rows render in all three views from state, matching the prototype's positions; view tabs and pickers work; read-only |
-| M4 | Interaction | Drag, resize, snapping, highlight, hover, connector, LATE flag; undo/redo |
+| M4 | Interaction | First: Playwright set up (section 9) and the browser storage check done (section 4.1). Then drag, resize, snapping, highlight, hover, connector, LATE flag; multi-step undo/redo, all covered by Playwright tests |
 | M5 | Dialogs and settings | Item, PI, funding and import dialogs with validation and PI-change preview |
-| M6 | Persistence | Auto-save, load, broken-data recovery, sample data and empty roadmap |
+| M6 | Persistence | Auto-save, load, broken-data recovery, sample data and empty roadmap, designed from `docs/storage-findings.md` |
 | M7 | Hardening | Keyboard support, contrast check, large-data check (500+ items), cross-browser pass |
-| M8 | Release | README user guide, sample JSON in `docs/`, version tag |
+| M8 | Release | README user guide (including how to share a roadmap with Save as HTML), sample JSON in `docs/`, and a **GitHub release**: tag `vX.Y.Z` matching `package.json`, built from that tag with `npm test` and `npm run test:e2e` passing, with `dist/safe-roadmap.html` attached (no built-in data). Release notes list changes since the last release |
 
-M2 can proceed in parallel with M3 once the data model is frozen; M4 onwards is sequential.
+Milestones run in order.
 
 ### M1 as built
 
 - **Module list:** `src/app/modules.js` is the single list of source files, in load order, each marked `pure: true` (no DOM, unit-tested in Node) or `pure: false` (browser only). The build and the tests both read it, so they cannot disagree.
 - **Build:** `scripts/build.js` (no dependencies) inlines `styles.css` and every module into `index.template.html`, wrapping the code in one strict-mode function so nothing leaks to `window`. It refuses to build if source contains a literal `</script` or `<!--`, if a module is missing or listed twice, or if a template placeholder is missing or duplicated. Output is deterministic (CRLF is normalised to LF).
 - **Tests:** Node's built-in runner, nothing to install (`npm test`; 24 tests at M1, 146 after M2). Pure modules are loaded into an empty sandbox, so a "pure" module that touches the DOM fails. `purity.test.js` also fails if a `.js` file in `src/app/` is not in `modules.js`.
-- **`dist/` is not committed** (build output). How the finished file is published (committed, GitHub release, or Pages) is decided at M8.
+- **`dist/` is not committed** (build output). The finished file is published as a GitHub release asset (decided; see M8).
 - **`dates.js`** was the first pure module (day arithmetic in UTC, so time zones and daylight saving cannot shift dates). The rest arrived in M2 (below).
-- **Not yet in M1:** Playwright end-to-end tests (planned for M4 when there is interaction to test).
+- **Not yet in M1:** Playwright end-to-end tests (set up at the start of M4; see section 9).
 
 ### M2 as built
 
@@ -157,7 +191,7 @@ All modules below are pure (no DOM) and listed in `src/app/modules.js` in load o
 | `sample.js` | The sample roadmap (same data as the prototype) and an empty roadmap |
 
 Design decisions made while building M2:
-- **Every edit returns `{ ok, data }` or `{ ok:false, errors }`, and a successful result has always passed `validateRoadmap`.** A bad edit cannot reach the screen or storage. Because inputs are never changed, undo/redo (M4) is just keeping old copies.
+- **Every edit returns `{ ok, data }` or `{ ok:false, errors }`, and a successful result has always passed `validateRoadmap`.** A bad edit cannot reach the screen or storage. Because inputs are never changed, undo/redo (M4) is just keeping old copies, which is why a multi-step history costs little.
 - **One validation function** serves import, loading saved data and every edit, so the rules cannot drift apart.
 - **Drags are computed from the dates the drag began with** (`originalDates`), so a drag is repeatable and reversible.
 - **Deleting an epic that is a feature's only epic is allowed**; the feature is left with no epic. `deleteImpact` lists those features so the UI can warn first. Deleting a milestone unlinks features but keeps their need-by dates.
@@ -216,12 +250,14 @@ Not in M3 (by design): hover tooltips and the need-by connector, selection highl
 | Date arithmetic across time zones/DST | Use UTC day numbers only (as the prototype does); never local `Date` maths |
 | Dense roadmaps get unreadable | Lane packing, range-based rendering, configurable product range; revisit zoom if needed |
 | Data loss (cleared browser storage) | Persistent reminder to export; export includes everything |
+| Browser storage unreliable for files opened from disk (shared between files, lost when a file moves, blocked for downloads) | Checked per browser at the start of M4 (section 4.1), before the persistence design is fixed; export/import remains the fallback |
 | Funding colours failing contrast (e.g. yellow) | Automatic black/white text; contrast check in M7 |
-| Scope creep (dependencies, teams, WSJF) | Explicitly out of scope for v1; list in section 12 |
+| Scope creep (dependencies, teams, WSJF) | Explicitly out of scope for v1; listed in section 12.5 |
 
-## 12. Decisions and remaining questions
+## 12. Decisions and rules
 
-**Decided:**
+### 12.1 Decisions
+
 1. A new feature or enabler defaults to the **currently highlighted epic** (if one is selected), otherwise the first epic. Its funding source follows that epic.
 2. Users can **set their own item ID**; uniqueness is enforced. A **separate Jira key field** holds external references.
 3. In the **Single PI view, drag and resize snap to sprints**.
@@ -229,27 +265,36 @@ Not in M3 (by design): hover tooltips and the need-by connector, selection highl
 5. Epics **always end at the end of a PI** (and start at the start of one). No mid-PI epics.
 6. `Escape` clears the selection. There is no cancel-drag gesture; undo covers mistakes.
 7. Team swimlanes: future version, **Single PI view only**.
-
-8. Sprints are **2 weeks** by default, with an **Innovation and Planning (IP) sprint** as the last sprint of every PI. Work planned in the IP sprint **gives a warning but is allowed**.
+8. Sprints are **2 weeks** by default, with an **Innovation and Planning (IP) sprint** as the last sprint of every PI. Work planned in the IP sprint **gives a warning but is allowed** (see 12.3).
 9. A feature or enabler that is **off a sprint boundary** (from an import or a move in the 3-PI view) is **shown exactly as it is** in the Single PI view and only snaps to sprints the next time it is moved or resized.
+10. The roadmap has an **editable title**, included in export/import.
+11. **Save as HTML** produces a copy of the page with the current (or just-imported) roadmap built in as default data.
+12. **Conflict between built-in and saved data:** saved data wins, with a **Reset to built-in data** button.
+13. **Undo/redo is multi-step** (last 50 steps, in memory only), not single-step.
+14. **Browser storage for files opened from disk is checked first** (section 4.1), at the start of M4, and its findings decide the M6 storage design.
+15. **End-to-end tests use Playwright** as a dev dependency, run with `npm run test:e2e`; `npm test` stays dependency-free (section 9).
+16. **Releases are GitHub releases** with the compiled `safe-roadmap.html` attached, containing no built-in data. Save as HTML copies are for sharing one user's roadmap with other users and are never part of a release.
 
-**Sprint definition:**
+### 12.2 Sprint definition
+
 - Each PI is split into sprints of a configurable length (default **2 weeks**, set per PI in the PI dates dialog), counted from the PI start.
 - The **last sprint of the PI is the IP sprint** and is the final `sprintWeeks` before the PI end date. Delivery sprints run from the PI start; any leftover days (when the PI is not a whole number of sprints) are absorbed by the last delivery sprint, so sprints always fill the PI exactly. A PI too short to hold at least one delivery sprint plus the IP sprint has no IP sprint.
 - Features snap to whole sprints in the Single PI view. A feature can span several sprints but not leave its PI.
 - In the 3-PI and Product views dragging stays **by day** (nothing was specified). Easy to change to weeks if you prefer.
 
-**IP sprint warning behaviour:**
+### 12.3 IP sprint warning behaviour
+
 - The Single PI view shows the IP sprint as a labelled, lightly shaded band ("IP") in the week/sprint header and across the board.
 - A feature or enabler that **overlaps the IP sprint** gets a warning marker (⚠) and a tooltip line "Planned in the IP sprint". Saving or dropping it is **never blocked**.
 - The warning is advisory only: it is not a validation error, so it never blocks import, save or auto-load. The item dialog shows the same message as a non-blocking notice.
 - The warning is shown in the Single PI view only (sprints are not shown in the other views). Epics and milestones never trigger it.
 
-10. The roadmap has an **editable title**, included in export/import.
-11. **Save as HTML** produces a copy of the page with the current (or just-imported) roadmap built in as default data.
+### 12.4 Open questions
 
-12. **Conflict between built-in and saved data:** saved data wins, with a **Reset to built-in data** button.
+None blocking M4. Still to decide before the milestone that needs it:
+- Which browsers are supported (Safari or not) for the cross-browser pass in M7 and the storage check in section 4.1.
+- The storage key per file, from the storage check findings (M6).
 
-**Still open:** none. Confirm the plan is approved to start building.
+### 12.5 Later ideas (not v1)
 
-**Later ideas (not v1):** dependencies as arrows, team swimlanes (Single PI only), WSJF/size fields, CSV import from Jira, print/PDF export, shareable read-only snapshot.
+Dependencies as arrows, team swimlanes (Single PI only), WSJF/size fields, CSV import from Jira, print/PDF export, shareable read-only snapshot.

@@ -14,7 +14,11 @@ desktop.ini
 # Node
 node_modules/
 
-# Build output (regenerate with: npm run build). Publishing a built file is decided at milestone M8.
+# Playwright output
+test-results/
+playwright-report/
+
+# Build output (regenerate with: npm run build). The built file is published as a GitHub release asset, not committed.
 dist/
 
 # Logs and temp

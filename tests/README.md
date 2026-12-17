@@ -22,7 +22,7 @@ npm test
 
 ## Planned (later milestones)
 
-- Playwright end-to-end tests for dragging, resizing and dialogs (M4 onwards)
+- Playwright end-to-end tests in `tests/e2e/` (set up at the start of M4): dragging, resizing, dialogs, persistence and the browser storage check for `file://` pages. Playwright is a dev dependency only; it runs with `npm run test:e2e` (builds first, then opens `dist/safe-roadmap.html` from disk). `npm test` stays dependency-free.
 - A manual visual checklist built from `docs/requirements.md` (M7)
 
 ## Checking the tests can fail

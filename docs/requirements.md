@@ -77,9 +77,14 @@ The roadmap has an editable title in the page header (click to rename; Enter con
 - Corrupt or invalid built-in data falls back to the sample data with a visible banner.
 - **Conflict rule (decided):** when the browser already holds auto-saved data for the file, the **saved data wins**. A **Reset to built-in data** button (with confirmation) discards the saved data and reloads the embedded roadmap. The button appears only for files that have built-in data.
 
+## Distribution
+
+- The tool is published as a **GitHub release** with the compiled `safe-roadmap.html` attached. The released file has **no built-in data** and opens with the sample roadmap.
+- **Save as HTML** copies are for sharing one user's roadmap with other users. They are never published in a release or committed to the repository.
+
 ## Persistence
 
-localStorage auto-save (planned) plus JSON import and export.
+localStorage auto-save (planned) plus JSON import and export. Whether browsers keep saved data reliably for files opened from disk is checked per browser before auto-save is built (see section 4.1 of the implementation plan).
 
 - **Export** downloads the whole roadmap as `safe-roadmap-YYYY-MM-DD.json` (format in [data-model.md](data-model.md)).
 - **Import** validates the file first and changes nothing if it is invalid (the dialog lists the problems). A valid file replaces the whole roadmap after confirmation.
@@ -106,6 +111,8 @@ localStorage auto-save (planned) plus JSON import and export.
 ## Selection and keys
 
 - Click highlights linked items. `Escape` clears the highlight. A mistaken move is reversed with undo, so there is no cancel-drag gesture.
+- Undo/redo (`Ctrl+Z`, `Ctrl+Y`) is multi-step: the last 50 moves, edits and deletes. A whole drag counts as one step. History is kept in memory only and is lost on reload.
+- A feature moved into a PI shorter than itself is shortened to fit, with a notice saying so; undo restores it.
 
 ## Defaults
 
