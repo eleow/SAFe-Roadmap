@@ -123,7 +123,7 @@ Acceptance tests are derived directly from `requirements.md`; each rule in secti
 |---|---|---|
 | M1 | Project scaffold | **Done.** Module layout, build script producing `dist/safe-roadmap.html`, test runner wired up, CI-free local `npm test` |
 | M2 | Core domain | **Done.** Pure modules for constants, PIs/sprints/snapping, validation, selectors, edit operations and import/export, with unit tests and a parity test against the prototype; import/export round trip passes |
-| M3 | Static board | All five rows render in all three views from state, matching the prototype visually |
+| M3 | Static board | **Done.** All five rows render in all three views from state, matching the prototype's positions; view tabs and pickers work; read-only |
 | M4 | Interaction | Drag, resize, snapping, highlight, hover, connector, LATE flag; undo/redo |
 | M5 | Dialogs and settings | Item, PI, funding and import dialogs with validation and PI-change preview |
 | M6 | Persistence | Auto-save, load, broken-data recovery, sample data and empty roadmap |
@@ -173,6 +173,40 @@ Verification:
 - **Mutation check:** 15 deliberate bugs were introduced one at a time (weaker uniqueness, features spanning PIs, epics ending mid-PI, wrong late rule, overlapping lanes, no IP sprint, renames not updating links, dangling milestone links, removable used funding sources, ignored highlighted epic, unescaped embedded data, colours not lower-cased, impossible dates accepted); the tests caught every one.
 
 Known differences from the prototype (intentional): every edit is validated; day numbers count from 1970 and the allowed date window is 2000 to 2099 (the prototype used 2025 to 2029); a feature may have no epic.
+
+### M3 as built
+
+The board is drawn in three layers, so almost all the logic can be tested without a browser:
+
+| Module | Pure? | Responsibility |
+|---|---|---|
+| `format.js` | yes | `escapeHtml`, `safeColour`, readable text colour, locale-independent date text, short stable CSS numbers |
+| `layout.js` | yes | `buildBoard(data, view, startIndex, productCount)` returns a **model**: every position as a percentage of the visible range, vertical positions in pixels, flags for clipped bars, LATE and IP warnings, the header strips, the guide lines and the picker options |
+| `render.js` | yes | Turns the model into HTML text only. It never touches the page |
+| `main.js` | no | The only browser-only file: holds the view state, writes the HTML into the page, wires the tabs and pickers |
+
+What M3 delivers:
+- **Five rows in all three views:** month/year (quarter/year in the product view), PI, milestones and deliverables, epics, features and enablers.
+- **Single PI view:** weeks and sprints in the header, a shaded IP band, status icons and IP warnings. Other views omit them.
+- **Product view length** is configurable (3 to 12 PIs) with a "Show" picker; the "Starting PI" picker appears whenever the view does not already show every PI.
+- **PIs with no data are shown** with an "empty" note in the rows.
+- **Items running past the visible range** are clipped and marked with a ‹ or › arrow.
+- **Milestone labels near an edge** are anchored to that edge so they cannot spill off the board (a fix found while checking the first build in a browser).
+- **Very long PIs** (over 1,000 days) leave out the week and sprint strips rather than drawing thousands of cells.
+- **Colours and text:** fills come from the funding source; text is black or white by luminance.
+
+Safety rules for drawing (enforced by tests):
+1. Every piece of user text (names, IDs, PI and funding names, title) goes through `escapeHtml` in `render.js`, which also escapes quotes so text cannot break out of an attribute.
+2. Colours go through `safeColour` (exactly `#rrggbb`, otherwise grey) and numbers through `cssNumber`, so a `style` attribute can only ever hold numbers and validated colours.
+3. The rendered HTML may contain only the elements and attributes the app writes itself. A test fails if any other element or attribute appears, even when hostile text is placed in ids, names and colours that validation would normally refuse.
+
+Verification:
+- **201 tests** pass (146 after M2).
+- **Position check against the prototype in a real browser:** the built page and the prototype were loaded with the same data and 119 measured positions compared (every bar, milestone and PI block, in all three views, plus every feature's vertical row). All agree to within 0.06 percentage points, and every item the prototype drew is drawn.
+- **Mutation check:** `node tests/helpers/mutate.js` introduces 21 deliberate bugs one at a time (position maths, missing warnings, range filtering, each place text is escaped, colour validation); all 21 are caught. It runs the unmodified tests first and fails loudly if a listed edit cannot be found, so it cannot pass by accident.
+- **Two bugs found by looking at the first build in a browser** and fixed: the LATE tag's style was also applied to the need-by triangle (making it larger and the wrong shape), and a milestone label near the right edge spilled outside the board.
+
+Not in M3 (by design): hover tooltips and the need-by connector, selection highlighting, dragging, dialogs, and saving (M4 onwards). Keyboard focus and screen-reader roles for board items arrive in M7.
 
 ## 11. Risks
 

@@ -15,5 +15,8 @@ module.exports = [
   { file: 'ops.js', pure: true },
   { file: 'serialize.js', pure: true },
   { file: 'sample.js', pure: true },
+  { file: 'format.js', pure: true },
+  { file: 'layout.js', pure: true },
+  { file: 'render.js', pure: true },
   { file: 'main.js', pure: false },
 ];

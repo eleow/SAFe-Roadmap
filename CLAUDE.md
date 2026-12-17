@@ -16,7 +16,10 @@ Agreed requirements and decisions live in `docs/requirements.md`. Keep that file
 - Never put a literal `</script` or `<!--` in source; the build refuses it.
 - The prototype in `src/ui-prototype/` is the behavioural reference. M2 ported its rules into the pure modules; `tests/unit/parity.test.js` compares the two, so do not change a rule in one without the other (or record the difference in that test).
 - All edits go through `src/app/ops.js` (never change data in place). Each returns `{ok, data}` or `{ok:false, errors}` and has passed `validateRoadmap`. Add new rules to `rules.js` so import, loading and editing share them.
-- Milestone status: M1 (scaffold) and M2 (core domain) are done. Next is M3 (static board). See `docs/implementation-plan.md`.
+- Drawing is three layers: `layout.js` (pure: data to a positioned model), `render.js` (pure: model to HTML text), `main.js` (the only browser-only file). Put positioning rules in `layout.js` so they are testable.
+- **Every piece of user text must go through `escapeHtml()` in `render.js`**, colours through `safeColour()`, numbers through `cssNumber()`. A test fails if the HTML contains any element or attribute the app did not write. Never build HTML from user text any other way, and never use `innerHTML` with unescaped data.
+- `node tests/helpers/mutate.js` introduces deliberate bugs one by one to check the tests catch them. Add an entry when you add a rule worth protecting.
+- Milestone status: M1 (scaffold), M2 (core domain) and M3 (static board) are done. Next is M4 (interaction: drag, resize, hover, highlight, undo). See `docs/implementation-plan.md`.
 
 ## Layout
 

@@ -9,7 +9,20 @@
 </style>
 </head>
 <body>
-<div id="app"></div>
+<header>
+  <h1 id="roadmap-title">SAFe Roadmap</h1>
+  <div class="tabs" id="tabs" role="tablist" aria-label="Roadmap view">
+    <button type="button" role="tab" data-view="single">Single PI (sprints)</button>
+    <button type="button" role="tab" data-view="3pi">3-PI roadmap (months)</button>
+    <button type="button" role="tab" data-view="product">Product roadmap (quarters)</button>
+  </div>
+  <label id="start-wrap">Starting PI <select id="start-pi"></select></label>
+  <label id="count-wrap">Show <select id="pi-count"></select></label>
+</header>
+<div class="legend" id="legend"></div>
+<div class="note" id="banner" hidden></div>
+<main class="board" id="board" aria-label="Roadmap board"></main>
+<div class="note">Milestone M3: read-only board. Dragging, editing, import/export and saving arrive in later milestones.</div>
 <script>
 /*__SCRIPT__*/
 </script>
