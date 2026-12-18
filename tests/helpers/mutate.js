@@ -80,6 +80,17 @@ const MUTATIONS = [
   ['forms.js', "Importing replaces the roadmap on screen.", "Importing adds to the roadmap.", 'import dialog: replace warning missing'],
   ['forms.js', "(result.ok ? 'Import this roadmap?'", "(false ? 'Import this roadmap?'", 'import dialog: a bad file looks importable'],
   ['forms.js', "preview.featuresChanged.map(function (c) { return changeLine(data, 'feature', c); })", "[]", 'PI dialog: moved features not listed'],
+  ['persist.js', "var base = isFileId(fileId) ? STORAGE_PREFIX + ':' + fileId : STORAGE_PREFIX;", "var base = STORAGE_PREFIX;", 'every copy shares one storage key'],
+  ['persist.js', "var FILE_ID_PATTERN = /^[a-z0-9]{8,32}$/;", "var FILE_ID_PATTERN = /^.{1,}$/;", 'file ID not checked'],
+  ['persist.js', "if (!data && built) { data = built; source = 'built-in'; }", "if (built) { data = built; source = 'built-in'; }", 'built-in data wins over saved data'],
+  ['persist.js', "      brokenText = savedText;\n", "", 'unreadable saved data not set aside'],
+  ['persist.js', "if (!storageOk) notes.push", "if (false) notes.push", 'storage failure not reported'],
+  ['persist.js', "escapeHtml(n.detail) + '), so ' + fallback", "(n.detail) + '), so ' + fallback", 'broken-data reason not escaped'],
+  ['persist.js', "if (attrs !== '' && !m) return null;", "", 'unexpected attributes on the data block accepted'],
+  ['persist.js', "if (at === -1 || pageHtml.indexOf(BUILT_IN_OPEN, at + 1) !== -1) return null;", "if (at === -1) return null;", 'second data block not refused'],
+  ['persist.js', "return '<title>' + escapeHtml(data.title) + '</title>';", "return '<title>' + data.title + '</title>';", 'copy title not escaped'],
+  ['persist.js', "    dismiss = false;\n", "", 'other-tab warning can be dismissed'],
+  ['persist.js', "if (Number.isInteger(j.productCount) && j.productCount >= MIN_PRODUCT_COUNT", "if (Number.isInteger(j.productCount) && j.productCount >= 0", 'bad product count accepted'],
 ];
 
 // Every test file, listed explicitly (no shell, so paths with spaces such as "Program Files" work).

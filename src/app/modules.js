@@ -22,6 +22,7 @@ module.exports = [
   { file: 'history.js', pure: true },
   { file: 'inspect.js', pure: true },
   { file: 'forms.js', pure: true },
+  { file: 'persist.js', pure: true },
   { file: 'dialogs.js', pure: false },
   { file: 'main.js', pure: false },
 ];

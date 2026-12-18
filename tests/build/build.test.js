@@ -13,8 +13,11 @@ const html = build();
 test('output is a complete, single, self-contained HTML document', () => {
   assert.match(html, /^<!DOCTYPE html>/);
   assert.match(html, /<\/html>\s*$/);
-  assert.equal((html.match(/<script\b/g) || []).length, 1, 'exactly one <script>');
-  assert.equal((html.match(/<\/script>/g) || []).length, 1, 'exactly one </script>');
+  // Outside the code itself: the code script and the built-in data block, nothing else.
+  const page = html.replace(/<script>\n[\s\S]*\n<\/script>/, '<script></script>');
+  assert.equal((page.match(/<script>/g) || []).length, 1, 'exactly one code <script>');
+  assert.equal((page.match(/<script\b/g) || []).length, 2, 'the code script and the built-in data block');
+  assert.equal((page.match(/<\/script>/g) || []).length, 2, 'two </script>');
   assert.equal((html.match(/<style\b/g) || []).length, 1, 'exactly one <style>');
 });
 
@@ -40,6 +43,18 @@ test('placeholders are replaced and every module is included, in order', () => {
 test('the version from package.json is baked in', () => {
   const v = require('../../package.json').version;
   assert.ok(html.includes(`var APP_VERSION = ${JSON.stringify(v)};`));
+});
+
+test('the released page has an empty built-in data block before the code, and the code never contains its opening text', () => {
+  const open = '<script type="application/json" id="embedded-data">';
+  assert.equal(html.split(open).length - 1, 1, 'exactly one block, with no file ID');
+  assert.ok(html.indexOf(open + '</script>') !== -1, 'the block is empty');
+  assert.ok(html.indexOf(open) < html.indexOf('<script>\n'), 'the block comes before the code');
+  const { M } = require('../helpers/fixtures');
+  const found = M.findBuiltIn(html);
+  assert.ok(found, 'Save as HTML can find the block in the released page');
+  assert.equal(found.text, '');
+  assert.equal(found.fileId, '');
 });
 
 test('the built script is valid JavaScript', () => {

@@ -1,6 +1,6 @@
 # Implementation plan
 
-Status: **approved, in progress.** M1 to M4 are done (Playwright and the storage check, drag, resize, undo/redo, highlight, tooltip, need-by connector and keyboard nudging; all Playwright specs pass in Chromium, Firefox and WebKit); M5 (dialogs: item, funding sources, PI dates, import and export) is done (section 10, "M5 stages"; all Playwright specs pass in Chromium, Firefox and WebKit). M6 (persistence) is next. Manual storage checks in real Chrome and Edge profiles are still open ([storage-findings.md](storage-findings.md)). Requirements: [requirements.md](requirements.md). Data shape: [data-model.md](data-model.md). The clickable prototype is `src/ui-prototype/index.html`.
+Status: **approved, in progress.** M1 to M4 are done (Playwright and the storage check, drag, resize, undo/redo, highlight, tooltip, need-by connector and keyboard nudging; all Playwright specs pass in Chromium, Firefox and WebKit); M5 (dialogs: item, funding sources, PI dates, import and export) is done (section 10, "M5 stages"; all Playwright specs pass in Chromium, Firefox and WebKit). M6 (persistence) is in progress: stage 1 (design and pure core) is built (section 10, "M6 design" and "M6 stages"). Manual storage checks in real Chrome and Edge profiles are still open ([storage-findings.md](storage-findings.md)). Requirements: [requirements.md](requirements.md). Data shape: [data-model.md](data-model.md). The clickable prototype is `src/ui-prototype/index.html`.
 
 ## 1. Goal and scope
 
@@ -59,7 +59,7 @@ Pure modules must not touch the DOM or browser globals (a test enforces this), s
 
 ## 4. State and persistence
 
-- **Auto-save:** write the full state to `localStorage` (`safeRoadmap.v1`) after every change, debounced (300 ms). On load, validate before use; if invalid, keep the stored copy under `safeRoadmap.v1.broken`, start with sample data and show a banner.
+- **Auto-save:** write the full state to `localStorage` (key per file, see section 10 "M6 design") after every change, debounced (300 ms). On load, validate before use; if invalid, keep the stored copy under the `.broken` key, start with sample data and show a banner.
 - **Export / import:** as built in the prototype. File name `safe-roadmap-YYYY-MM-DD.json`. Import validates fully and replaces the roadmap only after confirmation.
 - **Schema version:** `version: 1` now; later versions add a `migrate(n -> n+1)` step before validation.
 - **First run:** start with a small sample roadmap and a dismissible "this is sample data" note, plus a **New empty roadmap** action.
@@ -330,6 +330,45 @@ Lessons worth keeping:
 
 Still open for M6: nothing is saved between sessions yet (Export and Import are the only way to keep a roadmap).
 
+### M6 design (decided)
+
+Built on [storage-findings.md](storage-findings.md): `file://` pages in one browser profile share one storage area, and data survives moving or renaming a file.
+
+- **Storage key per file.** Each page has a **file ID**, written by Save as HTML as `data-file-id` on the built-in data block (`<script type="application/json" id="embedded-data" data-file-id="...">`, 8 to 32 lowercase letters and digits, random). The keys are `safeRoadmap.v1[:<fileId>]` for the roadmap, the same key plus `.broken` for set-aside data, and plus `.view` for view settings (`storageKeys`). The released file has no file ID, so it uses `safeRoadmap.v1`. Two copies of the released file in one browser share that key, because they are the same file. Every Save as HTML copy gets a **new** file ID, so a re-shared copy is never hidden behind old saved data. The page reads only its own key, so the "several roadmaps in one profile" point in the storage findings needs no chooser. The embedded JSON stays exactly the export format, because the file ID is an attribute and not a data field.
+- **Start-up order** (`chooseStart`):
+  1. Readable saved data for this file wins.
+  2. If there is none, built-in data is used.
+  3. Otherwise the sample is shown, with the "This is sample data" note.
+
+  Banner notes, in this order:
+  - storage off
+  - saved data unreadable (with the reason, and "Download the unreadable copy")
+  - built-in data unreadable (still shown when saved data wins, because the file is faulty)
+- **Broken saved data.** It is copied to the `.broken` key **before anything is saved**. If that copy fails, auto-save stays off for the session (the original is left in place under the main key) and the "storage off" note is shown. A newer schema version counts as unreadable, so an older page never overwrites it. A later broken load replaces the previous `.broken` copy.
+- **Auto-save.** After every change, `storageText(data)` (compact, validated) is written 300 ms after the last change. Pending writes are flushed on `pagehide` and when the page becomes hidden. Undo and redo save too. Nothing is written at start-up until something changes, so opening a file never changes storage. A failed write shows the "storage off" note once, and the page keeps working.
+- **Two tabs.** A `storage` event for this page's data key means another tab saved. Auto-save then stops in this tab and a non-dismissable "other-tab" note offers Reload, so neither tab overwrites the other without anyone noticing.
+- **View settings** (`readViewSettings` and `viewSettingsText`: view, starting PI index, product count 3 to 12) are saved on change under `.view`. They are never part of export, import or Save as HTML. The starting PI is clamped on load.
+- **Undo** history stays in memory only (section 1). Import, New empty roadmap and Reset to built-in data are each one undo step within the session (`commit(next, { replaced: true })`).
+- **Save as HTML** (`pageWithData`). The page keeps a copy of its own text, taken at start-up **before the first draw** as `'<!DOCTYPE html>\n' + document.documentElement.outerHTML`. It replaces the single data block (refusing if there is not exactly one, or if it has unexpected attributes) and sets `<title>`, then downloads `htmlFileName(title, today)`. The file ID comes from `makeFileId(crypto.getRandomValues(...))`. The block sits **before** the code script. The code builds the block's opening text from pieces, so a search of the page finds only the real block (a build test checks this). Edits are never written back to the open file.
+- **Reset to built-in data.** The button is shown only when the file has readable built-in data. After a confirmation it removes the saved key and replaces the roadmap with the built-in data (one undo step, which is saved again as usual).
+- **New empty roadmap.** After a confirmation it replaces the roadmap with `emptyRoadmap(today)`. It is offered from the sample note and from the header.
+- **Title.** Clicking the header title edits it in place. `Enter` confirms, `Escape` reverts, and a blank title is ignored (`setTitle`, one undo step). The title also sets the tab title and the export, Save as HTML and copy `<title>` names.
+
+### M6 stages
+
+| Stage | Model | Scope | Status |
+|---|---|---|---|
+| 1 | Opus | Design (above); pure `persist.js` (keys, `readBuiltIn`, `chooseStart`, `storageText`, view settings, `findBuiltIn`, `pageWithData`, `makeFileId`, `htmlFileName`, `bannerHtml`) with `tests/unit/persist.test.js`; empty `embedded-data` block in the template; build test; 11 mutation entries | Built |
+| 2 | Sonnet (Opus if unsure about any data-loss case) | Page module `storage.js` (`pure: false`: safe `localStorage` read, write and remove that never throw, and an availability probe). Start-up in `main.js` using `chooseStart`, writing `brokenText` to `.broken` first, and the banner (`#banner`, buttons by `data-act`, Dismiss per note). Auto-save hooked into `commit`, undo, redo and keyboard nudges and drops (one `changed()` helper), with the 300 ms debounce and the flush on `pagehide` and `visibilitychange`. The `storage`-event pause, view settings, and `tests/e2e/persist.spec.js` (reload keeps edits, broken data set aside and downloadable, storage blocked shows the note, two tabs, view settings kept, undo saved) | Not started |
+| 3 | Sonnet | Header title editing, New empty roadmap (confirm), Save as HTML (download, and an e2e test that opens the downloaded copy and finds its data and its own key), Reset to built-in data (confirm, shown only with built-in data), help note text, `tests/e2e/persist.spec.js` additions | Not started |
+| Close | Opus, short | Review, update `requirements.md` (key decision), `data-model.md` (`data-file-id`), storage findings decisions, `README.md`, `CLAUDE.md`, commit | Not started |
+
+### M6 stage 1 as built
+
+- `src/app/persist.js` (pure, after `forms.js` in `modules.js`) holds every persistence decision. Page code only moves strings between it and the browser.
+- `index.template.html` has `<script type="application/json" id="embedded-data"></script>` just before the code script. The build test checks there is exactly one block, that it is empty, that it comes before the code, and that `findBuiltIn` finds it.
+- Verification: 302 unit and build tests pass. The mutation check has 76 entries, all caught (11 new: shared key, file ID check, built-in winning over saved data, broken data not set aside, storage failure not reported, reason and copy title escaping, extra or second data block, other-tab dismissable, product count range).
+
 ## 11. Risks
 
 | Risk | Mitigation |
@@ -381,7 +420,7 @@ Still open for M6: nothing is saved between sessions yet (Export and Import are 
 
 None blocking M4. Still to decide before the milestone that needs it:
 - Which browsers are supported (Safari or not) for the cross-browser pass in M7 and the storage check in section 4.1.
-- The exact storage key and conflict rule (M6). The automated check found `file://` storage shared by all files in a browser profile, so the key must include a roadmap identifier; see [storage-findings.md](storage-findings.md). Manual checks in real Chrome and Edge (including a downloaded copy) are still open.
+- Storage key and conflict rule: **decided** in section 10, "M6 design" (a random file ID per Save as HTML copy; saved data wins). Manual storage checks in real Chrome and Edge (including a downloaded copy) are still open; see [storage-findings.md](storage-findings.md).
 
 ### 12.5 Later ideas (not v1)
 
