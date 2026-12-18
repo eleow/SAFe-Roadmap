@@ -1,6 +1,6 @@
 # Implementation plan
 
-Status: **approved, in progress.** M1 to M4 are done (Playwright and the storage check, drag, resize, undo/redo, highlight, tooltip, need-by connector and keyboard nudging; all Playwright specs pass in Chromium, Firefox and WebKit); next is M5 (dialogs). Manual storage checks in real Chrome and Edge profiles are still open ([storage-findings.md](storage-findings.md)). Requirements: [requirements.md](requirements.md). Data shape: [data-model.md](data-model.md). The clickable prototype is `src/ui-prototype/index.html`.
+Status: **approved, in progress.** M1 to M4 are done (Playwright and the storage check, drag, resize, undo/redo, highlight, tooltip, need-by connector and keyboard nudging; all Playwright specs pass in Chromium, Firefox and WebKit); M5 (dialogs) is in progress in four stages (section 10, "M5 stages"): stages 1 (item dialog) and 2 (funding sources) are built, and their Playwright specs pass in Chromium, Firefox and WebKit. Manual storage checks in real Chrome and Edge profiles are still open ([storage-findings.md](storage-findings.md)). Requirements: [requirements.md](requirements.md). Data shape: [data-model.md](data-model.md). The clickable prototype is `src/ui-prototype/index.html`.
 
 ## 1. Goal and scope
 
@@ -46,11 +46,12 @@ Built (M1 to M4 so far)
   drag.js        pure   pointer pixels -> days, click/drag threshold, drag preview and notice
   history.js     pure   undo/redo stack of past roadmap copies (50 steps)
   inspect.js     pure   selection links, need-by connector pairs, hover tooltip text (escaped)
+  forms.js       pure   dialog HTML (escaped), reading form values back, delete warnings
+  dialogs.js     page   shows the <dialog>s, reads fields, hands edits to main.js as one undo step
   main.js        page   view state, writes the board, pointer drag, keyboard, highlight, tooltip, connector
   styles.css, index.template.html
 
 Planned (names may change when built)
-  page code      page   dialogs (M5)
   storage code   page   localStorage, file reading, downloads, Save as HTML (M6)
 ```
 
@@ -266,6 +267,43 @@ Verification: 234 unit and build tests pass; the mutation check now has 36 entri
 Verification: 248 unit and build tests pass; the mutation check has 42 entries, all caught (tooltip escaping for the name, description and Jira key, the connector rule, the IP and status rules per view, and sprint nudging). Playwright now has `drag`, `interact`, `positions` and `storage` specs.
 
 All Playwright specs (`storage`, `drag`, `interact`, `positions`) pass in Chromium, Firefox and WebKit.
+
+### M5 stages
+
+M5 is built in four stages, each in a fresh session. The pure edits already exist (M2): `newItem`, `addItem`, `updateItem`, `deleteItem`, `deleteImpact`, `setFundingSources`, `nextFundingSourceId`, `fundingSourceUsage`, `previewPiChange`, `setPis`, `parseRoadmapText`, `summarize`, `exportJson`, `exportFileName`. So stages 2 to 4 are mostly page wiring on the pattern set by stage 1, and suit **Sonnet**; stage 1 set the pattern and suited **Opus**.
+
+| Stage | Model | Scope | Status |
+|---|---|---|---|
+| 1 | Opus | Shared dialog pattern, item dialog, add buttons, double-click / `Enter` / `Delete`, delete confirmation | Built |
+| 2 | Sonnet | Funding sources dialog | Built |
+| 3 | Sonnet (Opus to review the preview wording if unsure) | PI dates dialog with the change preview | To do |
+| 4 | Sonnet | Import (summary, warnings, first 10 errors) and export | To do |
+| Close | Opus, short | Review all four, update "M5 as built", `CLAUDE.md` status, commit | To do |
+
+**Pattern to follow (from stage 1).** HTML text in a pure function in `forms.js` (all user text through `escapeHtml`, tested with an allow-list of tags and attributes as in `tests/unit/forms.test.js`); a pure `read...Form(data, values)` that returns `{ value, errors }` with plain-English messages; page code in `dialogs.js` that writes the HTML into a `<dialog>` from `index.template.html`, reads fields into a plain object, calls the op, shows `errors` (at most `DIALOG_MAX_ERRORS`) in a `ul.errs`, and on success calls `app.commit(next)` (one undo step). Header buttons for the new dialogs go in `index.template.html`; `dialogs.isOpen()` already blocks undo shortcuts and `Escape` clearing the highlight. Add mutation entries and a `tests/e2e/*.spec.js` for each stage. Sonnet cannot run Playwright in its sandbox if browsers are not installed; ask the user to run `npm run test:e2e` on Windows.
+
+**Stage 2, funding sources:** a row per source (name, colour input, a Remove button); Add appends one with `nextFundingSourceId`. Remove is disabled for a source in use, with the reason from `fundingSourceUsage` ("Used by EP1, F2"). Names unique ignoring case (rule 4). Save calls `setFundingSources`; nothing changes until Save.
+
+**Stage 3, PI dates:** a row per PI (name, start, end, sprint weeks `MIN_SPRINT_WEEKS` to `MAX_SPRINT_WEEKS`, Remove); Add proposes the next PI after the last one with the same length. Rows are sorted by start on save. Before saving, `previewPiChange(data, newPis)` lists every item that would move; show that list (ID, name, old dates to new dates) in the dialog as a second step ("Save and move 3 items" / "Back"), skipped when nothing moves. `setPis` errors (overlaps, a removed PI that still holds a feature) are shown, never swallowed. Keep `state.startIndex` valid afterwards (`clampState` already does).
+
+**Stage 4, import and export:** Export downloads `exportJson(data)` as `exportFileName(title, today)`. Import reads a file (refuse above `MAX_IMPORT_CHARS`), runs `parseRoadmapText`; on failure lists the first 10 errors; on success shows `summarize` (counts, title) and the warning that it replaces the current roadmap, then replaces it as one undo step on confirm. Advisory IP-sprint warnings never block an import.
+
+### M5 stage 1 as built (item dialog)
+
+- **`forms.js`** (pure): `itemFormHtml` builds the whole form for an epic, feature/enabler or milestone/deliverable, every piece of user text escaped; status and the IP-sprint notice appear in the Single PI view only. `readItemForm` turns the raw field values into the changes for `updateItem`/`addItem`, with plain-English messages first (duplicate ID, empty name, end before start, feature leaving its PI, end PI before start PI). `idAfterTypeChange` keeps the F1/T3 suggestion rule. `deleteConfirmText` builds the question and the warnings from `deleteImpact`.
+- **`dialogs.js`** (page): one `<dialog>` for items and one for confirmations. Nothing changes until Save or Add; Cancel and `Escape` discard. Enter in a field saves. The ID is checked as you type. A new feature's funding source follows its first ticked epic until the user picks one (as in the prototype). The confirmation's default button is Cancel.
+- **`main.js`**: `commit(next, info)` makes one undo step and keeps the highlight on a renamed item (or drops it for a deleted one). Double-click, `Enter` on a focused item, or the "+ Epic", "+ Feature", "+ Enabler" and "+ Milestone" buttons in the row labels open the dialog; `Delete` on a focused item asks to delete it. New items start in the first PI on screen; a new feature or enabler supports the highlighted epic. Undo shortcuts and `Escape` (clear highlight) are ignored while a dialog is open.
+- The board captures the pointer on `pointerdown`, so the double-click handler finds the item under the pointer rather than trusting the event target.
+- Difference from the prototype (unchanged from M2): deleting a milestone keeps the linked features' need-by dates.
+
+Verification: 259 unit and build tests pass; the mutation check has 49 entries, all caught (dialog escaping, new-ID clash, feature leaving its PI, type-change ID rule, IP notice). `tests/helpers/mutate.js` now pins the `spec` reporter so it also works on Node 22. `tests/e2e/dialogs.spec.js` passes in all three engines. Two fixes came from running it: a dialog's late `close` event could wipe the state of the same dialog opened again straight after (now ignored while the dialog is open), and the spec double-clicks a milestone's diamond, since the milestone element itself is 0 px wide.
+
+### M5 stage 2 as built (funding sources dialog)
+
+- **`forms.js`** (pure): `fundingFormHtml(data, rows)` (a row per source: name, colour input, Remove; a source used by epics or features has Remove disabled and shows "Used by EP1, F2" from `fundingSourceUsage`), `readFundingForm(rows, values)` (name required, at most `MAX_NAME_LENGTH`, unique ignoring case and reported once per name, valid `#rrggbb`, at least one source), `fundingUsageText`.
+- **`dialogs.js`**: `openFunding()` edits a copy of the list; Add appends a row with a free ID (checked against the rows and the saved list) and a colour from a short palette; typed values are kept when rows are added or removed. Save calls `setFundingSources`, shows any errors, and commits one undo step; Save with no change adds none. Cancel and `Escape` discard.
+- **Page**: "Funding sources" button in the header (`#funding-btn`), `#funding-dialog` in `index.template.html`; `isOpen()` now covers it, so undo shortcuts are blocked while it is open.
+- Verification: 266 unit and build tests pass; the mutation check has 54 entries, all caught (usage reason escaping, removal of a used source, case-insensitive duplicates, colour checks). `tests/e2e/funding.spec.js` passes in all three engines.
 
 ## 11. Risks
 

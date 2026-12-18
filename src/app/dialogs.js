@@ -1,0 +1,267 @@
+// Dialogs on the page (M5). NOT pure: uses <dialog> elements. The form HTML and every rule come from pure
+// modules (forms.js, ops.js, rules.js); this file only shows the dialogs, reads the fields and hands edits back.
+//
+// createDialogs(app) is called once by main.js, with:
+//   app.data()                 the current roadmap
+//   app.view()                 'single' | '3pi' | 'product'
+//   app.commit(next, info)     makes next the roadmap as one undo step; info: { renamed:{kind,from,to} } or
+//                              { deleted:{kind,id} } so main.js can keep the selection right
+//   app.focusItem(kind, id)    puts the keyboard focus back on an item after the dialog closes
+
+function createDialogs(app) {
+  function byId(id) { return document.getElementById(id); }
+  var itemDialog = byId('item-dialog');
+  var itemForm = byId('item-form');
+  var confirmDialog = byId('confirm-dialog');
+  var current = null; // the item dialog's state: { kind, item, isNew, idTouched, fundingTouched }
+  var onConfirm = null;
+  var returnFocus = null;
+
+  function field(id) { return itemForm.querySelector('#' + id); }
+  function value(id) { var el = field(id); return el ? el.value : undefined; }
+
+  function showErrors(list) {
+    var ul = field('f-errs');
+    ul.textContent = '';
+    list.slice(0, DIALOG_MAX_ERRORS).forEach(function (text) {
+      var li = document.createElement('li');
+      li.textContent = text;
+      ul.appendChild(li);
+    });
+  }
+
+  function exceptSelf() { return current.isNew ? null : { kind: current.kind, id: current.item.id }; }
+
+  function checkId() {
+    var input = field('f-id');
+    var problem = idProblem(app.data(), input.value.trim(), exceptSelf());
+    field('f-id-msg').textContent = problem;
+    input.setAttribute('aria-invalid', problem ? 'true' : 'false');
+  }
+
+  function updateIpWarning() {
+    var warn = field('f-ipw');
+    if (!warn) return;
+    var s = value('f-start');
+    var e = value('f-end');
+    warn.hidden = !(isRoadmapDate(s) && isRoadmapDate(e) && s <= e && overlapsIpSprint(app.data().pis, { start: s, end: e }));
+  }
+
+  function readValues() {
+    var v = {
+      id: value('f-id'), jiraKey: value('f-jira'), name: value('f-name'), description: value('f-desc'),
+      status: value('f-status'), fundingSourceId: value('f-fs'),
+      kind: value('f-mkind'), date: value('f-date'),
+      startPi: value('f-start-pi'), endPi: value('f-end-pi'),
+      start: value('f-start'), end: value('f-end'), type: value('f-type'),
+      needBy: value('f-needby'), milestoneId: value('f-ms')
+    };
+    v.epicIds = Array.prototype.filter.call(itemForm.querySelectorAll('.f-ep'), function (c) { return c.checked; })
+      .map(function (c) { return c.value; });
+    return v;
+  }
+
+  // ---------- item details ----------
+
+  // Opens the dialog for an existing item, or (isNew) for a draft from newItem() that is only added on save.
+  function openItem(kind, item, isNew) {
+    if (!item || itemDialog.open) return;
+    returnFocus = document.activeElement;
+    current = { kind: kind, item: item, isNew: !!isNew, idTouched: false, fundingTouched: false };
+    itemForm.innerHTML = itemFormHtml(app.data(), kind, item, { isNew: isNew, view: app.view() });
+    itemDialog.setAttribute('aria-labelledby', 'f-title');
+
+    field('f-id').addEventListener('input', function () { current.idTouched = true; checkId(); });
+    field('f-cancel').addEventListener('click', function () { itemDialog.close(); });
+    var del = field('f-delete');
+    if (del) del.addEventListener('click', function () { askDelete(kind, item.id); });
+
+    if (kind === 'feature') {
+      field('f-type').addEventListener('change', function () {
+        var input = field('f-id');
+        input.value = idAfterTypeChange(app.data(), input.value, item, field('f-type').value, current.idTouched, exceptSelf());
+        checkId();
+      });
+      ['f-start', 'f-end'].forEach(function (id) { field(id).addEventListener('input', updateIpWarning); });
+      // a new feature's funding source follows its first epic, until the user picks one
+      if (isNew) {
+        field('f-fs').addEventListener('change', function () { current.fundingTouched = true; });
+        Array.prototype.forEach.call(itemForm.querySelectorAll('.f-ep'), function (box) {
+          box.addEventListener('change', function () {
+            if (current.fundingTouched) return;
+            var first = itemForm.querySelector('.f-ep:checked');
+            var epic = first && findItem(app.data(), 'epic', first.value);
+            if (epic) field('f-fs').value = epic.fundingSourceId;
+          });
+        });
+      }
+    }
+
+    itemDialog.showModal();
+    field('f-name').select();
+  }
+
+  function save() {
+    var data = app.data();
+    var c = current;
+    var read = readItemForm(data, c.kind, c.item, readValues(), c.isNew);
+    if (read.errors.length) { showErrors(read.errors); return; }
+    var r;
+    if (c.isNew) {
+      var item = JSON.parse(JSON.stringify(c.item));
+      Object.keys(read.changes).forEach(function (k) { item[k] = read.changes[k]; });
+      r = addItem(data, c.kind, item);
+    } else {
+      r = updateItem(data, c.kind, c.item.id, read.changes);
+    }
+    if (!r.ok) { showErrors(r.errors); return; }
+    var newId = read.changes.id;
+    returnFocus = null;
+    itemDialog.close();
+    app.commit(r.data, r.idChanged ? { renamed: { kind: c.kind, from: c.item.id, to: newId } } : {});
+    app.focusItem(c.kind, newId);
+  }
+
+  itemForm.addEventListener('submit', function (event) {
+    event.preventDefault(); // the dialog closes only when the edit is accepted
+    if (current) save();
+  });
+  itemDialog.addEventListener('close', function () {
+    if (itemDialog.open) return; // a late event from before the dialog was opened again (see the confirm dialog)
+    current = null;
+    itemForm.innerHTML = '';
+    if (returnFocus && returnFocus.focus && document.contains(returnFocus)) returnFocus.focus({ preventScroll: true });
+    returnFocus = null;
+  });
+
+  // ---------- confirm before deleting ----------
+
+  function askDelete(kind, id) {
+    var text = deleteConfirmText(app.data(), kind, id);
+    if (!text || confirmDialog.open) return;
+    byId('confirm-question').textContent = text.question;
+    var ul = byId('confirm-lines');
+    ul.textContent = '';
+    text.lines.forEach(function (line) {
+      var li = document.createElement('li');
+      li.textContent = line;
+      ul.appendChild(li);
+    });
+    onConfirm = function () {
+      var r = deleteItem(app.data(), kind, id);
+      if (!r.ok) return;
+      if (itemDialog.open) { returnFocus = null; itemDialog.close(); }
+      app.commit(r.data, { deleted: { kind: kind, id: id } });
+    };
+    if (!itemDialog.open) returnFocus = document.activeElement;
+    confirmDialog.showModal();
+    byId('confirm-cancel').focus(); // the safe choice is the default
+  }
+
+  byId('confirm-cancel').addEventListener('click', function () { confirmDialog.close(); });
+  byId('confirm-ok').addEventListener('click', function () {
+    var run = onConfirm;
+    onConfirm = null;
+    confirmDialog.close();
+    if (run) run();
+  });
+  confirmDialog.addEventListener('close', function () {
+    // The close event arrives after the dialog has closed; if it was already opened again for another question,
+    // this event belongs to the earlier one and must not touch the new state.
+    if (confirmDialog.open) return;
+    onConfirm = null;
+    if (!itemDialog.open && returnFocus && returnFocus.focus && document.contains(returnFocus)) returnFocus.focus({ preventScroll: true });
+    if (!itemDialog.open) returnFocus = null;
+  });
+
+  // ---------- funding sources ----------
+
+  var fundingDialog = byId('funding-dialog');
+  var fundingForm = byId('funding-form');
+  var fundingRows = null;       // the list being edited: [{ id, name, colour }]; nothing is saved until Save
+  var fundingReturnFocus = null;
+  var NEW_COLOURS = ['#16a085', '#c0392b', '#34495e', '#d35400', '#7f8c8d', '#2980b9', '#8e44ad', '#27ae60'];
+
+  function fsEl(id) { return fundingForm.querySelector('#' + id); }
+
+  // Copies what the user has typed back into fundingRows (before the form is redrawn, or saved).
+  function syncFundingRows() {
+    fundingRows = fundingRows.map(function (r, i) {
+      return { id: r.id, name: fsEl('fs-name-' + i).value, colour: fsEl('fs-col-' + i).value };
+    });
+  }
+
+  function showFundingErrors(list) {
+    var ul = fsEl('fs-errs');
+    ul.textContent = '';
+    list.slice(0, DIALOG_MAX_ERRORS).forEach(function (text) {
+      var li = document.createElement('li');
+      li.textContent = text;
+      ul.appendChild(li);
+    });
+  }
+
+  function drawFunding(focusId) {
+    fundingForm.innerHTML = fundingFormHtml(app.data(), fundingRows);
+    fsEl('fs-cancel').addEventListener('click', function () { fundingDialog.close(); });
+    fsEl('fs-add').addEventListener('click', function () {
+      syncFundingRows();
+      var id = nextFundingSourceId({ fundingSources: fundingRows.concat(app.data().fundingSources) });
+      fundingRows.push({ id: id, name: '', colour: NEW_COLOURS[fundingRows.length % NEW_COLOURS.length] });
+      drawFunding('fs-name-' + (fundingRows.length - 1));
+    });
+    fundingRows.forEach(function (r, i) {
+      fsEl('fs-del-' + i).addEventListener('click', function () {
+        syncFundingRows();
+        fundingRows.splice(i, 1);
+        drawFunding(fundingRows.length ? 'fs-name-' + Math.min(i, fundingRows.length - 1) : 'fs-add');
+      });
+    });
+    if (focusId) fsEl(focusId).focus();
+  }
+
+  function sameSources(a, b) {
+    return a.length === b.length && a.every(function (f, i) {
+      return f.id === b[i].id && f.name === b[i].name && f.colour === b[i].colour;
+    });
+  }
+
+  function openFunding() {
+    if (fundingDialog.open || itemDialog.open || confirmDialog.open) return;
+    fundingReturnFocus = document.activeElement;
+    fundingRows = app.data().fundingSources.map(function (f) { return { id: f.id, name: f.name, colour: f.colour }; });
+    drawFunding(null);
+    fundingDialog.showModal();
+    fsEl('fs-name-0').focus();
+  }
+
+  function saveFunding() {
+    syncFundingRows();
+    var read = readFundingForm(fundingRows, fundingRows.map(function (r) { return { name: r.name, colour: r.colour }; }));
+    if (read.errors.length) { showFundingErrors(read.errors); return; }
+    var r = setFundingSources(app.data(), read.value);
+    if (!r.ok) { showFundingErrors(r.errors); return; }
+    var unchanged = sameSources(app.data().fundingSources, r.data.fundingSources);
+    fundingDialog.close();
+    if (!unchanged) app.commit(r.data, {}); // one undo step; no step when nothing changed
+  }
+
+  fundingForm.addEventListener('submit', function (event) {
+    event.preventDefault(); // the dialog closes only when the edit is accepted
+    if (fundingRows) saveFunding();
+  });
+  fundingDialog.addEventListener('close', function () {
+    if (fundingDialog.open) return; // a late event from before the dialog was opened again
+    fundingRows = null;
+    fundingForm.innerHTML = '';
+    if (fundingReturnFocus && fundingReturnFocus.focus && document.contains(fundingReturnFocus)) fundingReturnFocus.focus({ preventScroll: true });
+    fundingReturnFocus = null;
+  });
+
+  return {
+    openItem: openItem,
+    askDelete: askDelete,
+    openFunding: openFunding,
+    isOpen: function () { return itemDialog.open || confirmDialog.open || fundingDialog.open; }
+  };
+}

@@ -1,5 +1,6 @@
 // Entry point. NOT pure: this is the only file (so far) that touches the page.
-// Draws the board, switches views, and handles drag/resize with undo/redo (M4). Dialogs and saving come in M5 to M6.
+// Draws the board, switches views, handles drag/resize with undo/redo (M4) and opens the dialogs (M5, dialogs.js).
+// Saving comes in M6.
 // APP_VERSION is defined by scripts/build.js.
 
 (function start() {
@@ -27,6 +28,40 @@
   var overlay = document.createElementNS(SVG_NS, 'svg');
   overlay.setAttribute('class', 'overlay');
   overlay.setAttribute('aria-hidden', 'true');
+
+  // Makes next the roadmap as one undo step, keeping the highlight pointed at a renamed item and dropping it for
+  // a deleted one. Used by the dialogs.
+  function commit(next, info) {
+    info = info || {};
+    state.history = recordStep(state.history, state.data);
+    state.data = next;
+    var sel = state.selection;
+    if (sel && info.renamed && sel.kind === info.renamed.kind && sel.id === info.renamed.from) state.selection = { kind: sel.kind, id: info.renamed.to };
+    if (sel && info.deleted && sel.kind === info.deleted.kind && sel.id === info.deleted.id) state.selection = null;
+    hideNotice();
+    draw();
+  }
+
+  var dialogs = createDialogs({
+    data: function () { return state.data; },
+    view: function () { return state.view; },
+    commit: commit,
+    focusItem: function (kind, id) { focusItem(kind, id); }
+  });
+
+  // Opens the dialog for a new item: 'epic', 'F', 'T' or 'milestone'. It starts in the first PI on screen; a
+  // feature or enabler supports the highlighted epic, if one is highlighted. Nothing is added until it is saved.
+  function addNew(which) {
+    var kind = which === 'F' || which === 'T' ? 'feature' : which;
+    var epicId = state.selection && state.selection.kind === 'epic' ? state.selection.id : null;
+    dialogs.openItem(kind, newItem(state.data, kind, { type: which, pi: state.startIndex, epicId: epicId }), true);
+  }
+
+  function editItem(kind, id) {
+    hideTip();
+    clearOverlay();
+    dialogs.openItem(kind, findItem(state.data, kind, id), false);
+  }
 
   // What is on screen: the drag preview while dragging, otherwise the saved data.
   function shown() { return state.preview || state.data; }
@@ -227,12 +262,14 @@
 
   board.addEventListener('keydown', function (event) {
     if (drag || event.ctrlKey || event.metaKey || event.altKey) return;
-    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
     var el = event.target.closest && event.target.closest('[data-kind][data-id]');
     if (!el || !board.contains(el)) return;
-    event.preventDefault();
     var kind = el.getAttribute('data-kind');
     var id = el.getAttribute('data-id');
+    if (event.key === 'Enter') { event.preventDefault(); editItem(kind, id); return; }
+    if (event.key === 'Delete') { event.preventDefault(); hideTip(); dialogs.askDelete(kind, id); return; }
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    event.preventDefault();
     var delta = nudgeDelta(state.data, kind, id, state.view, event.key === 'ArrowLeft' ? -1 : 1, event.shiftKey);
     if (!delta) return;
     var r = dragPreview(state.data, kind, id, state.view, 'move', delta);
@@ -245,7 +282,7 @@
   });
 
   document.addEventListener('keydown', function (event) {
-    if (event.key !== 'Escape' || isTyping(event.target)) return;
+    if (event.key !== 'Escape' || isTyping(event.target) || dialogs.isOpen()) return;
     state.selection = null;
     applySelection();
   });
@@ -334,6 +371,25 @@
   board.addEventListener('pointercancel', function (event) { endDrag(event, false); });
   board.addEventListener('lostpointercapture', function (event) { endDrag(event, false); });
 
+  // ---------- double-click to edit, "+ Epic" buttons to add ----------
+
+  board.addEventListener('dblclick', function (event) {
+    // The board captures the pointer on pointerdown, so some browsers send the double-click to the board
+    // itself rather than to the bar: find the item under the pointer instead of trusting event.target.
+    var under = document.elementFromPoint(event.clientX, event.clientY) || event.target;
+    var el = under.closest && under.closest('[data-kind][data-id]');
+    if (!el || !board.contains(el) || drag) return;
+    var kind = el.getAttribute('data-kind');
+    var id = el.getAttribute('data-id');
+    state.selection = { kind: kind, id: id }; // the two clicks before it toggled the highlight on and off
+    applySelection();
+    editItem(kind, id);
+  });
+  board.addEventListener('click', function (event) {
+    var button = event.target.closest && event.target.closest('[data-add]');
+    if (button && board.contains(button)) addNew(button.getAttribute('data-add'));
+  });
+
   // ---------- undo / redo ----------
 
   function undo() {
@@ -360,13 +416,14 @@
     return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || !!(target && target.isContentEditable);
   }
   document.addEventListener('keydown', function (event) {
-    if (!(event.ctrlKey || event.metaKey) || event.altKey || isTyping(event.target)) return;
+    if (!(event.ctrlKey || event.metaKey) || event.altKey || isTyping(event.target) || dialogs.isOpen()) return;
     var key = event.key.toLowerCase();
     if (key === 'z' && !event.shiftKey) { event.preventDefault(); undo(); }
     else if (key === 'y' || (key === 'z' && event.shiftKey)) { event.preventDefault(); redo(); }
   });
   byId('undo').addEventListener('click', undo);
   byId('redo').addEventListener('click', redo);
+  byId('funding-btn').addEventListener('click', function () { hideTip(); clearOverlay(); dialogs.openFunding(); });
 
   // ---------- views ----------
 

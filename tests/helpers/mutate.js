@@ -56,7 +56,19 @@ const MUTATIONS = [
   ['format.js', "return typeof colour === 'string' && /^#[0-9a-f]{6}$/i.test(colour)", "return typeof colour === 'string'", 'colour not validated'],
   ['format.js', "'&': '&amp;', ", "", 'ampersand not escaped'],
   ['format.js', "'\"': '&quot;', ", "", 'double quote not escaped'],
-  ['format.js', '/[&<>"\']/g', '/[<>]/g', 'quotes not escaped (attribute break-out)']
+  ['format.js', '/[&<>"\']/g', '/[<>]/g', 'quotes not escaped (attribute break-out)'],
+  ['forms.js', "escapeHtml(item.description || '')", "(item.description || '')", 'dialog: description not escaped'],
+  ['forms.js', "return '<input id=\"' + id + '\" value=\"' + escapeHtml(value)", "return '<input id=\"' + id + '\" value=\"' + (value)", 'dialog: input values not escaped'],
+  ['forms.js', "escapeHtml(e.id + ' ' + e.name)", "(e.id + ' ' + e.name)", 'dialog: epic checkbox label not escaped'],
+  ['forms.js', "var problem = idProblem(data, id, isNew ? null : { kind: kind, id: original.id });", "var problem = idProblem(data, id, { kind: kind, id: original.id });", 'dialog: new item may reuse an existing ID'],
+  ['forms.js', "else if (changes.end > pi.end)", "else if (false)", 'dialog: feature may leave its PI'],
+  ['forms.js', "if (touched || !/^[FT]\\d+$/i.test(id)) return currentId;", "if (!/^[FT]\\d+$/i.test(id)) return currentId;", 'dialog: typed ID replaced on type change'],
+  ['forms.js', "(overlapsIpSprint(data.pis, item) ? '' : ' hidden')", "' hidden'", 'dialog: IP warning never shown'],
+  ['forms.js', "escapeHtml(reason) + '</span>'", "reason + '</span>'", 'funding dialog: usage reason not escaped'],
+  ['forms.js', "(reason ? ' disabled aria-describedby=", "(false ? ' disabled aria-describedby=", 'funding dialog: used source can be removed'],
+  ['forms.js', "var key = name.toLowerCase();", "var key = name;", 'funding dialog: duplicate names differing by case allowed'],
+  ['forms.js', "if (!/^#[0-9a-f]{6}$/.test(colour)) errors.push(", "if (false) errors.push(", 'funding dialog: bad colour accepted'],
+  ['forms.js', "inputHtml('fs-col-' + i, safeColour(r.colour),", "inputHtml('fs-col-' + i, r.colour,", 'funding dialog: colour not validated'],
 ];
 
 // Every test file, listed explicitly (no shell, so paths with spaces such as "Program Files" work).
@@ -72,7 +84,7 @@ function testFiles() {
 // Number of failing tests. Throws if the tests could not be run at all, so a broken runner can never be
 // mistaken for "the tests caught the bug".
 function run() {
-  const r = spawnSync(process.execPath, ['--test', ...testFiles()], { cwd: ROOT, encoding: 'utf8' });
+  const r = spawnSync(process.execPath, ['--test', '--test-reporter=spec', ...testFiles()], { cwd: ROOT, encoding: 'utf8' });
   const m = /ℹ fail (\d+)/.exec(r.stdout || '');
   if (!m) throw new Error('The test run did not produce a result: ' + (r.stderr || r.error || 'no output').toString().slice(0, 200));
   return +m[1];

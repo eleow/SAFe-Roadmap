@@ -37,9 +37,16 @@ function yearStripHtml(cellList) {
   return '<div class="strip" style="height:' + BOARD_ROWS.yearHeight + 'px">' + inner + '</div>';
 }
 
-function rowHtml(height, label, small, trackClass, trackInner) {
+// "+ Epic" style buttons in a row label; main.js opens the item dialog for data-add (epic, F, T or milestone).
+function addButtonsHtml(list) {
+  return '<span class="add">' + list.map(function (b) {
+    return '<button type="button" data-add="' + b[0] + '" title="' + b[2] + '">+ ' + b[1] + '</button>';
+  }).join('') + '</span>';
+}
+
+function rowHtml(height, label, small, trackClass, trackInner, buttons) {
   return '<div class="row" style="height:' + height + 'px"><div class="lab">' + label +
-    (small ? '<small>' + small + '</small>' : '') + '</div><div class="track' + (trackClass ? ' ' + trackClass : '') + '">' +
+    (small ? '<small>' + small + '</small>' : '') + (buttons || '') + '</div><div class="track' + (trackClass ? ' ' + trackClass : '') + '">' +
     trackInner + '</div></div>';
 }
 
@@ -78,7 +85,8 @@ function milestoneRowHtml(row, lines) {
       '" tabindex="0" style="left:' + cssNumber(m.left) + '%"><b class="d"></b><span><b>' + (isDeliverable ? 'Deliverable' : 'Milestone') +
       '</b><br>' + escapeHtml(m.name) + '<br>' + escapeHtml(formatDay(m.date)) + '</span></div>';
   }).join('');
-  return rowHtml(row.height, 'Milestones &amp; deliverables', '', 'vis', inner);
+  return rowHtml(row.height, 'Milestones &amp; deliverables', '', 'vis', inner,
+    addButtonsHtml([['milestone', 'Milestone', 'Add a milestone or deliverable']]));
 }
 
 function epicRowHtml(row, lines, showStatus) {
@@ -88,7 +96,7 @@ function epicRowHtml(row, lines, showStatus) {
       (e.clipStart ? '‹ ' : '') + (showStatus ? statusIconHtml(e.status) : '') +
       '<span class="ty">' + escapeHtml(e.id) + '</span>' + escapeHtml(e.name) + (e.clipEnd ? ' ›' : '') + resizeHandlesHtml(e) + '</div>';
   }).join('') + (row.empty ? emptyNoteHtml('No epics in this range') : '');
-  return rowHtml(row.height, 'Epics', 'whole PIs', '', inner);
+  return rowHtml(row.height, 'Epics', 'whole PIs', '', inner, addButtonsHtml([['epic', 'Epic', 'Add an epic']]));
 }
 
 function featureRowHtml(row, lines, showStatus) {
@@ -111,7 +119,8 @@ function featureRowHtml(row, lines, showStatus) {
       cssNumber(n.left) + '%;top:' + n.top + 'px"></div>';
   }).join('');
   return rowHtml(row.height, 'Features &amp; Enablers', 'one PI each', 'feat-track',
-    guidesHtml(lines) + bars + markers + (row.empty ? emptyNoteHtml('No features or enablers in this range') : ''));
+    guidesHtml(lines) + bars + markers + (row.empty ? emptyNoteHtml('No features or enablers in this range') : ''),
+    addButtonsHtml([['F', 'Feature', 'Add a feature'], ['T', 'Enabler', 'Add a technical enabler']]));
 }
 
 // The whole board: five rows, top to bottom.

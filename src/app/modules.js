@@ -21,5 +21,7 @@ module.exports = [
   { file: 'drag.js', pure: true },
   { file: 'history.js', pure: true },
   { file: 'inspect.js', pure: true },
+  { file: 'forms.js', pure: true },
+  { file: 'dialogs.js', pure: false },
   { file: 'main.js', pure: false },
 ];

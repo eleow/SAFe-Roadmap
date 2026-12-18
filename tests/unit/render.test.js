@@ -10,8 +10,8 @@ const count = (text, re) => (text.match(re) || []).length;
 // Escaped user text cannot contain a quote or angle bracket, so a tag always ends at the first ">" and a
 // quoted value always ends at the first '"'. Text that merely LOOKS like an attribute (inside a value, or
 // between tags) is therefore never mistaken for one.
-const ALLOWED_TAGS = ['b', 'br', 'div', 'small', 'span'];
-const ALLOWED_ATTRS = ['class', 'style', 'title', 'data-kind', 'data-id', 'data-nb', 'data-lane', 'tabindex'];
+const ALLOWED_TAGS = ['b', 'br', 'button', 'div', 'small', 'span'];
+const ALLOWED_ATTRS = ['class', 'style', 'title', 'type', 'data-add', 'data-kind', 'data-id', 'data-nb', 'data-lane', 'tabindex'];
 function markup(out) {
   const tags = new Set();
   const attrs = new Set();
@@ -202,7 +202,7 @@ test('the rendered page contains no tag or attribute the app did not write itsel
   const model = M.buildBoard(d, '3pi', 0, 6);
   const out = M.boardHtml(model) + M.legendHtml(model);
   assertOnlyOurMarkup(out, 'board and legend');
-  assert.deepEqual(markup(out).tags, ['b', 'br', 'div', 'small', 'span']);
+  assert.deepEqual(markup(out).tags, ['b', 'br', 'button', 'div', 'small', 'span']);
 });
 
 test('attribute values cannot be broken out of with quotes', () => {

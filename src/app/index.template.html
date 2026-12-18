@@ -19,6 +19,7 @@
   <label id="start-wrap">Starting PI <select id="start-pi"></select></label>
   <label id="count-wrap">Show <select id="pi-count"></select></label>
   <span class="history">
+    <button type="button" id="funding-btn" title="Edit funding sources and their colours">Funding sources</button>
     <button type="button" id="undo" title="Undo (Ctrl+Z)" disabled>Undo</button>
     <button type="button" id="redo" title="Redo (Ctrl+Y)" disabled>Redo</button>
   </span>
@@ -28,7 +29,16 @@
 <div class="note notice" id="notice" role="status" hidden></div>
 <main class="board" id="board" aria-label="Roadmap board"></main>
 <div id="tip" role="tooltip" hidden></div>
-<div class="note">Drag an item to move it; drag the edge of an epic, feature or enabler to resize it. Click an item to highlight what it links to (Esc clears). Arrow keys move the focused item. Ctrl+Z undoes, Ctrl+Y redoes. Editing, import/export and saving arrive in later milestones.</div>
+<div class="note">Drag an item to move it; drag the edge of an epic, feature or enabler to resize it. Click an item to highlight what it links to (Esc clears). Double-click an item, or press Enter on it, to edit it; Delete removes it. Arrow keys move the focused item. Ctrl+Z undoes, Ctrl+Y redoes. "Funding sources" edits the colour list. Import/export and saving arrive in later milestones.</div>
+<dialog id="item-dialog"><form method="dialog" id="item-form" novalidate></form></dialog>
+<dialog id="funding-dialog" aria-labelledby="fs-title"><form method="dialog" id="funding-form" novalidate></form></dialog>
+<dialog id="confirm-dialog" aria-labelledby="confirm-question">
+  <form method="dialog" class="confirm">
+    <h2 id="confirm-question"></h2>
+    <ul id="confirm-lines"></ul>
+    <div class="btns"><button type="button" id="confirm-cancel">Cancel</button><button type="button" class="pri danger" id="confirm-ok">Delete</button></div>
+  </form>
+</dialog>
 <script>
 /*__SCRIPT__*/
 </script>
