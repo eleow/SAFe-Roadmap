@@ -10,7 +10,7 @@ npm test
 
 | Folder | What it tests |
 |---|---|
-| `unit/` | The pure modules in `src/app/` (no DOM): `dates`, `pis` (sprints and snapping), `rules` (validation, IDs), `selectors`, `ops` (edits), `serialize` (import/export), `format` (escaping, colours), `layout` (positions), `render` (HTML text, including the rule that user text can never become markup), `drag` (pointer to days, drag previews, the shortened notice, keyboard nudging), `history` (undo/redo), `inspect` (selection links, connector pairs, tooltip text) `forms` (dialog HTML escaping, reading values back, delete warnings) and `funding-form` (funding sources dialog). Also `purity.test.js` (fails if a pure module touches the browser or a source file is not in `modules.js`) and `parity.test.js` (compares the new rules with the approved prototype over thousands of inputs). |
+| `unit/` | The pure modules in `src/app/` (no DOM): `dates`, `pis` (sprints and snapping), `rules` (validation, IDs), `selectors`, `ops` (edits), `serialize` (import/export), `format` (escaping, colours), `layout` (positions), `render` (HTML text, including the rule that user text can never become markup), `drag` (pointer to days, drag previews, the shortened notice, keyboard nudging), `history` (undo/redo), `inspect` (selection links, connector pairs, tooltip text) `forms` (dialog HTML escaping, reading values back, delete warnings) and `funding-form` (funding sources dialog), `pi-form` (PI dates dialog) and `import-form` (import dialog). Also `purity.test.js` (fails if a pure module touches the browser or a source file is not in `modules.js`) and `parity.test.js` (compares the new rules with the approved prototype over thousands of inputs). |
 | `build/` | `scripts/build.js`: output is one self-contained HTML file, no external requests, modules in order, deterministic, and the build refuses unsafe input (a literal `</script`, missing files, bad template). |
 | `helpers/` | `load.js` loads the pure modules into an empty sandbox (no `document`, `window` or `localStorage`), using the same module list as the build; it copies data across the sandbox boundary so `deepStrictEqual` works. `fixtures.js` gives each test a fresh copy of the sample roadmap. |
 
@@ -35,13 +35,15 @@ Set `E2E_EDGE=1` to add the installed Edge. Playwright is a dev dependency only;
 | `e2e/storage.spec.js` | The `file://` storage check (plan section 4.1); prints `FINDING` lines for `docs/storage-findings.md` |
 | `e2e/positions.spec.js` | Positions of every item in eight view/starting-PI cases, compared with the approved prototype (replaces the one-off M3 check) |
 | `e2e/interact.spec.js` | Click-to-highlight and `Escape`, hover tooltip, need-by connector, keyboard focus and arrow-key nudging |
-| `e2e/dialogs.spec.js` | The item dialog: open by double-click and `Enter`, save as one undo step, Cancel/`Escape`, live ID check, rename keeps links and highlight, PI and type rules, Single-PI-only status and IP notice, add buttons, delete confirmation and undo |
+| `e2e/dialogs.spec.js` | The item dialog: open by double-click and `Enter`, save as one undo step, Cancel/`Escape`, live ID check, rename keeps links and highlight, PI and type rules, Single-PI-only status and IP notice, status kept when saving from views that hide it, add buttons, delete confirmation and undo |
 | `e2e/funding.spec.js` | The funding sources dialog: add, blocked removal with its reason, empty and duplicate names, Cancel/`Escape`, no undo step when nothing changed |
+| `e2e/pis.spec.js` | The PI dates dialog: one row per PI, rename saves at once, the list of items that would move with Back and confirm, errors, Add proposing the next PI, last PI cannot be removed |
+| `e2e/import-export.spec.js` | Export download, import summary, Cancel, confirm as one undo step, export-import round trip, bad files, the 10-problem limit, same file twice |
 | `e2e/drag.spec.js` | Drag and resize on the built page: sprint snapping, whole-PI epics, staying in one PI, milestones by day, live preview, click versus drag, pointer capture over the toolbar, multi-step undo/redo |
 
 ## Planned (later milestones)
 
-- Playwright tests for the PI and import dialogs (M5 stages 3 and 4) and persistence (M6)
+- Playwright tests for persistence (M6)
 - A manual visual checklist built from `docs/requirements.md` (M7)
 
 ## Checking the tests can fail

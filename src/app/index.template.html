@@ -19,6 +19,9 @@
   <label id="start-wrap">Starting PI <select id="start-pi"></select></label>
   <label id="count-wrap">Show <select id="pi-count"></select></label>
   <span class="history">
+    <button type="button" id="import-btn" title="Replace the roadmap with one from a JSON file">Import</button>
+    <button type="button" id="export-btn" title="Download the roadmap as a JSON file">Export</button>
+    <button type="button" id="pi-btn" title="Edit PI names, dates and sprint length">PI dates</button>
     <button type="button" id="funding-btn" title="Edit funding sources and their colours">Funding sources</button>
     <button type="button" id="undo" title="Undo (Ctrl+Z)" disabled>Undo</button>
     <button type="button" id="redo" title="Redo (Ctrl+Y)" disabled>Redo</button>
@@ -29,9 +32,12 @@
 <div class="note notice" id="notice" role="status" hidden></div>
 <main class="board" id="board" aria-label="Roadmap board"></main>
 <div id="tip" role="tooltip" hidden></div>
-<div class="note">Drag an item to move it; drag the edge of an epic, feature or enabler to resize it. Click an item to highlight what it links to (Esc clears). Double-click an item, or press Enter on it, to edit it; Delete removes it. Arrow keys move the focused item. Ctrl+Z undoes, Ctrl+Y redoes. "Funding sources" edits the colour list. Import/export and saving arrive in later milestones.</div>
+<div class="note">Drag an item to move it; drag the edge of an epic, feature or enabler to resize it. Click an item to highlight what it links to (Esc clears). Double-click an item, or press Enter on it, to edit it; Delete removes it. Arrow keys move the focused item. Ctrl+Z undoes, Ctrl+Y redoes. "Funding sources" and "PI dates" edit those lists. "Export" downloads the roadmap as a file and "Import" replaces it from one. Automatic saving arrives in a later milestone.</div>
 <dialog id="item-dialog"><form method="dialog" id="item-form" novalidate></form></dialog>
 <dialog id="funding-dialog" aria-labelledby="fs-title"><form method="dialog" id="funding-form" novalidate></form></dialog>
+<dialog id="pi-dialog" aria-labelledby="pi-title"><form method="dialog" id="pi-form" novalidate></form></dialog>
+<dialog id="import-dialog" aria-labelledby="imp-title"><form method="dialog" id="import-box" novalidate></form></dialog>
+<input type="file" id="import-file" accept=".json,application/json" hidden>
 <dialog id="confirm-dialog" aria-labelledby="confirm-question">
   <form method="dialog" class="confirm">
     <h2 id="confirm-question"></h2>

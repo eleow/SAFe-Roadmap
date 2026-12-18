@@ -2,7 +2,7 @@
 
 A standalone, single-file HTML tool for planning SAFe epics, features and technical enablers on a roadmap. No server or build step: open the page in a browser.
 
-> **Status:** UI prototype only. The implementation plan is drafted and awaiting approval. See [docs/implementation-plan.md](docs/implementation-plan.md).
+> **Status:** in development. The app can be built (`npm run build`) and shows all three views with drag, resize, undo/redo, editing dialogs (items, funding sources, PI dates) and import/export of JSON files. Automatic saving is not built yet (milestone M6), so export before closing the page. See [docs/implementation-plan.md](docs/implementation-plan.md).
 
 ## Views
 
@@ -22,7 +22,7 @@ One dataset, shown at three zoom levels:
 4. Epics (snap to whole PIs)
 5. Features and technical enablers (each within a single PI)
 
-Everything is draggable. Double-click any item to edit its details.
+Everything is draggable. Double-click any item (or focus it and press Enter) to edit its details. Use the header buttons for funding sources, PI dates, import and export.
 
 ## Repository layout
 
@@ -49,7 +49,7 @@ npm test
 npm run build
 ```
 
-`npm run build` assembles `src/app/` into one self-contained file, `dist/safe-roadmap.html` (not committed). The app is still a scaffold (milestone M1 of the [plan](docs/implementation-plan.md)); the working UI is the prototype above.
+`npm run build` assembles `src/app/` into one self-contained file, `dist/safe-roadmap.html` (not committed). Milestones M1 to M5 of the [plan](docs/implementation-plan.md) are done; the built page is the real tool, and the prototype above is its behavioural reference.
 
 ## Licence
 

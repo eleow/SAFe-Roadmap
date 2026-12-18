@@ -103,6 +103,38 @@ test.describe('item dialog', () => {
     await expect(page.locator('#f-status')).toHaveCount(0);
   });
 
+  test('saving in the 3-PI and Product views keeps an item\'s status (the field is hidden there)', async ({ page }) => {
+    await open(page, 'single');
+    // T1 starts as "in progress" and EP1 as "in progress": give them values that differ from both that and any default
+    await edit(page, 'feature', 'T1');
+    await page.selectOption('#f-status', 'dn');
+    await page.click('#f-save');
+    await expect(page.locator(dialog)).toBeHidden();
+    await edit(page, 'epic', 'EP1');
+    await page.selectOption('#f-status', 'ar');
+    await page.click('#f-save');
+    await expect(page.locator(dialog)).toBeHidden();
+    // save both again from views that do not show the status field
+    for (const view of ['3pi', 'product']) {
+      await page.click(`#tabs [data-view="${view}"]`);
+      for (const [kind, id] of [['feature', 'T1'], ['epic', 'EP1']]) {
+        await edit(page, kind, id);
+        await expect(page.locator('#f-status')).toHaveCount(0);
+        await page.fill('#f-name', `${kind} saved in ${view}`);
+        await page.click('#f-save');
+        await expect(page.locator(dialog)).toBeHidden();
+      }
+    }
+    // back in Single PI the status must be what it was
+    await page.click('#tabs [data-view="single"]');
+    await edit(page, 'feature', 'T1');
+    await expect(page.locator('#f-name')).toHaveValue('feature saved in product');
+    await expect(page.locator('#f-status')).toHaveValue('dn');
+    await page.click('#f-cancel');
+    await edit(page, 'epic', 'EP1');
+    await expect(page.locator('#f-status')).toHaveValue('ar');
+  });
+
   test('+ buttons add only on save; a new feature supports the highlighted epic', async ({ page }) => {
     await open(page, '3pi');
     const before = await page.locator('[data-kind="feature"]').count();

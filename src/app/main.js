@@ -38,6 +38,7 @@
     var sel = state.selection;
     if (sel && info.renamed && sel.kind === info.renamed.kind && sel.id === info.renamed.from) state.selection = { kind: sel.kind, id: info.renamed.to };
     if (sel && info.deleted && sel.kind === info.deleted.kind && sel.id === info.deleted.id) state.selection = null;
+    if (info.replaced) { state.selection = null; state.startIndex = 0; } // a different roadmap: nothing carries over
     hideNotice();
     draw();
   }
@@ -424,6 +425,13 @@
   byId('undo').addEventListener('click', undo);
   byId('redo').addEventListener('click', redo);
   byId('funding-btn').addEventListener('click', function () { hideTip(); clearOverlay(); dialogs.openFunding(); });
+  byId('pi-btn').addEventListener('click', function () { hideTip(); clearOverlay(); dialogs.openPis(); });
+  byId('import-btn').addEventListener('click', function () { hideTip(); clearOverlay(); dialogs.startImport(); });
+  byId('export-btn').addEventListener('click', function () {
+    var d = new Date();
+    var today = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+    if (!dialogs.exportRoadmap(today)) showNotice('The roadmap could not be exported.');
+  });
 
   // ---------- views ----------
 

@@ -258,10 +258,195 @@ function createDialogs(app) {
     fundingReturnFocus = null;
   });
 
+  // ---------- PI dates ----------
+
+  var piDialog = byId('pi-dialog');
+  var piForm = byId('pi-form');
+  var piRows = null;        // the list being edited: [{ name, start, end, sprintWeeks }]; nothing is saved until the end
+  var piPending = null;     // step two: { pis, change } while the list of moved items is shown
+  var piReturnFocus = null;
+
+  function piEl(id) { return piForm.querySelector('#' + id); }
+
+  function showPiErrors(list) {
+    var ul = piEl('pi-errs');
+    ul.textContent = '';
+    list.slice(0, DIALOG_MAX_ERRORS).forEach(function (text) {
+      var li = document.createElement('li');
+      li.textContent = text;
+      ul.appendChild(li);
+    });
+  }
+
+  function syncPiRows() {
+    piRows = piRows.map(function (r, i) {
+      return { name: piEl('pi-name-' + i).value, start: piEl('pi-start-' + i).value, end: piEl('pi-end-' + i).value, sprintWeeks: piEl('pi-sw-' + i).value };
+    });
+  }
+
+  function drawPi(focusId) {
+    piPending = null;
+    piForm.innerHTML = piFormHtml(piRows);
+    piEl('pi-cancel').addEventListener('click', function () { piDialog.close(); });
+    piEl('pi-add').addEventListener('click', function () {
+      syncPiRows();
+      var valid = piRows.filter(function (r) { return isRoadmapDate(r.start) && isRoadmapDate(r.end); });
+      piRows.push(proposeNextPi(valid));
+      drawPi('pi-name-' + (piRows.length - 1));
+    });
+    piRows.forEach(function (r, i) {
+      piEl('pi-del-' + i).addEventListener('click', function () {
+        syncPiRows();
+        if (piRows.length < 2) return;
+        piRows.splice(i, 1);
+        drawPi('pi-name-' + Math.min(i, piRows.length - 1));
+      });
+    });
+    if (focusId) piEl(focusId).focus();
+  }
+
+  function openPis() {
+    if (piDialog.open || itemDialog.open || confirmDialog.open || fundingDialog.open) return;
+    piReturnFocus = document.activeElement;
+    piRows = app.data().pis.map(function (p) { return { name: p.name, start: p.start, end: p.end, sprintWeeks: p.sprintWeeks }; });
+    drawPi(null);
+    piDialog.showModal();
+    piEl('pi-name-0').focus();
+  }
+
+  function samePis(a, b) {
+    return a.length === b.length && a.every(function (p, i) {
+      return p.name === b[i].name && p.start === b[i].start && p.end === b[i].end && p.sprintWeeks === b[i].sprintWeeks;
+    });
+  }
+
+  function commitPis(pis) {
+    var r = setPis(app.data(), pis);
+    if (!r.ok) return r;
+    piDialog.close();
+    app.commit(r.data, {});
+    return r;
+  }
+
+  // Step one: check the rows, then either save at once (nothing moves) or show what would move.
+  function savePis() {
+    syncPiRows();
+    var read = readPiForm(piRows);
+    if (read.errors.length) { showPiErrors(read.errors); return; }
+    var data = app.data();
+    if (samePis(data.pis, read.value)) { piDialog.close(); return; } // nothing changed: no undo step
+    var preview = previewPiChange(data, read.value);
+    if (!preview.ok) { showPiErrors(preview.errors); return; }
+    var change = piChangeLines(data, preview);
+    if (!change.count) {
+      var done = commitPis(read.value);
+      if (!done.ok) showPiErrors(done.errors);
+      return;
+    }
+    piForm.innerHTML = piPreviewHtml(change);
+    piPending = { pis: read.value };
+    piEl('pi-back').addEventListener('click', function () { drawPi('pi-save'); });
+    piEl('pi-confirm').focus();
+  }
+
+  // Step two: the user has seen the list and confirmed.
+  function confirmPis() {
+    var done = commitPis(piPending.pis);
+    if (!done.ok) showPiErrors(done.errors); // e.g. a removed PI that still holds a feature: shown, never swallowed
+  }
+
+  piForm.addEventListener('submit', function (event) {
+    event.preventDefault(); // the dialog closes only when the edit is accepted
+    if (!piRows) return;
+    if (piPending) confirmPis(); else savePis();
+  });
+  piDialog.addEventListener('close', function () {
+    if (piDialog.open) return; // a late event from before the dialog was opened again
+    piRows = null;
+    piPending = null;
+    piForm.innerHTML = '';
+    if (piReturnFocus && piReturnFocus.focus && document.contains(piReturnFocus)) piReturnFocus.focus({ preventScroll: true });
+    piReturnFocus = null;
+  });
+
+  // ---------- import and export ----------
+
+  var importDialog = byId('import-dialog');
+  var importBox = byId('import-box');
+  var importFile = byId('import-file');
+  var importPending = null; // the parsed roadmap waiting for the user's confirmation
+  var importReturnFocus = null;
+
+  function anyOpen() { return itemDialog.open || confirmDialog.open || fundingDialog.open || piDialog.open || importDialog.open; }
+
+  function showImport(result, fileName) {
+    importPending = result.ok ? result.data : null;
+    importBox.innerHTML = importDialogHtml(result, fileName);
+    var close = importBox.querySelector('#imp-close');
+    var cancel = importBox.querySelector('#imp-cancel');
+    var ok = importBox.querySelector('#imp-ok');
+    if (close) close.addEventListener('click', function () { importDialog.close(); });
+    if (cancel) cancel.addEventListener('click', function () { importDialog.close(); });
+    if (ok) ok.addEventListener('click', function () {
+      var next = importPending;
+      importDialog.close();
+      if (next) app.commit(next, { replaced: true });
+    });
+    importDialog.showModal();
+    (cancel || close).focus(); // the safe choice is the default
+  }
+
+  importDialog.addEventListener('close', function () {
+    if (importDialog.open) return;
+    importPending = null;
+    importBox.innerHTML = '';
+    if (importReturnFocus && importReturnFocus.focus && document.contains(importReturnFocus)) importReturnFocus.focus({ preventScroll: true });
+    importReturnFocus = null;
+  });
+
+  // "Import" button: pick a file, read it as text, check it, then ask.
+  function startImport() {
+    if (anyOpen()) return;
+    importReturnFocus = document.activeElement;
+    importFile.value = ''; // so choosing the same file twice still fires "change"
+    importFile.click();
+  }
+
+  importFile.addEventListener('change', function () {
+    var file = importFile.files && importFile.files[0];
+    importFile.value = ''; // forget the choice at once, so picking the same file again still fires "change"
+    if (!file) { importReturnFocus = null; return; }
+    if (anyOpen()) return;
+    // refuse before reading (the size in bytes is never smaller than the number of characters)
+    if (file.size > MAX_IMPORT_CHARS) { showImport({ ok: false, errors: ['The file is too large to be a roadmap export.'] }, file.name); return; }
+    var reader = new FileReader();
+    reader.onload = function () { showImport(parseRoadmapText(String(reader.result)), file.name); };
+    reader.onerror = function () { showImport({ ok: false, errors: ['The file could not be read.'] }, file.name); };
+    reader.readAsText(file);
+  });
+
+  // "Export" button: downloads the roadmap as JSON. Returns false if the data could not be exported.
+  function exportRoadmap(todayIso) {
+    var text;
+    try { text = exportJson(app.data()); } catch (e) { return false; }
+    var url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+    var link = document.createElement('a');
+    link.href = url;
+    link.download = exportFileName(app.data().title, todayIso);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    return true;
+  }
+
   return {
     openItem: openItem,
     askDelete: askDelete,
     openFunding: openFunding,
-    isOpen: function () { return itemDialog.open || confirmDialog.open || fundingDialog.open; }
+    openPis: openPis,
+    startImport: startImport,
+    exportRoadmap: exportRoadmap,
+    isOpen: anyOpen
   };
 }

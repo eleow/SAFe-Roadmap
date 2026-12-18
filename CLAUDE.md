@@ -2,7 +2,7 @@
 
 A single self-contained HTML SAFe roadmap tool (no backend, no external dependencies). Source in `src/app/`, assembled by `scripts/build.js` into `dist/safe-roadmap.html`. The prototype `src/ui-prototype/index.html` is the behavioural reference.
 
-**Status:** M1 to M4 done (Playwright, `file://` storage check in `docs/storage-findings.md`, drag, resize, undo/redo, highlight, tooltip, need-by connector, keyboard nudging). M5 (dialogs) in progress: stages 1 (item dialog) and 2 (funding sources) built; stages 3 to 4 are in `implementation-plan.md` section 10, "M5 stages". Keep the plan's status line and section 12 current.
+**Status:** M1 to M4 done (Playwright, `file://` storage check in `docs/storage-findings.md`, drag, resize, undo/redo, highlight, tooltip, need-by connector, keyboard nudging). M5 (dialogs: item, funding sources, PI dates, import and export) done, all Playwright specs pass in three browsers. Next: M6 (persistence). Details in `implementation-plan.md` section 10, "M5 stages" and "M5 as built". Keep the plan's status line and section 12 current.
 
 ## Read when needed
 

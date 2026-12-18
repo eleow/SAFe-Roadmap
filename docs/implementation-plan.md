@@ -1,6 +1,6 @@
 # Implementation plan
 
-Status: **approved, in progress.** M1 to M4 are done (Playwright and the storage check, drag, resize, undo/redo, highlight, tooltip, need-by connector and keyboard nudging; all Playwright specs pass in Chromium, Firefox and WebKit); M5 (dialogs) is in progress in four stages (section 10, "M5 stages"): stages 1 (item dialog) and 2 (funding sources) are built, and their Playwright specs pass in Chromium, Firefox and WebKit. Manual storage checks in real Chrome and Edge profiles are still open ([storage-findings.md](storage-findings.md)). Requirements: [requirements.md](requirements.md). Data shape: [data-model.md](data-model.md). The clickable prototype is `src/ui-prototype/index.html`.
+Status: **approved, in progress.** M1 to M4 are done (Playwright and the storage check, drag, resize, undo/redo, highlight, tooltip, need-by connector and keyboard nudging; all Playwright specs pass in Chromium, Firefox and WebKit); M5 (dialogs: item, funding sources, PI dates, import and export) is done (section 10, "M5 stages"; all Playwright specs pass in Chromium, Firefox and WebKit). M6 (persistence) is next. Manual storage checks in real Chrome and Edge profiles are still open ([storage-findings.md](storage-findings.md)). Requirements: [requirements.md](requirements.md). Data shape: [data-model.md](data-model.md). The clickable prototype is `src/ui-prototype/index.html`.
 
 ## 1. Goal and scope
 
@@ -161,7 +161,7 @@ Acceptance tests are derived directly from `requirements.md`; each rule in secti
 | M2 | Core domain | **Done.** Pure modules for constants, PIs/sprints/snapping, validation, selectors, edit operations and import/export, with unit tests and a parity test against the prototype; import/export round trip passes |
 | M3 | Static board | **Done.** All five rows render in all three views from state, matching the prototype's positions; view tabs and pickers work; read-only |
 | M4 | Interaction | **Done.** First: Playwright set up (section 9) and the browser storage check done (section 4.1). Then drag, resize, snapping, highlight, hover, connector, LATE flag; multi-step undo/redo, all covered by Playwright tests |
-| M5 | Dialogs and settings | Item, PI, funding and import dialogs with validation and PI-change preview |
+| M5 | Dialogs and settings | **Done.** Item, funding sources, PI dates (with the change preview), and import and export dialogs, all with validation and one undo step each |
 | M6 | Persistence | Auto-save, load, broken-data recovery, sample data and empty roadmap, designed from `docs/storage-findings.md` |
 | M7 | Hardening | Keyboard support, contrast check, large-data check (500+ items), cross-browser pass |
 | M8 | Release | README user guide (including how to share a roadmap with Save as HTML), sample JSON in `docs/`, and a **GitHub release**: tag `vX.Y.Z` matching `package.json`, built from that tag with `npm test` and `npm run test:e2e` passing, with `dist/safe-roadmap.html` attached (no built-in data). Release notes list changes since the last release |
@@ -276,9 +276,9 @@ M5 is built in four stages, each in a fresh session. The pure edits already exis
 |---|---|---|---|
 | 1 | Opus | Shared dialog pattern, item dialog, add buttons, double-click / `Enter` / `Delete`, delete confirmation | Built |
 | 2 | Sonnet | Funding sources dialog | Built |
-| 3 | Sonnet (Opus to review the preview wording if unsure) | PI dates dialog with the change preview | To do |
-| 4 | Sonnet | Import (summary, warnings, first 10 errors) and export | To do |
-| Close | Opus, short | Review all four, update "M5 as built", `CLAUDE.md` status, commit | To do |
+| 3 | Sonnet (Opus to review the preview wording if unsure) | PI dates dialog with the change preview | Done |
+| 4 | Sonnet | Import (summary, warnings, first 10 errors) and export | Done |
+| Close | Opus, short | Review all four, update "M5 as built", `CLAUDE.md` status, commit | Done |
 
 **Pattern to follow (from stage 1).** HTML text in a pure function in `forms.js` (all user text through `escapeHtml`, tested with an allow-list of tags and attributes as in `tests/unit/forms.test.js`); a pure `read...Form(data, values)` that returns `{ value, errors }` with plain-English messages; page code in `dialogs.js` that writes the HTML into a `<dialog>` from `index.template.html`, reads fields into a plain object, calls the op, shows `errors` (at most `DIALOG_MAX_ERRORS`) in a `ul.errs`, and on success calls `app.commit(next)` (one undo step). Header buttons for the new dialogs go in `index.template.html`; `dialogs.isOpen()` already blocks undo shortcuts and `Escape` clearing the highlight. Add mutation entries and a `tests/e2e/*.spec.js` for each stage. Sonnet cannot run Playwright in its sandbox if browsers are not installed; ask the user to run `npm run test:e2e` on Windows.
 
@@ -304,6 +304,31 @@ Verification: 259 unit and build tests pass; the mutation check has 49 entries, 
 - **`dialogs.js`**: `openFunding()` edits a copy of the list; Add appends a row with a free ID (checked against the rows and the saved list) and a colour from a short palette; typed values are kept when rows are added or removed. Save calls `setFundingSources`, shows any errors, and commits one undo step; Save with no change adds none. Cancel and `Escape` discard.
 - **Page**: "Funding sources" button in the header (`#funding-btn`), `#funding-dialog` in `index.template.html`; `isOpen()` now covers it, so undo shortcuts are blocked while it is open.
 - Verification: 266 unit and build tests pass; the mutation check has 54 entries, all caught (usage reason escaping, removal of a used source, case-insensitive duplicates, colour checks). `tests/e2e/funding.spec.js` passes in all three engines.
+
+### M5 stage 3 as built (PI dates dialog)
+
+- **`forms.js`** (pure): `piFormHtml(rows)`, `readPiForm(values)` (name, dates, end not before start, whole sprint weeks `MIN_SPRINT_WEEKS` to `MAX_SPRINT_WEEKS`, then `normalizePis` for overlaps; result sorted by start), `proposeNextPi(rows)` (day after the latest PI, same number of days, name number plus one with zero padding kept, empty name if there is no number, empty dates past 2099), `piChangeLines(data, preview)` and `piPreviewHtml(change)`.
+- **`dialogs.js`**: a row per PI with Add and Remove (the last PI cannot be removed). Save with no change closes with no undo step. Otherwise `previewPiChange` is run; if nothing moves the change is saved at once, if items move the dialog shows them (ID, name, old dates, new dates) with "Back" (typed values kept) and "Save and move N items". `setPis` errors are shown in the dialog. One undo step. "PI dates" button in the header.
+- Verification: the mutation check has 8 more entries for this stage; `tests/e2e/pis.spec.js` passes in all three engines (the Add test checks the next PI in the dialog, because the 3-PI starting-PI picker lists only PIs a window can start at).
+
+### M5 stage 4 as built (import and export)
+
+- **Export**: the "Export" button downloads `exportJson(data)` as `exportFileName(title, today)` using the local date. A failure shows a notice.
+- **Import**: "Import" opens a hidden file picker (`.json`); the file is read as text (refused before reading above `MAX_IMPORT_CHARS`), run through `parseRoadmapText`, and `importDialogHtml` shows either the first 10 problems (and how many more, with "Nothing has been changed" and Close only) or the title, the `summarize` counts and the replace warning, with Cancel as the default button. Confirming replaces the roadmap as one undo step, clears the highlight and returns the view to the first PI. Choosing the same file twice works. IP-sprint warnings never block an import.
+- Verification: 281 unit and build tests pass; the mutation check has 65 entries, all caught. `tests/e2e/import-export.spec.js` passes in all three engines. The file input is cleared as soon as a file is chosen, so choosing the same file twice always fires "change".
+- Dropped mutations: "PI name not escaped" (the escaping is in the shared `inputHtml`, which already has an entry) and "end before start accepted" (`normalizePis` refuses it with the same wording, so the change cannot be seen).
+
+### M5 as built (summary)
+
+Four header buttons open the dialogs (Funding sources, PI dates, Import, Export) and every board item opens its own by double-click or `Enter`. All dialogs follow one pattern: HTML text and value reading in pure `forms.js` (unit-tested, user text escaped), page code in `dialogs.js`, one `app.commit` per accepted edit (one undo step; none when nothing changed), nothing changes until Save, Cancel and `Escape` discard, and undo shortcuts are blocked while a dialog is open.
+
+Lessons worth keeping:
+- A `<dialog>`'s `close` event can arrive after the dialog has been opened again; each `close` handler returns early if the dialog is open.
+- A milestone's own element is 0 px wide, so Playwright must click its diamond (`b.d`).
+- The Firefox `storage.spec.js` Q1 test (two persistent-profile launches in 30 seconds) can time out on a busy machine; it passes when re-run alone.
+- An item's status survives a save in the 3-PI and Product views (where the field is hidden): checked by the e2e test "saving in the 3-PI and Product views keeps an item's status" in `dialogs.spec.js` (passes in all three engines). No unit test can catch a wiped status, because the wipe would happen in `dialogs.js`.
+
+Still open for M6: nothing is saved between sessions yet (Export and Import are the only way to keep a roadmap).
 
 ## 11. Risks
 

@@ -69,6 +69,17 @@ const MUTATIONS = [
   ['forms.js', "var key = name.toLowerCase();", "var key = name;", 'funding dialog: duplicate names differing by case allowed'],
   ['forms.js', "if (!/^#[0-9a-f]{6}$/.test(colour)) errors.push(", "if (false) errors.push(", 'funding dialog: bad colour accepted'],
   ['forms.js', "inputHtml('fs-col-' + i, safeColour(r.colour),", "inputHtml('fs-col-' + i, r.colour,", 'funding dialog: colour not validated'],
+  ['forms.js', "'<li>' + escapeHtml(l) + '</li>'", "'<li>' + l + '</li>'", 'PI dialog: moved-item list not escaped'],
+  ['forms.js', "var end = addDays(start, daysBetween(last.start, last.end));", "var end = addDays(start, daysBetween(last.start, last.end) + 1);", 'PI dialog: proposed PI has the wrong length'],
+  ['forms.js', "&& (!last || r.start > last.start)) last = r;", "&& true) last = r;", 'PI dialog: next PI follows the last row, not the latest date'],
+  ['forms.js', "Number.isInteger(weeks) && weeks >= MIN_SPRINT_WEEKS", "weeks >= MIN_SPRINT_WEEKS", 'PI dialog: fractional sprint weeks accepted'],
+  ['forms.js', "(rows.length < 2 ? ' disabled' : '')", "''", 'PI dialog: last PI can be removed'],
+  ['forms.js', "'<li>' + escapeHtml(e) + '</li>'", "'<li>' + e + '</li>'", 'import dialog: error text from the file not escaped'],
+  ['forms.js', "h += '<div class=\"field\"><b>' + escapeHtml(s.title) + '</b></div>';", "h += '<div class=\"field\"><b>' + s.title + '</b></div>';", 'import dialog: title from the file not escaped'],
+  ['forms.js', "result.errors.slice(0, IMPORT_MAX_ERRORS)", "result.errors", 'import dialog: error list not limited to 10'],
+  ['forms.js', "Importing replaces the roadmap on screen.", "Importing adds to the roadmap.", 'import dialog: replace warning missing'],
+  ['forms.js', "(result.ok ? 'Import this roadmap?'", "(false ? 'Import this roadmap?'", 'import dialog: a bad file looks importable'],
+  ['forms.js', "preview.featuresChanged.map(function (c) { return changeLine(data, 'feature', c); })", "[]", 'PI dialog: moved features not listed'],
 ];
 
 // Every test file, listed explicitly (no shell, so paths with spaces such as "Program Files" work).

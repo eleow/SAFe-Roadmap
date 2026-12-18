@@ -139,6 +139,13 @@ dialog .fsrows { display: grid; gap: 6px; max-height: 50vh; overflow-y: auto; }
 dialog .fsrow { display: grid; grid-template-columns: 1fr 44px auto; gap: 6px; align-items: center; }
 dialog .fsrow input[type="color"] { padding: 1px; height: 30px; width: 44px; }
 dialog .fsrow .hd { grid-column: 1 / -1; margin-top: -3px; }
+dialog#pi-dialog { width: 640px; }
+dialog .pirows { display: grid; gap: 6px; max-height: 50vh; overflow-y: auto; }
+dialog .pirow { display: grid; grid-template-columns: 1.2fr 1.3fr 1.3fr 70px auto; gap: 6px; align-items: center; }
+dialog .pihead { font-size: 12px; color: var(--mut); margin-bottom: -4px; }
+dialog ul.moves { margin: 0; padding-left: 18px; font-size: 12px; max-height: 50vh; overflow-y: auto; overflow-wrap: anywhere; }
+dialog ul.sum { margin: 0; padding-left: 18px; font-size: 13px; }
+dialog ul.errs.shown { max-height: 40vh; overflow-y: auto; overflow-wrap: anywhere; }
 dialog button:disabled { opacity: .45; cursor: default; }
 dialog .btns { display: flex; gap: 8px; justify-content: flex-end; }
 dialog .btns .gap, dialog button.del { margin-right: auto; }

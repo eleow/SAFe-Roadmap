@@ -266,6 +266,131 @@ function readFundingForm(rows, values) {
   return { value: value, errors: errors };
 }
 
+// ---------- PI dates dialog ----------
+
+// The next PI after the last one, with the same length. "PI 12" gives "PI 13" (zero padding kept); a name with
+// no number at the end gives an empty name for the user to fill in. If the dates would pass the last allowed
+// date they are left empty. rows: [{ name, start, end, sprintWeeks }] with valid dates; may be empty.
+function proposeNextPi(rows) {
+  var last = null;
+  rows.forEach(function (r) { if (isRoadmapDate(r.start) && isRoadmapDate(r.end) && (!last || r.start > last.start)) last = r; });
+  if (!last) return { name: '', start: '', end: '', sprintWeeks: DEFAULT_SPRINT_WEEKS };
+  var start = addDays(last.end, 1);
+  var end = addDays(start, daysBetween(last.start, last.end));
+  if (end > MAX_DATE) { start = ''; end = ''; }
+  var name = '';
+  var m = /^(.*?)(\d+)(\D*)$/.exec(String(last.name).trim());
+  if (m) {
+    var next = String(parseInt(m[2], 10) + 1);
+    while (next.length < m[2].length) next = '0' + next;
+    name = m[1] + next + m[3];
+  }
+  return { name: name, start: start, end: end, sprintWeeks: last.sprintWeeks || DEFAULT_SPRINT_WEEKS };
+}
+
+// The PI dates form. rows: the list being edited, [{ name, start, end, sprintWeeks }] as strings or numbers.
+// Field ids: pi-name-N, pi-start-N, pi-end-N, pi-sw-N, pi-del-N (N is the row's position), plus pi-add, pi-errs, pi-cancel, pi-save.
+function piFormHtml(rows) {
+  var h = '<h2 id="pi-title">PI dates</h2>';
+  h += '<div class="hint">Epics snap to whole PIs and features are kept inside their PI. If a change would move anything, you will see the list before it is saved.</div>';
+  h += '<div class="pirow pihead" aria-hidden="true"><span>Name</span><span>Start</span><span>End</span><span>Sprint weeks</span><span></span></div>';
+  h += '<div class="pirows">' + rows.map(function (r, i) {
+    var n = ' ' + (i + 1);
+    return '<div class="pirow">' +
+      inputHtml('pi-name-' + i, r.name, { maxlength: MAX_NAME_LENGTH, autocomplete: 'off', 'aria-label': 'Name of PI' + n }) +
+      inputHtml('pi-start-' + i, r.start, { type: 'date', min: MIN_DATE, max: MAX_DATE, 'aria-label': 'Start date of PI' + n }) +
+      inputHtml('pi-end-' + i, r.end, { type: 'date', min: MIN_DATE, max: MAX_DATE, 'aria-label': 'End date of PI' + n }) +
+      inputHtml('pi-sw-' + i, r.sprintWeeks, { type: 'number', min: MIN_SPRINT_WEEKS, max: MAX_SPRINT_WEEKS, step: '1', 'aria-label': 'Sprint length in weeks, PI' + n }) +
+      '<button type="button" id="pi-del-' + i + '"' + (rows.length < 2 ? ' disabled' : '') + '>Remove</button></div>';
+  }).join('') + '</div>';
+  h += '<ul class="errs" id="pi-errs" role="alert"></ul>';
+  h += '<div class="btns"><button type="button" class="gap" id="pi-add">Add PI</button>' +
+    '<button type="button" id="pi-cancel">Cancel</button><button type="submit" class="pri" id="pi-save">Save</button></div>';
+  return h;
+}
+
+// Turns the typed rows into the list for previewPiChange()/setPis(). values: [{ name, start, end, sprintWeeks }] as typed.
+// Returns { value, errors }; value is sorted by start. Row problems come first, in plain English; overlaps are checked
+// only once every row is individually valid.
+function readPiForm(values) {
+  var errors = [];
+  var list = [];
+  if (!values.length) errors.push('At least one PI is required.');
+  values.forEach(function (v, i) {
+    var n = 'PI ' + (i + 1);
+    var name = trimmed(v.name);
+    var start = trimmed(v.start);
+    var end = trimmed(v.end);
+    var weeks = Number(trimmed(String(v.sprintWeeks == null ? '' : v.sprintWeeks)));
+    var bad = false;
+    if (!name) { errors.push(n + ' needs a name.'); bad = true; }
+    else if (name.length > MAX_NAME_LENGTH) { errors.push(n + ': the name is too long (' + MAX_NAME_LENGTH + ' characters at most).'); bad = true; }
+    if (!isRoadmapDate(start) || !isRoadmapDate(end)) { errors.push((name || n) + ' needs a start and an end date.'); bad = true; }
+    else if (end < start) { errors.push((name || n) + ' ends before it starts.'); bad = true; }
+    if (!(Number.isInteger(weeks) && weeks >= MIN_SPRINT_WEEKS && weeks <= MAX_SPRINT_WEEKS)) {
+      errors.push((name || n) + ': sprint length must be a whole number of weeks from ' + MIN_SPRINT_WEEKS + ' to ' + MAX_SPRINT_WEEKS + '.'); bad = true;
+    }
+    if (!bad) list.push({ name: name, start: start, end: end, sprintWeeks: weeks });
+  });
+  if (errors.length) return { value: null, errors: errors };
+  var norm = normalizePis(list);
+  if (!norm.ok) return { value: null, errors: norm.errors };
+  return { value: norm.pis, errors: [] };
+}
+
+function changeLine(data, kind, c) {
+  var item = findItem(data, kind, c.id);
+  return c.id + (item ? ' ' + item.name : '') + ': ' + formatDayYear(c.from.start) + ' to ' + formatDayYear(c.from.end) +
+    ' becomes ' + formatDayYear(c.to.start) + ' to ' + formatDayYear(c.to.end);
+}
+
+// What a PI change would move, from previewPiChange(): { count, lines } (plain text; empty when nothing moves).
+function piChangeLines(data, preview) {
+  var lines = preview.epicsChanged.map(function (c) { return changeLine(data, 'epic', c); })
+    .concat(preview.featuresChanged.map(function (c) { return changeLine(data, 'feature', c); }));
+  return { count: lines.length, lines: lines };
+}
+
+// The second step of the PI dialog: the list of items that would move, with Back and the confirming button.
+function piPreviewHtml(change) {
+  var n = change.count;
+  return '<h2 id="pi-title">This change moves ' + n + (n === 1 ? ' item' : ' items') + '</h2>' +
+    '<ul class="moves">' + change.lines.map(function (l) { return '<li>' + escapeHtml(l) + '</li>'; }).join('') + '</ul>' +
+    '<div class="hint">You can undo this with Ctrl+Z.</div>' +
+    '<ul class="errs" id="pi-errs" role="alert"></ul>' +
+    '<div class="btns"><span class="gap"></span><button type="button" id="pi-back">Back</button>' +
+    '<button type="submit" class="pri" id="pi-confirm">Save and move ' + n + (n === 1 ? ' item' : ' items') + '</button></div>';
+}
+
+// ---------- import ----------
+
+var IMPORT_MAX_ERRORS = 10; // the import dialog lists at most this many problems
+
+function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
+
+// What the import dialog shows. result: { ok:true, data } or { ok:false, errors } from parseRoadmapText();
+// fileName is only for display. Every piece of text from the file goes through escapeHtml.
+// A failed read has Close only; a good one has Cancel and "Replace roadmap" (id imp-ok).
+function importDialogHtml(result, fileName) {
+  var h = '<h2 id="imp-title">' + (result.ok ? 'Import this roadmap?' : 'This file cannot be imported') + '</h2>';
+  h += '<div class="hd">File: ' + escapeHtml(fileName || 'unnamed') + '</div>';
+  if (!result.ok) {
+    var errs = result.errors.slice(0, IMPORT_MAX_ERRORS);
+    h += '<ul class="errs shown">' + errs.map(function (e) { return '<li>' + escapeHtml(e) + '</li>'; }).join('') + '</ul>';
+    if (result.errors.length > errs.length) h += '<div class="hd">and ' + plural(result.errors.length - errs.length, 'more problem', 'more problems') + '.</div>';
+    h += '<div class="hint">Nothing has been changed.</div>';
+    return h + '<div class="btns"><span class="gap"></span><button type="button" class="pri" id="imp-close">Close</button></div>';
+  }
+  var s = summarize(result.data);
+  h += '<div class="field"><b>' + escapeHtml(s.title) + '</b></div>';
+  h += '<ul class="sum"><li>' + plural(s.pis, 'PI', 'PIs') + '</li><li>' + plural(s.fundingSources, 'funding source', 'funding sources') +
+    '</li><li>' + plural(s.epics, 'epic', 'epics') + '</li><li>' + plural(s.features, 'feature or enabler', 'features and enablers') +
+    '</li><li>' + plural(s.milestones, 'milestone or deliverable', 'milestones and deliverables') + '</li></ul>';
+  h += '<div class="hint warn">Importing replaces the roadmap on screen. You can undo it with Ctrl+Z, but export the current roadmap first if you want to keep it.</div>';
+  return h + '<div class="btns"><span class="gap"></span><button type="button" id="imp-cancel">Cancel</button>' +
+    '<button type="button" class="pri danger" id="imp-ok">Replace roadmap</button></div>';
+}
+
 // ---------- deleting ----------
 
 function idList(ids) {
