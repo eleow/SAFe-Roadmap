@@ -18,6 +18,8 @@ const PROTOTYPE_VIEW = { single: 'single', '3pi': '3pi', product: 'prod' };
 
 async function openBuilt(page, view, startIndex) {
   await page.setViewportSize({ width: 1400, height: 900 });
+  // the page remembers its view and starting PI in the browser; these pages share a context, so start clean
+  await page.addInitScript(() => { try { localStorage.removeItem('safeRoadmap.v1.view'); } catch (e) { /* none */ } });
   await page.goto(BUILT);
   await page.click(`#tabs [data-view="${view}"]`);
   if (startIndex) await page.selectOption('#start-pi', { index: startIndex });

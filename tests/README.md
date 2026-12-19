@@ -39,11 +39,12 @@ Set `E2E_EDGE=1` to add the installed Edge. Playwright is a dev dependency only;
 | `e2e/funding.spec.js` | The funding sources dialog: add, blocked removal with its reason, empty and duplicate names, Cancel/`Escape`, no undo step when nothing changed |
 | `e2e/pis.spec.js` | The PI dates dialog: one row per PI, rename saves at once, the list of items that would move with Back and confirm, errors, Add proposing the next PI, last PI cannot be removed |
 | `e2e/import-export.spec.js` | Export download, import summary, Cancel, confirm as one undo step, export-import round trip, bad files, the 10-problem limit, same file twice |
+| `e2e/persist.spec.js` | Auto-save and reload, undo and nudge saved, view settings kept and not exported, import saved, broken or newer-version saved data set aside and downloadable, blocked or full storage, two tabs |
 | `e2e/drag.spec.js` | Drag and resize on the built page: sprint snapping, whole-PI epics, staying in one PI, milestones by day, live preview, click versus drag, pointer capture over the toolbar, multi-step undo/redo |
 
 ## Planned (later milestones)
 
-- Playwright tests for persistence (M6)
+- Playwright tests for Save as HTML, Reset and the title (M6 stage 3)
 - A manual visual checklist built from `docs/requirements.md` (M7)
 
 ## Checking the tests can fail

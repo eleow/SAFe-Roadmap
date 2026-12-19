@@ -21,7 +21,10 @@ header select { font: inherit; padding: 4px; }
 .legend .muted { font-style: italic; }
 .legend .legend-ip { position: static; display: inline-block; padding: 0 6px; border: 1px solid #e0b84a; }
 .note { padding: 8px 16px; color: var(--mut); font-size: 12px; }
-#banner { color: #c0392b; }
+#banner { color: #8a2a1c; background: #fdecea; border-bottom: 1px solid #f0b4ab; }
+#banner p { margin: 2px 0; }
+#banner button { font: inherit; margin-left: 6px; padding: 1px 8px; cursor: pointer; border: 1px solid var(--line); background: #fff; color: var(--ink); border-radius: 3px; }
+#banner button:focus-visible { outline: 3px solid #f0b429; outline-offset: 1px; }
 .notice { color: #7a5200; background: #fff8e1; border-bottom: 1px solid #f0d58a; }
 .history { display: flex; gap: 4px; margin-left: auto; }
 .history button { border: 1px solid var(--line); background: #fff; padding: 4px 10px; cursor: pointer; font: inherit; color: var(--ink); border-radius: 3px; }

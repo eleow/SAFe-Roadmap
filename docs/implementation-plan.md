@@ -1,6 +1,6 @@
 # Implementation plan
 
-Status: **approved, in progress.** M1 to M4 are done (Playwright and the storage check, drag, resize, undo/redo, highlight, tooltip, need-by connector and keyboard nudging; all Playwright specs pass in Chromium, Firefox and WebKit); M5 (dialogs: item, funding sources, PI dates, import and export) is done (section 10, "M5 stages"; all Playwright specs pass in Chromium, Firefox and WebKit). M6 (persistence) is in progress: stage 1 (design and pure core) is built (section 10, "M6 design" and "M6 stages"). Manual storage checks in real Chrome and Edge profiles are still open ([storage-findings.md](storage-findings.md)). Requirements: [requirements.md](requirements.md). Data shape: [data-model.md](data-model.md). The clickable prototype is `src/ui-prototype/index.html`.
+Status: **approved, in progress.** M1 to M4 are done (Playwright and the storage check, drag, resize, undo/redo, highlight, tooltip, need-by connector and keyboard nudging; all Playwright specs pass in Chromium, Firefox and WebKit); M5 (dialogs: item, funding sources, PI dates, import and export) is done (section 10, "M5 stages"; all Playwright specs pass in Chromium, Firefox and WebKit). M6 (persistence) is in progress: stages 1 and 2 (design, pure core, auto-save and loading) are built (section 10, "M6 design" and "M6 stages"). Manual storage checks in real Chrome and Edge profiles are still open ([storage-findings.md](storage-findings.md)). Requirements: [requirements.md](requirements.md). Data shape: [data-model.md](data-model.md). The clickable prototype is `src/ui-prototype/index.html`.
 
 ## 1. Goal and scope
 
@@ -359,9 +359,21 @@ Built on [storage-findings.md](storage-findings.md): `file://` pages in one brow
 | Stage | Model | Scope | Status |
 |---|---|---|---|
 | 1 | Opus | Design (above); pure `persist.js` (keys, `readBuiltIn`, `chooseStart`, `storageText`, view settings, `findBuiltIn`, `pageWithData`, `makeFileId`, `htmlFileName`, `bannerHtml`) with `tests/unit/persist.test.js`; empty `embedded-data` block in the template; build test; 11 mutation entries | Built |
-| 2 | Sonnet (Opus if unsure about any data-loss case) | Page module `storage.js` (`pure: false`: safe `localStorage` read, write and remove that never throw, and an availability probe). Start-up in `main.js` using `chooseStart`, writing `brokenText` to `.broken` first, and the banner (`#banner`, buttons by `data-act`, Dismiss per note). Auto-save hooked into `commit`, undo, redo and keyboard nudges and drops (one `changed()` helper), with the 300 ms debounce and the flush on `pagehide` and `visibilitychange`. The `storage`-event pause, view settings, and `tests/e2e/persist.spec.js` (reload keeps edits, broken data set aside and downloadable, storage blocked shows the note, two tabs, view settings kept, undo saved) | Not started |
+| 2 | Sonnet (Opus if unsure about any data-loss case) | Page module `storage.js` (`pure: false`: safe `localStorage` read, write and remove that never throw, and an availability probe). Start-up in `main.js` using `chooseStart`, writing `brokenText` to `.broken` first, and the banner (`#banner`, buttons by `data-act`, Dismiss per note). Auto-save hooked into `commit`, undo, redo and keyboard nudges and drops (one `changed()` helper), with the 300 ms debounce and the flush on `pagehide` and `visibilitychange`. The `storage`-event pause, view settings, and `tests/e2e/persist.spec.js` (reload keeps edits, broken data set aside and downloadable, storage blocked shows the note, two tabs, view settings kept, undo saved) | Built; e2e passes in all three browsers |
 | 3 | Sonnet | Header title editing, New empty roadmap (confirm), Save as HTML (download, and an e2e test that opens the downloaded copy and finds its data and its own key), Reset to built-in data (confirm, shown only with built-in data), help note text, `tests/e2e/persist.spec.js` additions | Not started |
 | Close | Opus, short | Review, update `requirements.md` (key decision), `data-model.md` (`data-file-id`), storage findings decisions, `README.md`, `CLAUDE.md`, commit | Not started |
+
+### M6 stage 2 as built
+
+- **`storage.js`** (page): `createStorage()` probes `localStorage` once and returns `{ ok, get, set, remove }`, none of which can throw.
+- **`main.js`**:
+  - Start-up reads the built-in block, the file ID and the saved text, then calls `chooseStart` and `readViewSettings`. Unreadable saved text is copied to `.broken` first; if that fails, saving is off for the session.
+  - `changed()` is called after every accepted change (`commit`, drag, nudge, undo, redo) and writes after 300 ms. `pagehide` and a hidden page flush at once. Opening the page writes nothing.
+  - Dropping the sample note on the first edit is part of `changed()`.
+  - The `storage` event for this page's key turns saving off and shows the "other tab" note.
+  - Banner buttons: Dismiss, Reload, Download the unreadable copy (a `.txt` file) and New empty roadmap (no confirmation yet, one undo step; stage 3 adds the confirmation and the header button).
+  - View settings are saved on each view, starting-PI or product-count change.
+- **Verification:** 302 unit and build tests pass; the build is valid. `tests/e2e/persist.spec.js` passes in Chromium, Firefox and WebKit (run on Windows). The page code cannot be unit-tested, so no mutation entries were added.
 
 ### M6 stage 1 as built
 

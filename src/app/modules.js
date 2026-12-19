@@ -23,6 +23,7 @@ module.exports = [
   { file: 'inspect.js', pure: true },
   { file: 'forms.js', pure: true },
   { file: 'persist.js', pure: true },
+  { file: 'storage.js', pure: false },
   { file: 'dialogs.js', pure: false },
   { file: 'main.js', pure: false },
 ];

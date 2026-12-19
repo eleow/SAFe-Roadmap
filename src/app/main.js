@@ -1,18 +1,31 @@
 // Entry point. NOT pure: this is the only file (so far) that touches the page.
 // Draws the board, switches views, handles drag/resize with undo/redo (M4) and opens the dialogs (M5, dialogs.js).
-// Saving comes in M6.
+// Loading and auto-saving (M6, persist.js decides, storage.js moves the text).
 // APP_VERSION is defined by scripts/build.js.
 
 (function start() {
   var VIEWS = ['single', '3pi', 'product'];
+
+  // ---------- start-up: what to show (persist.js decides; see implementation-plan.md "M6 design") ----------
+  var store = createStorage();
+  var builtInEl = document.getElementById('embedded-data');
+  var keys = storageKeys(builtInEl ? builtInEl.getAttribute('data-file-id') : '');
+  var start = chooseStart(store.get(keys.data), readBuiltIn(builtInEl ? builtInEl.textContent : ''), store.ok);
+  var views = readViewSettings(store.get(keys.view));
+  var notes = start.notes.slice();     // banner messages still on screen
+  var saveOn = store.ok;               // false once saving is unsafe or impossible; the page keeps working
+  // Unreadable saved data is set aside BEFORE anything can overwrite it. If that fails, nothing is saved.
+  if (start.brokenText !== null && saveOn && !store.set(keys.broken, start.brokenText)) saveOn = false;
+  if (!saveOn && !hasNote('storage-off')) notes.unshift({ code: 'storage-off', detail: '' });
+
   var state = {
-    data: sampleRoadmap(),
+    data: start.data,
     preview: null,          // the roadmap as it would be if the current drag were dropped now
     history: emptyHistory(),
     selection: null,        // { kind, id } of the clicked item, whose linked items are highlighted
-    view: 'single',
-    startIndex: 0,
-    productCount: 6,
+    view: views.view,
+    startIndex: views.startIndex,
+    productCount: views.productCount,
     range: null             // the dates the board currently shows (set by draw)
   };
   var drag = null;          // the drag in progress, see the pointerdown handler
@@ -41,6 +54,96 @@
     if (info.replaced) { state.selection = null; state.startIndex = 0; } // a different roadmap: nothing carries over
     hideNotice();
     draw();
+    changed();
+  }
+
+  // ---------- auto-save and the banner ----------
+
+  var saveTimer = null;
+  var dirty = false;
+  var SAVE_DELAY_MS = 300;
+
+  function hasNote(code) { return notes.some(function (n) { return n.code === code; }); }
+  function dropNote(code) { notes = notes.filter(function (n) { return n.code !== code; }); }
+  function drawBanner() {
+    var html = bannerHtml(notes);
+    var el = byId('banner');
+    el.innerHTML = html;
+    el.hidden = !html;
+  }
+  function addNote(note) {
+    if (hasNote(note.code)) return;
+    notes.push(note);
+    drawBanner();
+  }
+
+  // Writes the roadmap now, if there is something unsaved. A failed write stops saving and says so once.
+  function flush() {
+    clearTimeout(saveTimer);
+    saveTimer = null;
+    if (!dirty || !saveOn) return;
+    dirty = false;
+    var text;
+    try { text = storageText(state.data); } catch (e) { return; } // never write invalid data
+    if (!store.set(keys.data, text)) {
+      saveOn = false;
+      addNote({ code: 'storage-off', detail: '' });
+    }
+  }
+  // Call after every accepted change to the roadmap (edit, drag, nudge, undo, redo, import).
+  function changed() {
+    if (hasNote('sample')) { dropNote('sample'); drawBanner(); } // it is no longer the sample once edited
+    if (!saveOn) return;
+    dirty = true;
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(flush, SAVE_DELAY_MS);
+  }
+  function saveView() {
+    if (saveOn) store.set(keys.view, viewSettingsText({ view: state.view, startIndex: state.startIndex, productCount: state.productCount }));
+  }
+  window.addEventListener('pagehide', flush);
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') flush(); });
+  // Another tab saved this roadmap: stop saving here so neither tab silently overwrites the other.
+  window.addEventListener('storage', function (event) {
+    if (event.key !== keys.data || !saveOn) return;
+    saveOn = false;
+    dirty = false;
+    clearTimeout(saveTimer);
+    addNote({ code: 'other-tab', detail: '' });
+  });
+
+  byId('banner').addEventListener('click', function (event) {
+    var act = event.target.getAttribute && event.target.getAttribute('data-act');
+    if (!act) return;
+    if (act === 'dismiss') { dropNote(event.target.getAttribute('data-code')); drawBanner(); }
+    else if (act === 'reload') { location.reload(); }
+    else if (act === 'download-broken') { downloadBroken(); }
+    else if (act === 'new-empty') { newEmpty(); }
+  });
+
+  function todayIso() {
+    var d = new Date();
+    return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+  }
+  function downloadText(text, name, type) {
+    var url = URL.createObjectURL(new Blob([text], { type: type }));
+    var link = document.createElement('a');
+    link.href = url;
+    link.download = name;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  }
+  function downloadBroken() {
+    var text = store.get(keys.broken);
+    if (text === null) text = start.brokenText;
+    if (text === null) { showNotice('The unreadable copy is no longer available.'); return; }
+    downloadText(text, 'safe-roadmap-unreadable-' + todayIso() + '.txt', 'text/plain');
+  }
+  // Starts again with a blank roadmap. One undo step.
+  function newEmpty() {
+    commit(emptyRoadmap(todayIso()), { replaced: true });
   }
 
   var dialogs = createDialogs({
@@ -278,6 +381,7 @@
     state.history = recordStep(state.history, state.data);
     state.data = r.data;
     draw();
+    changed();
     showNotice(r.notice);
     focusItem(kind, id, true);
   });
@@ -364,6 +468,7 @@
       state.data = d.result.data;
     }
     draw();
+    if (keep && d.result && d.result.changed) changed();
     if (keep && d.result && d.result.changed) showNotice(d.result.notice);
     focusItem(d.kind, d.id);
   }
@@ -401,6 +506,7 @@
     state.data = u.data;
     hideNotice();
     draw();
+    changed();
   }
   function redo() {
     if (drag) return;
@@ -410,6 +516,7 @@
     state.data = r.data;
     hideNotice();
     draw();
+    changed();
   }
 
   function isTyping(target) {
@@ -428,9 +535,7 @@
   byId('pi-btn').addEventListener('click', function () { hideTip(); clearOverlay(); dialogs.openPis(); });
   byId('import-btn').addEventListener('click', function () { hideTip(); clearOverlay(); dialogs.startImport(); });
   byId('export-btn').addEventListener('click', function () {
-    var d = new Date();
-    var today = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
-    if (!dialogs.exportRoadmap(today)) showNotice('The roadmap could not be exported.');
+    if (!dialogs.exportRoadmap(todayIso())) showNotice('The roadmap could not be exported.');
   });
 
   // ---------- views ----------
@@ -440,15 +545,18 @@
     if (VIEWS.indexOf(view) !== -1) {
       state.view = view;
       draw();
+      saveView();
     }
   });
   byId('start-pi').addEventListener('change', function (event) {
     state.startIndex = parseInt(event.target.value, 10) || 0;
     draw();
+    saveView();
   });
   byId('pi-count').addEventListener('change', function (event) {
     state.productCount = parseInt(event.target.value, 10) || 6;
     draw();
+    saveView();
   });
 
   // A narrower or wider window changes how names wrap, so the bars are measured again. Waiting for a pause in
@@ -462,4 +570,5 @@
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitFeatureBars);
 
   draw();
+  drawBanner();
 })();
