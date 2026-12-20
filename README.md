@@ -2,7 +2,7 @@
 
 A standalone, single-file HTML tool for planning SAFe epics, features and technical enablers on a roadmap. No server or build step: open the page in a browser.
 
-> **Status:** in development. The app can be built (`npm run build`) and shows all three views with drag, resize, undo/redo, editing dialogs (items, funding sources, PI dates) and import/export of JSON files. Automatic saving is not built yet (milestone M6), so export before closing the page. See [docs/implementation-plan.md](docs/implementation-plan.md).
+> **Status:** in development. The app can be built (`npm run build`) and shows all three views with drag, resize, undo/redo, editing dialogs (items, funding sources, PI dates) and import/export of JSON files. It saves automatically in your browser and can download a copy of itself with your roadmap built in (Save as HTML) to share. Browser storage is lost if browser data is cleared, so export important work. See [docs/implementation-plan.md](docs/implementation-plan.md).
 
 ## Views
 

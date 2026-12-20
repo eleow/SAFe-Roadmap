@@ -1,6 +1,6 @@
 # Implementation plan
 
-Status: **approved, in progress.** M1 to M4 are done (Playwright and the storage check, drag, resize, undo/redo, highlight, tooltip, need-by connector and keyboard nudging; all Playwright specs pass in Chromium, Firefox and WebKit); M5 (dialogs: item, funding sources, PI dates, import and export) is done (section 10, "M5 stages"; all Playwright specs pass in Chromium, Firefox and WebKit). M6 (persistence) is in progress: stages 1 and 2 (design, pure core, auto-save and loading) are built (section 10, "M6 design" and "M6 stages"). Manual storage checks in real Chrome and Edge profiles are still open ([storage-findings.md](storage-findings.md)). Requirements: [requirements.md](requirements.md). Data shape: [data-model.md](data-model.md). The clickable prototype is `src/ui-prototype/index.html`.
+Status: **approved, in progress.** M1 to M4 are done (Playwright and the storage check, drag, resize, undo/redo, highlight, tooltip, need-by connector and keyboard nudging; all Playwright specs pass in Chromium, Firefox and WebKit); M5 (dialogs: item, funding sources, PI dates, import and export) is done (section 10, "M5 stages"; all Playwright specs pass in Chromium, Firefox and WebKit). M6 (persistence) is done (section 10, "M6 design" and "M6 as built"). M7 (hardening) is next. Manual storage checks in real Chrome and Edge profiles are still open ([storage-findings.md](storage-findings.md)). Requirements: [requirements.md](requirements.md). Data shape: [data-model.md](data-model.md). The clickable prototype is `src/ui-prototype/index.html`.
 
 ## 1. Goal and scope
 
@@ -162,7 +162,7 @@ Acceptance tests are derived directly from `requirements.md`; each rule in secti
 | M3 | Static board | **Done.** All five rows render in all three views from state, matching the prototype's positions; view tabs and pickers work; read-only |
 | M4 | Interaction | **Done.** First: Playwright set up (section 9) and the browser storage check done (section 4.1). Then drag, resize, snapping, highlight, hover, connector, LATE flag; multi-step undo/redo, all covered by Playwright tests |
 | M5 | Dialogs and settings | **Done.** Item, funding sources, PI dates (with the change preview), and import and export dialogs, all with validation and one undo step each |
-| M6 | Persistence | Auto-save, load, broken-data recovery, sample data and empty roadmap, designed from `docs/storage-findings.md` |
+| M6 | Persistence | **Done.** Auto-save, load, broken-data recovery, sample data and empty roadmap, designed from `docs/storage-findings.md` |
 | M7 | Hardening | Keyboard support, contrast check, large-data check (500+ items), cross-browser pass |
 | M8 | Release | README user guide (including how to share a roadmap with Save as HTML), sample JSON in `docs/`, and a **GitHub release**: tag `vX.Y.Z` matching `package.json`, built from that tag with `npm test` and `npm run test:e2e` passing, with `dist/safe-roadmap.html` attached (no built-in data). Release notes list changes since the last release |
 
@@ -360,8 +360,26 @@ Built on [storage-findings.md](storage-findings.md): `file://` pages in one brow
 |---|---|---|---|
 | 1 | Opus | Design (above); pure `persist.js` (keys, `readBuiltIn`, `chooseStart`, `storageText`, view settings, `findBuiltIn`, `pageWithData`, `makeFileId`, `htmlFileName`, `bannerHtml`) with `tests/unit/persist.test.js`; empty `embedded-data` block in the template; build test; 11 mutation entries | Built |
 | 2 | Sonnet (Opus if unsure about any data-loss case) | Page module `storage.js` (`pure: false`: safe `localStorage` read, write and remove that never throw, and an availability probe). Start-up in `main.js` using `chooseStart`, writing `brokenText` to `.broken` first, and the banner (`#banner`, buttons by `data-act`, Dismiss per note). Auto-save hooked into `commit`, undo, redo and keyboard nudges and drops (one `changed()` helper), with the 300 ms debounce and the flush on `pagehide` and `visibilitychange`. The `storage`-event pause, view settings, and `tests/e2e/persist.spec.js` (reload keeps edits, broken data set aside and downloadable, storage blocked shows the note, two tabs, view settings kept, undo saved) | Built; e2e passes in all three browsers |
-| 3 | Sonnet | Header title editing, New empty roadmap (confirm), Save as HTML (download, and an e2e test that opens the downloaded copy and finds its data and its own key), Reset to built-in data (confirm, shown only with built-in data), help note text, `tests/e2e/persist.spec.js` additions | Not started |
-| Close | Opus, short | Review, update `requirements.md` (key decision), `data-model.md` (`data-file-id`), storage findings decisions, `README.md`, `CLAUDE.md`, commit | Not started |
+| 3 | Sonnet | Header title editing, New empty roadmap (confirm), Save as HTML (download, and an e2e test that opens the downloaded copy and finds its data and its own key), Reset to built-in data (confirm, shown only with built-in data), help note text, `tests/e2e/persist.spec.js` additions | Done |
+| Close | Opus, short | Review, update `requirements.md` (key decision), `data-model.md` (`data-file-id`), storage findings decisions, `README.md`, `CLAUDE.md`, commit | Done |
+
+### M6 as built (summary)
+
+Every decision about what to load, save, set aside or copy is in pure `persist.js` (unit-tested, with 11 mutation entries). `storage.js` only moves strings and cannot throw, and `main.js` wires them together. Opening a page never writes to storage; the first change does. Unreadable data is set aside before anything else is written, and if that fails nothing is written at all.
+
+Review notes from the close-out:
+- Known limit: edits made in a tab after the "other tab" note are not saved. The note says so and cannot be dismissed, and reloading picks up the other tab's work.
+- Known limit: clearing all storage from another tab (`localStorage.clear()`, which reports no key) does not pause this tab; it simply saves again on its next change.
+- A Save as HTML copy is made from the page as it was at start-up, so anything a browser extension had added to the page by then would be copied too.
+- Commits from the sandbox sometimes leave `.git/HEAD.lock` behind; delete it by hand if git complains.
+
+### M6 stage 3 as built
+
+- **Title:** the header title is a button; clicking it shows a text box (`#title-input`, 120 characters). `Enter` or leaving the box keeps the title, `Escape` puts the old one back, a blank or unchanged title does nothing, a too-long one shows a notice. One undo step through `setTitle`.
+- **New empty** (header button, and the sample note's button): `askConfirm`, then `emptyRoadmap(today)` as one undo step. The confirm dialog was made general: `dialogs.askConfirm(text, okLabel, danger, run)` (Delete uses it too and its button label is reset every time).
+- **Save as HTML:** header button. `pageText` is taken at start-up before the first draw; `pageWithData` replaces the data block and `<title>`, with a new file ID from `crypto.getRandomValues`. The download is `title-date.html`. A failure shows a notice.
+- **Reset:** the header button is shown only when the page has readable built-in data. After confirmation it removes the saved key and commits the built-in data (one undo step, saved again as usual).
+- **Verification:** 302 unit and build tests pass. `tests/e2e/share.spec.js` has to be run on Windows.
 
 ### M6 stage 2 as built
 

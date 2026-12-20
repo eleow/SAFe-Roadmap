@@ -71,10 +71,12 @@ The roadmap has an editable title in the page header (click to rename; Enter con
 
 ## Built-in default data (Save as HTML)
 
-- **💾 Save as HTML** downloads a copy of the page with the **current** roadmap built in. Anyone opening that file starts from that data instead of the sample data.
+- **Save as HTML** downloads a copy of the page with the **current** roadmap built in. Anyone opening that file starts from that data instead of the sample data.
 - To make **imported** data the default, import it first, then use Save as HTML.
 - A web page cannot overwrite its own file, so this always downloads a **copy**; the file you are using is not changed, and later edits are not written back into it. Make a new copy to update it.
 - Corrupt or invalid built-in data falls back to the sample data with a visible banner.
+- Every copy gets its own random **file ID**, so each copy keeps its own saved data in the browser and a newly shared copy is never hidden behind old edits of an earlier one.
+- A copy is an ordinary web page: open copies only from people you trust.
 - **Conflict rule (decided):** when the browser already holds auto-saved data for the file, the **saved data wins**. A **Reset to built-in data** button (with confirmation) discards the saved data and reloads the embedded roadmap. The button appears only for files that have built-in data.
 
 ## Distribution
@@ -84,7 +86,14 @@ The roadmap has an editable title in the page header (click to rename; Enter con
 
 ## Persistence
 
-localStorage auto-save (planned) plus JSON import and export. Whether browsers keep saved data reliably for files opened from disk is checked per browser before auto-save is built (see section 4.1 of the implementation plan).
+Changes are **saved automatically** in the browser (localStorage), shortly after each change, plus JSON import and export. Browser storage belongs to the browser profile, not to the file: it is lost if browser data is cleared and is not kept in private windows, so **Export** remains the dependable way to keep work.
+
+- **Opening the page:** this file's saved data, if any; otherwise its built-in data; otherwise the sample roadmap with a "This is sample data" note offering **New empty roadmap**. Opening a page never changes what is saved.
+- **Saved data that cannot be read** (damaged, or from a newer version of the tool) is set aside, never overwritten; a banner says so and offers to download it.
+- **Storage blocked or full:** a banner says work is not being saved and to use Export. The page keeps working.
+- **Two tabs with the same roadmap:** when one tab saves, the other stops saving and asks to be reloaded, so neither silently overwrites the other.
+- The current view, starting PI and number of PIs in the Product view are remembered separately; they are not part of export, import or Save as HTML.
+- **New empty roadmap** and **Reset to built-in data** ask first. Like Import they are one undo step, and undo history is not kept across a reload.
 
 - **Export** downloads the whole roadmap as `safe-roadmap-YYYY-MM-DD.json` (format in [data-model.md](data-model.md)).
 - **Import** validates the file first and changes nothing if it is invalid (the dialog lists the problems). A valid file replaces the whole roadmap after confirmation.

@@ -11,6 +11,10 @@ body { font: 13px/1.35 'Segoe UI', Arial, sans-serif; color: var(--ink); margin:
 /* ---------- header, tabs, legend ---------- */
 header { padding: 10px 16px; background: #fff; border-bottom: 1px solid var(--line); display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
 header h1 { font-size: 16px; margin: 0; }
+.title-btn { font: inherit; font-weight: 700; color: inherit; background: none; border: 1px solid transparent; padding: 2px 6px; margin: -3px -7px; cursor: text; border-radius: 3px; }
+.title-btn:hover { border-color: var(--line); }
+.title-btn:focus-visible { outline: 3px solid #f0b429; outline-offset: 1px; }
+#title-input { font: inherit; font-weight: 700; width: 320px; max-width: 60vw; padding: 2px 6px; }
 .tabs button { border: 1px solid var(--line); background: #fff; padding: 5px 12px; cursor: pointer; font: inherit; color: var(--ink); }
 .tabs button.on { background: #1f4e8c; color: #fff; border-color: #1f4e8c; }
 .tabs button:focus-visible { outline: 3px solid #f0b429; outline-offset: 1px; }

@@ -10,7 +10,10 @@
   var store = createStorage();
   var builtInEl = document.getElementById('embedded-data');
   var keys = storageKeys(builtInEl ? builtInEl.getAttribute('data-file-id') : '');
-  var start = chooseStart(store.get(keys.data), readBuiltIn(builtInEl ? builtInEl.textContent : ''), store.ok);
+  var builtIn = readBuiltIn(builtInEl ? builtInEl.textContent : '');
+  var start = chooseStart(store.get(keys.data), builtIn, store.ok);
+  // The page's own text, taken before anything is drawn, is what Save as HTML copies.
+  var pageText = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
   var views = readViewSettings(store.get(keys.view));
   var notes = start.notes.slice();     // banner messages still on screen
   var saveOn = store.ok;               // false once saving is unsafe or impossible; the page keeps working
@@ -141,10 +144,70 @@
     if (text === null) { showNotice('The unreadable copy is no longer available.'); return; }
     downloadText(text, 'safe-roadmap-unreadable-' + todayIso() + '.txt', 'text/plain');
   }
-  // Starts again with a blank roadmap. One undo step.
+  // Starts again with a blank roadmap, after asking. One undo step.
   function newEmpty() {
-    commit(emptyRoadmap(todayIso()), { replaced: true });
+    dialogs.askConfirm({
+      question: 'Start a new empty roadmap?',
+      lines: ['This replaces the roadmap on screen. Undo brings it back until you reload or close the page.', 'Use Export first if you want a copy.']
+    }, 'Start empty', true, function () { commit(emptyRoadmap(todayIso()), { replaced: true }); });
   }
+
+  // Goes back to the roadmap built into this file (only offered when there is one), after asking.
+  function resetToBuiltIn() {
+    if (!(builtIn.present && builtIn.ok)) return;
+    dialogs.askConfirm({
+      question: 'Reset to the roadmap built into this file?',
+      lines: ['Your changes in this browser are replaced. Undo brings them back until you reload or close the page.']
+    }, 'Reset', true, function () {
+      if (saveOn) store.remove(keys.data);
+      commit(builtIn.data, { replaced: true });
+    });
+  }
+
+  // Downloads a copy of this page with the current roadmap built in, under a new file ID of its own.
+  function saveAsHtml() {
+    try {
+      var ints = new Uint32Array(6);
+      window.crypto.getRandomValues(ints);
+      var page = pageWithData(pageText, state.data, makeFileId(Array.prototype.slice.call(ints)));
+      downloadText(page, htmlFileName(state.data.title, todayIso()), 'text/html');
+    } catch (e) {
+      showNotice('The page could not be saved as HTML.');
+    }
+  }
+
+  // ---------- title ----------
+
+  var titleBtn = byId('roadmap-title');
+  var titleInput = byId('title-input');
+  var editingTitle = false;
+  function openTitle() {
+    if (editingTitle || drag || dialogs.isOpen()) return;
+    editingTitle = true;
+    titleInput.value = state.data.title;
+    titleBtn.hidden = true;
+    titleInput.hidden = false;
+    titleInput.focus();
+    titleInput.select();
+  }
+  // keep: true applies the typed title (a blank or unchanged one is ignored); false puts the old one back.
+  function closeTitle(keep) {
+    if (!editingTitle) return;
+    editingTitle = false;
+    var typed = titleInput.value;
+    titleInput.hidden = true;
+    titleBtn.hidden = false;
+    var r = keep ? setTitle(state.data, typed) : null;
+    if (r && r.ok && r.data.title !== state.data.title) commit(r.data);
+    else if (r && !r.ok) showNotice(r.errors[0]);
+    titleBtn.focus();
+  }
+  titleBtn.addEventListener('click', openTitle);
+  titleInput.addEventListener('keydown', function (event) {
+    if (event.key === 'Enter') { event.preventDefault(); closeTitle(true); }
+    else if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); closeTitle(false); }
+  });
+  titleInput.addEventListener('blur', function () { closeTitle(true); });
 
   var dialogs = createDialogs({
     data: function () { return state.data; },
@@ -223,6 +286,7 @@
 
     document.title = data.title;
     byId('roadmap-title').textContent = data.title;
+    byId('reset-btn').hidden = !(builtIn.present && builtIn.ok);
     board.innerHTML = boardHtml(model);
     byId('legend').innerHTML = legendHtml(model);
     fitFeatureBars();
@@ -531,6 +595,9 @@
   });
   byId('undo').addEventListener('click', undo);
   byId('redo').addEventListener('click', redo);
+  byId('save-html-btn').addEventListener('click', saveAsHtml);
+  byId('new-btn').addEventListener('click', function () { hideTip(); clearOverlay(); newEmpty(); });
+  byId('reset-btn').addEventListener('click', function () { hideTip(); clearOverlay(); resetToBuiltIn(); });
   byId('funding-btn').addEventListener('click', function () { hideTip(); clearOverlay(); dialogs.openFunding(); });
   byId('pi-btn').addEventListener('click', function () { hideTip(); clearOverlay(); dialogs.openPis(); });
   byId('import-btn').addEventListener('click', function () { hideTip(); clearOverlay(); dialogs.startImport(); });

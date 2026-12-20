@@ -136,9 +136,10 @@ function createDialogs(app) {
 
   // ---------- confirm before deleting ----------
 
-  function askDelete(kind, id) {
-    var text = deleteConfirmText(app.data(), kind, id);
-    if (!text || confirmDialog.open) return;
+  // Asks a question with Cancel (the default) and a confirm button; run() is called only on confirm.
+  // text: { question, lines }. okLabel: the confirm button's text. danger: red button for destructive actions.
+  function askConfirm(text, okLabel, danger, run) {
+    if (confirmDialog.open) return;
     byId('confirm-question').textContent = text.question;
     var ul = byId('confirm-lines');
     ul.textContent = '';
@@ -147,15 +148,24 @@ function createDialogs(app) {
       li.textContent = line;
       ul.appendChild(li);
     });
-    onConfirm = function () {
+    var ok = byId('confirm-ok');
+    ok.textContent = okLabel;
+    ok.classList.toggle('danger', !!danger);
+    onConfirm = run;
+    if (!itemDialog.open) returnFocus = document.activeElement;
+    confirmDialog.showModal();
+    byId('confirm-cancel').focus(); // the safe choice is the default
+  }
+
+  function askDelete(kind, id) {
+    var text = deleteConfirmText(app.data(), kind, id);
+    if (!text) return;
+    askConfirm(text, 'Delete', true, function () {
       var r = deleteItem(app.data(), kind, id);
       if (!r.ok) return;
       if (itemDialog.open) { returnFocus = null; itemDialog.close(); }
       app.commit(r.data, { deleted: { kind: kind, id: id } });
-    };
-    if (!itemDialog.open) returnFocus = document.activeElement;
-    confirmDialog.showModal();
-    byId('confirm-cancel').focus(); // the safe choice is the default
+    });
   }
 
   byId('confirm-cancel').addEventListener('click', function () { confirmDialog.close(); });
@@ -443,6 +453,7 @@ function createDialogs(app) {
   return {
     openItem: openItem,
     askDelete: askDelete,
+    askConfirm: askConfirm,
     openFunding: openFunding,
     openPis: openPis,
     startImport: startImport,

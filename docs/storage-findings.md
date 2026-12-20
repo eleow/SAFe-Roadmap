@@ -22,9 +22,9 @@ Plan section 4.1. Automated with Playwright (`tests/e2e/storage.spec.js`, fresh 
 
 ## Decisions
 
-1. **Storage key:** include a roadmap identifier in the key (for example `safe-roadmap:<roadmapId>`), not a fixed key. The identifier is stored in the roadmap data and carried by Save as HTML copies. To be settled in M6, with the conflict rule in section 4.
-2. **Several roadmaps in one profile:** the page must cope with finding more than one saved roadmap (choose or ask) rather than silently loading the only key.
-3. **Warning:** show a short notice when a storage write fails or storage is unavailable (private windows, blocked storage), saying that work is not being kept and to use Export. Export and import stay the dependable way to keep work.
+1. **Storage key (settled in M6):** `safeRoadmap.v1` for the released file and `safeRoadmap.v1:<fileId>` for each Save as HTML copy, with a random file ID written as an attribute of the built-in data block (not in the roadmap data). See [data-model.md](data-model.md) and implementation plan section 10, "M6 design".
+2. **Several roadmaps in one profile (settled in M6):** each page reads only its own key, so no chooser is needed. Two copies of the released file in one profile share a key, because they are the same file.
+3. **Warning (built in M6):** show a short notice when a storage write fails or storage is unavailable (private windows, blocked storage), saying that work is not being kept and to use Export. Export and import stay the dependable way to keep work.
 
 ## Still to do by hand
 

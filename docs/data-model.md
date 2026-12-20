@@ -1,6 +1,6 @@
 # Data model
 
-Shape of the data stored in localStorage and in exported JSON. Dates are ISO `YYYY-MM-DD` strings. Derived from the prototype; subject to change.
+Shape of the data stored in localStorage and in exported JSON (stored compact, exported indented). Dates are ISO `YYYY-MM-DD` strings. Derived from the prototype; subject to change.
 
 ```json
 {
@@ -48,7 +48,7 @@ Shape of the data stored in localStorage and in exported JSON. Dates are ISO `YY
 
 ## Built-in default data (Save as HTML)
 
-"Save as HTML" downloads a copy of the page with the current roadmap embedded as `<script type="application/json" id="embedded-data">` holding exactly the export JSON above (every `<` character is written as the six-character JSON escape backslash-u-0-0-3-c, so the data can never close the script tag early). On open, if that block exists it is validated and loaded instead of the sample data. If it is corrupt or invalid, sample data is shown with a banner explaining why. Making a copy from a copy replaces the embedded block rather than adding another.
+"Save as HTML" downloads a copy of the page with the current roadmap embedded as `<script type="application/json" id="embedded-data">` holding exactly the export JSON above (every `<` character is written as the six-character JSON escape backslash-u-0-0-3-c, so the data can never close the script tag early). The block also carries a `data-file-id` attribute (8 to 32 lowercase letters and digits, new and random for every copy) that names the copy's browser storage key; it is not part of the JSON. The released file has an empty block with no file ID. On open, if that block exists it is validated and loaded instead of the sample data. If it is corrupt or invalid, sample data is shown with a banner explaining why. Making a copy from a copy replaces the embedded block rather than adding another.
 
 ## Derived (not stored)
 
@@ -57,3 +57,11 @@ Shape of the data stored in localStorage and in exported JSON. Dates are ISO `YY
 - Feature lane (packed automatically to avoid overlap).
 - PI an item sits in.
 - Late flag.
+
+## Browser storage keys
+
+| Key | Holds |
+|---|---|
+| `safeRoadmap.v1` (released file) or `safeRoadmap.v1:<fileId>` (a Save as HTML copy) | The roadmap, in the format above |
+| the same key plus `.broken` | Saved text that could not be read, set aside before anything else is saved |
+| the same key plus `.view` | `{ view, startIndex, productCount }` (not exported) |
