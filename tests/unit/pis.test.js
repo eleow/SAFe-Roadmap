@@ -165,34 +165,35 @@ test('snapping does not change its inputs and is repeatable', () => {
 
 test('an unknown drag mode is rejected', () => {
   assert.throws(() => M.snapFeatureToSprints(P, 'wiggle', '2026-10-15', '2026-11-25', 1), /drag mode/);
-  assert.throws(() => M.moveFeatureByDays(P, 'wiggle', '2026-10-15', '2026-11-25', 1), /drag mode/);
+  assert.throws(() => M.moveFeatureByWeeks(P, 'wiggle', '2026-10-15', '2026-11-25', 1), /drag mode/);
   assert.throws(() => M.moveEpic(P, 'wiggle', '2026-10-01', '2027-01-31', 1), /drag mode/);
 });
 
-// ---------- snapping: features in other views (days) ----------
-test('day view: moves by the exact number of days inside one PI', () => {
-  const r = M.moveFeatureByDays(P, 'move', '2026-10-05', '2026-12-18', 10);
-  assert.deepEqual(r, { start: '2026-10-15', end: '2026-12-28' });
+// ---------- snapping: features in other views (weeks) ----------
+// Weeks are 7-day blocks counted from the PI start: PI 07 weeks are Oct 1-7, Oct 8-14, Oct 15-21, ...
+test('week view: a move snaps to whole weeks inside one PI', () => {
+  const r = M.moveFeatureByWeeks(P, 'move', '2026-10-05', '2026-12-18', 10);
+  assert.deepEqual(r, { start: '2026-10-15', end: '2027-01-06' });
 });
 
-test('day view: a move is clamped so the feature never leaves its PI', () => {
-  const r = M.moveFeatureByDays(P, 'move', '2026-10-05', '2026-12-18', 60);
-  assert.ok(r.end <= '2027-01-31');
-  assert.equal(M.daysBetween(r.start, r.end), M.daysBetween('2026-10-05', '2026-12-18'));
+test('week view: a move is clamped so the feature never leaves its PI', () => {
+  const r = M.moveFeatureByWeeks(P, 'move', '2026-10-05', '2026-12-18', 60);
+  assert.deepEqual(r, { start: '2026-11-12', end: '2027-01-31' });
 });
 
-test('day view: moving to a later PI works and a feature longer than the PI is shortened', () => {
-  const r = M.moveFeatureByDays(P, 'move', '2026-10-05', '2026-12-18', 130);
+test('week view: moving to a later PI works and a feature longer than the PI is shortened', () => {
+  const r = M.moveFeatureByWeeks(P, 'move', '2026-10-05', '2026-12-18', 130);
+  assert.deepEqual(r, { start: '2027-02-15', end: '2027-05-09' });
   assert.equal(M.piIndexContaining(P, r.start), 1);
   assert.equal(M.piIndexContaining(P, r.end), 1);
 });
 
-test('day view: resizing changes one edge and never crosses the other or leaves the PI', () => {
-  assert.deepEqual(M.moveFeatureByDays(P, 'resize-end', '2026-10-05', '2026-12-18', 7), { start: '2026-10-05', end: '2026-12-25' });
-  assert.equal(M.moveFeatureByDays(P, 'resize-end', '2026-10-05', '2026-12-18', 999).end, '2027-01-31');
-  assert.equal(M.moveFeatureByDays(P, 'resize-end', '2026-10-05', '2026-12-18', -999).end, '2026-10-05');
-  assert.equal(M.moveFeatureByDays(P, 'resize-start', '2026-10-05', '2026-12-18', -999).start, '2026-10-01');
-  assert.equal(M.moveFeatureByDays(P, 'resize-start', '2026-10-05', '2026-12-18', 999).start, '2026-12-18');
+test('week view: resizing changes one edge and never crosses the other or leaves the PI', () => {
+  assert.deepEqual(M.moveFeatureByWeeks(P, 'resize-end', '2026-10-05', '2026-12-18', 7), { start: '2026-10-01', end: '2026-12-23' });
+  assert.equal(M.moveFeatureByWeeks(P, 'resize-end', '2026-10-05', '2026-12-18', 999).end, '2027-01-31');
+  assert.equal(M.moveFeatureByWeeks(P, 'resize-end', '2026-10-05', '2026-12-18', -999).end, '2026-10-07');
+  assert.equal(M.moveFeatureByWeeks(P, 'resize-start', '2026-10-05', '2026-12-18', -999).start, '2026-10-01');
+  assert.equal(M.moveFeatureByWeeks(P, 'resize-start', '2026-10-05', '2026-12-18', 999).start, '2026-12-17');
 });
 
 test('fitFeatureToPi pulls dates inside the nearest PI', () => {

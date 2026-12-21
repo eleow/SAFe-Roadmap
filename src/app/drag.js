@@ -27,7 +27,8 @@ function allowedDragMode(kind, mode) {
 
 // Keyboard nudge: how many days an arrow key moves an item (direction -1 = earlier, +1 = later), or 0 when it
 // cannot move that way. Passed to dragPreview as an ordinary move, so every drag rule still applies.
-//   milestone, or a feature outside the Single PI view: 1 day (7 with Shift)
+//   milestone: 1 day (7 with Shift)
+//   feature outside the Single PI view: 1 week (7 days; 14 with Shift)
 //   epic: one whole PI      feature in the Single PI view: one whole sprint
 function nudgeDelta(data, kind, id, view, direction, big) {
   var step = direction < 0 ? -1 : 1;
@@ -40,7 +41,7 @@ function nudgeDelta(data, kind, id, view, direction, big) {
     if (i < 0 || j < 0 || j >= data.pis.length) return 0;
     return dayNumber(data.pis[j].start) - dayNumber(data.pis[i].start);
   }
-  if (view !== 'single') return step * (big ? 7 : 1);
+  if (view !== 'single') return step * (big ? 14 : 7);
   var grid = sprintGrid(data.pis);
   var gs = dayNumber(item.start);
   var k = -1;
@@ -71,7 +72,7 @@ function dragPreview(data, kind, id, view, mode, delta, originalDates) {
 }
 
 // A move keeps a feature's length, except when the target PI is too short: then the feature fills that PI.
-// (Sprint snapping of an off-grid feature only ever lengthens it to whole sprints, so it never counts here.)
+// (Grid snapping of an off-grid feature only ever lengthens it to whole sprints or weeks, so it never counts here.)
 // Resizing changes the length on purpose, so it never shows the notice.
 function shortenedNotice(pis, kind, mode, before, after) {
   if (kind !== 'feature' || mode !== 'move') return '';

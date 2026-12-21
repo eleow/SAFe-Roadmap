@@ -47,7 +47,9 @@ test('dragPreview leaves its input alone and returns valid data', () => {
 
 test('dragPreview reports whether the item actually changed', () => {
   const d = sample();
-  assert.equal(M.dragPreview(d, 'feature', 'F2', '3pi', 'move', 0).changed, false);
+  // F2 ends mid-week, so in the 3-PI view even a drag back to the start snaps it (and counts)
+  assert.equal(M.dragPreview(d, 'feature', 'F2', '3pi', 'move', 0).changed, true);
+  assert.equal(item(M.dragPreview(d, 'feature', 'F2', '3pi', 'move', 0).data, 'feature', 'F2').end, '2027-05-02');
   // F2 is off the sprint grid, so in the single view even a drag back to the start snaps it (and counts)
   assert.equal(M.dragPreview(d, 'feature', 'F2', 'single', 'move', 0).changed, true);
   assert.equal(M.dragPreview(d, 'feature', 'F2', 'single', 'move', 14).changed, true);
@@ -58,7 +60,10 @@ test('dragPreview reports whether the item actually changed', () => {
 
 test('a whole drag is computed from where it began, so moving back returns the item exactly', () => {
   const d = sample();
-  const o = { start: item(d, 'feature', 'F2').start, end: item(d, 'feature', 'F2').end };
+  // M.findItem returns a detached copy (see tests/helpers/load.js), so set the dates on the data itself
+  const f = d.features.find((x) => x.id === 'F2');
+  f.start = '2027-02-01'; f.end = '2027-05-02'; // whole weeks in PI 08, so the round trip is exact
+  const o = { start: f.start, end: f.end };
   const mid = M.dragPreview(d, 'feature', 'F2', '3pi', 'move', 20, o).data;
   const back = M.dragPreview(mid, 'feature', 'F2', '3pi', 'move', 0, o);
   assert.deepEqual(item(back.data, 'feature', 'F2'), item(d, 'feature', 'F2'));

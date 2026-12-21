@@ -163,7 +163,7 @@ function dragItem(data, kind, id, view, mode, delta, originalDates) {
   } else {
     var f = view === 'single'
       ? snapFeatureToSprints(data.pis, mode, o.start, o.end, delta)
-      : moveFeatureByDays(data.pis, mode, o.start, o.end, delta);
+      : moveFeatureByWeeks(data.pis, mode, o.start, o.end, delta);
     target.start = f.start;
     target.end = f.end;
   }

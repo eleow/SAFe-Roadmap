@@ -96,12 +96,12 @@ test('inspect functions never change their input', () => {
 });
 
 // ---------- keyboard nudge ----------
-test('nudge: milestones move by a day (a week with Shift); features outside the single view the same', () => {
+test('nudge: milestones move by a day (a week with Shift); features outside the single view move by a week (two with Shift)', () => {
   const d = sample();
   assert.equal(M.nudgeDelta(d, 'milestone', 'M1', 'single', 1, false), 1);
   assert.equal(M.nudgeDelta(d, 'milestone', 'M1', 'single', -1, true), -7);
-  assert.equal(M.nudgeDelta(d, 'feature', 'F2', '3pi', 1, false), 1);
-  assert.equal(M.nudgeDelta(d, 'feature', 'F2', 'product', -1, true), -7);
+  assert.equal(M.nudgeDelta(d, 'feature', 'F2', '3pi', 1, false), 7);
+  assert.equal(M.nudgeDelta(d, 'feature', 'F2', 'product', -1, true), -14);
 });
 
 test('nudge: an epic moves one whole PI, and not past the first or last PI', () => {

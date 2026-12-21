@@ -141,6 +141,15 @@ const si=idxOf(gs),[f0,l0]=rng(SP[si].pi),ei=Math.min(Math.max(idxOf(ge),si),l0)
 if(mode=='m'){const len=ei-si,t0=near(0,SP.length-1,'s',gs+dd),[f,l]=rng(SP[t0].pi),L=Math.min(len,l-f),t=Math.max(f,Math.min(t0,l-L));return[SP[t].s,SP[t+L].e]}
 if(mode=='l'){const t=near(f0,ei,'s',gs+dd);return[SP[t].s,SP[ei].e]}
 const t=near(si,l0,'e',ge+dd);return[SP[si].s,SP[t].e]}
+function weekSnap(mode,gs,ge,dd){
+const WK=PIS.flatMap((p,pi)=>{const s=day(p.s),e=day(p.e),out=[];for(let w=s;w<=e;w+=7)out.push({s:w,e:Math.min(w+6,e),pi});return out});
+const near=(a,b,key,d)=>{let best=a;for(let i=a;i<=b;i++)if(Math.abs(WK[i][key]-d)<Math.abs(WK[best][key]-d))best=i;return best};
+const idxOf=d=>{const i=WK.findIndex(x=>x.s<=d&&x.e>=d);return i>=0?i:near(0,WK.length-1,'s',d)};
+const rng=pi=>[WK.findIndex(x=>x.pi==pi),WK.map(x=>x.pi).lastIndexOf(pi)];
+const si=idxOf(gs),[f0,l0]=rng(WK[si].pi),ei=Math.min(Math.max(idxOf(ge),si),l0);
+if(mode=='m'){const len=ei-si,t0=near(0,WK.length-1,'s',gs+dd),[f,l]=rng(WK[t0].pi),L=Math.min(len,l-f),t=Math.max(f,Math.min(t0,l-L));return[WK[t].s,WK[t+L].e]}
+if(mode=='l'){const t=near(f0,ei,'s',gs+dd);return[WK[t].s,WK[ei].e]}
+const t=near(si,l0,'e',ge+dd);return[WK[si].s,WK[t].e]}
 function snapEpic(o){let i=nearestPI(day(o.s)),j=nearestPI(day(o.e));if(j<i)j=i;o.s=PIS[i].s;o.e=PIS[j].e}
 function fitFeat(f){const p=PIS[nearestPI(day(f.s))];let s=Math.max(day(f.s),day(p.s)),e=Math.min(Math.max(day(f.e),s),day(p.e));if(s>day(p.e))s=day(p.e);f.s=iso(s);f.e=iso(e)}
 // ---------- data ----------
@@ -254,11 +263,9 @@ if(drag.mode=='m'){let sh=nearestPI(day(g.s)+dd)-si;sh=Math.max(-si,Math.min(sh,
 else if(drag.mode=='l'){o.s=PIS[Math.min(nearestPI(day(g.s)+dd),ei)].s}
 else{o.e=PIS[Math.max(nearestPI(day(g.e)+dd),si)].e}}
 else{ // feature / enabler: always inside one PI
-const gs=day(g.s),ge=day(g.e),len=ge-gs;let s,en;
+const gs=day(g.s),ge=day(g.e);let s,en;
 if(view=='single'){[s,en]=sprintSnap(drag.mode,gs,ge,dd)}
-else if(drag.mode=='m'){const p=PIS[nearestPI(gs+dd)],ps=day(p.s),pe=day(p.e),L=Math.min(len,pe-ps);s=Math.max(ps,Math.min(gs+dd,pe-L));en=s+L}
-else{const p=PIS[nearestPI(gs)],ps=day(p.s),pe=day(p.e);
-if(drag.mode=='l'){s=Math.max(ps,Math.min(gs+dd,ge));en=ge}else{s=gs;en=Math.min(pe,Math.max(ge+dd,gs))}}
+else{[s,en]=weekSnap(drag.mode,gs,ge,dd)}
 o.s=iso(s);o.e=iso(en)}
 tip.style.display='none';render()});
 document.addEventListener('pointerup',()=>{if(!drag)return;const d=drag;drag=null;

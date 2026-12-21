@@ -178,14 +178,14 @@ test('deleting a feature and deleting a missing item', () => {
 });
 
 // ---------- dragging ----------
-test('dragging a feature in the single view snaps to sprints; other views move by day', () => {
+test('dragging a feature in the single view snaps to sprints; other views snap to weeks', () => {
   const d = sample();
   const single = ok(M.dragItem(d, 'feature', 'F1', 'single', 'move', 5));
   assert.equal(M.findItem(single, 'feature', 'F1').start, '2026-10-15');
-  const days = ok(M.dragItem(d, 'feature', 'F1', '3pi', 'move', 5));
-  assert.equal(M.findItem(days, 'feature', 'F1').start, '2026-10-10');
+  const weeks = ok(M.dragItem(d, 'feature', 'F1', '3pi', 'move', 5));
+  assert.equal(M.findItem(weeks, 'feature', 'F1').start, '2026-10-08');
   const prod = ok(M.dragItem(d, 'feature', 'F1', 'product', 'move', 5));
-  assert.equal(M.findItem(prod, 'feature', 'F1').start, '2026-10-10');
+  assert.equal(M.findItem(prod, 'feature', 'F1').start, '2026-10-08');
 });
 
 test('dragging an epic always lands on whole PIs, in every view', () => {
@@ -208,7 +208,9 @@ test('dragging a milestone moves by day, never resizes, and is clamped to the al
 
 test('a drag is computed from the dates the drag began with, so it is repeatable and reversible', () => {
   const d = sample();
-  const f = M.findItem(d, 'feature', 'F2');
+  // M.findItem returns a detached copy (see tests/helpers/load.js), so set the dates on the data itself
+  const f = d.features.find((x) => x.id === 'F2');
+  f.start = '2027-02-01'; f.end = '2027-05-02'; // whole weeks in PI 08, so the round trip is exact
   const original = { start: f.start, end: f.end };
   const during = ok(M.dragItem(d, 'feature', 'F2', '3pi', 'move', 20, original));
   const further = ok(M.dragItem(during, 'feature', 'F2', '3pi', 'move', 35, original));

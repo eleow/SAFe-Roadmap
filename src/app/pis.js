@@ -6,7 +6,8 @@
 // Snapping rules (see docs/requirements.md):
 //   - Epics always start at a PI start and end at a PI end (whole PIs).
 //   - Features and enablers always sit inside ONE PI.
-//   - In the Single PI view features snap to sprints; in the other views they move by day.
+//   - In the Single PI view features snap to sprints; in the other views they snap to weeks
+//     (7-day blocks counted from the PI start).
 //   - The last sprint of every PI is the IP (Innovation and Planning) sprint.
 
 function checkDragMode(mode) {
@@ -106,12 +107,12 @@ function sprintGrid(pis) {
 
 // ---------- snapping: features and enablers ----------
 
-// Single PI view. Moves or resizes a feature so it covers WHOLE sprints and stays in one PI.
+// Moves or resizes a feature so it covers WHOLE cells of the given grid and stays in one PI.
 // mode: 'move' | 'resize-start' | 'resize-end'. delta: whole days the pointer moved since the drag began.
-// A feature that is off the sprint grid is shown as it is until moved; the first move snaps all of it.
-function snapFeatureToSprints(pis, mode, start, end, delta) {
+// A feature that is off the grid is shown as it is until moved; the first move snaps all of it.
+// grid: [{ piIndex, s, e }] in day numbers, every cell of every PI in order.
+function snapFeatureToGrid(grid, mode, start, end, delta) {
   checkDragMode(mode);
-  var grid = sprintGrid(pis);
   if (!grid.length) return { start: start, end: end };
   var gs = dayNumber(start);
   var ge = dayNumber(end);
@@ -164,34 +165,28 @@ function snapFeatureToSprints(pis, mode, start, end, delta) {
   return { start: isoFromDay(a.s), end: isoFromDay(b.e) };
 }
 
-// 3-PI and Product views. Moves or resizes by whole days and keeps the feature inside one PI.
-function moveFeatureByDays(pis, mode, start, end, delta) {
-  checkDragMode(mode);
-  if (!pis.length) return { start: start, end: end };
-  var gs = dayNumber(start);
-  var ge = dayNumber(end);
-  var s;
-  var e;
-  if (mode === 'move') {
-    var p = pis[nearestPiIndexForDay(pis, gs + delta)];
-    var ps = dayNumber(p.start);
-    var pe = dayNumber(p.end);
-    var len = Math.min(ge - gs, pe - ps);
-    s = Math.max(ps, Math.min(gs + delta, pe - len));
-    e = s + len;
-  } else {
-    var q = pis[nearestPiIndexForDay(pis, gs)];
-    var qs = dayNumber(q.start);
-    var qe = dayNumber(q.end);
-    if (mode === 'resize-start') {
-      s = Math.max(qs, Math.min(gs + delta, ge));
-      e = ge;
-    } else {
-      s = gs;
-      e = Math.min(qe, Math.max(ge + delta, gs));
+// Single PI view. Moves or resizes a feature so it covers WHOLE sprints and stays in one PI.
+function snapFeatureToSprints(pis, mode, start, end, delta) {
+  return snapFeatureToGrid(sprintGrid(pis), mode, start, end, delta);
+}
+
+// Every 7-day block of every PI in order, with day numbers, for the snapping maths.
+// Week 1 of a PI starts at the PI start; the last week is truncated at the PI end.
+function weekGrid(pis) {
+  var out = [];
+  pis.forEach(function (pi, piIndex) {
+    var s = dayNumber(pi.start);
+    var e = dayNumber(pi.end);
+    for (var w = s; w <= e; w += 7) {
+      out.push({ piIndex: piIndex, s: w, e: Math.min(w + 6, e) });
     }
-  }
-  return { start: isoFromDay(s), end: isoFromDay(e) };
+  });
+  return out;
+}
+
+// 3-PI and Product views. Moves or resizes a feature so it covers WHOLE weeks and stays in one PI.
+function moveFeatureByWeeks(pis, mode, start, end, delta) {
+  return snapFeatureToGrid(weekGrid(pis), mode, start, end, delta);
 }
 
 // Pulls a feature's dates inside the PI nearest to its start (used when PI dates are edited).
