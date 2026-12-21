@@ -47,7 +47,9 @@ test('dragPreview leaves its input alone and returns valid data', () => {
 
 test('dragPreview reports whether the item actually changed', () => {
   const d = sample();
-  assert.equal(M.dragPreview(d, 'feature', 'F2', '3pi', 'move', 0).changed, false);
+  // F2 ends mid-week, so in the 3-PI view even a drag back to the start snaps it (and counts)
+  assert.equal(M.dragPreview(d, 'feature', 'F2', '3pi', 'move', 0).changed, true);
+  assert.equal(item(M.dragPreview(d, 'feature', 'F2', '3pi', 'move', 0).data, 'feature', 'F2').end, '2027-05-02');
   // F2 is off the sprint grid, so in the single view even a drag back to the start snaps it (and counts)
   assert.equal(M.dragPreview(d, 'feature', 'F2', 'single', 'move', 0).changed, true);
   assert.equal(M.dragPreview(d, 'feature', 'F2', 'single', 'move', 14).changed, true);
@@ -58,7 +60,10 @@ test('dragPreview reports whether the item actually changed', () => {
 
 test('a whole drag is computed from where it began, so moving back returns the item exactly', () => {
   const d = sample();
-  const o = { start: item(d, 'feature', 'F2').start, end: item(d, 'feature', 'F2').end };
+  // M.findItem returns a detached copy (see tests/helpers/load.js), so set the dates on the data itself
+  const f = d.features.find((x) => x.id === 'F2');
+  f.start = '2027-02-01'; f.end = '2027-05-02'; // whole weeks in PI 08, so the round trip is exact
+  const o = { start: f.start, end: f.end };
   const mid = M.dragPreview(d, 'feature', 'F2', '3pi', 'move', 20, o).data;
   const back = M.dragPreview(mid, 'feature', 'F2', '3pi', 'move', 0, o);
   assert.deepEqual(item(back.data, 'feature', 'F2'), item(d, 'feature', 'F2'));
@@ -110,6 +115,28 @@ test('no notice for ordinary moves, resizes, epics or milestones', () => {
   assert.equal(M.dragPreview(d, 'feature', 'F5', '3pi', 'resize-end', -30).notice, '');
   assert.equal(M.dragPreview(d, 'epic', 'EP1', '3pi', 'move', 120).notice, '');
   assert.equal(M.dragPreview(d, 'milestone', 'M1', '3pi', 'move', 120).notice, '');
+});
+
+test('the notice is only ever for moves, even when a resize result happens to fill the PI', () => {
+  const P = sample().pis;
+  const before = { start: '2027-01-01', end: '2027-07-01' };
+  const after = { start: '2027-02-01', end: '2027-05-31' }; // all of PI 08, and shorter
+  assert.match(M.shortenedNotice(P, 'feature', 'move', before, after), /^Shortened to fit PI 08\./);
+  assert.equal(M.shortenedNotice(P, 'feature', 'resize-end', before, after), '');
+  assert.equal(M.shortenedNotice(P, 'feature', 'resize-start', before, after), '');
+});
+
+test('losing the leftover days of a long sprint or week is ordinary snapping, not "shortened to fit"', () => {
+  const d = sample();
+  const f = d.features.find((x) => x.id === 'F1');
+  f.start = '2027-05-10'; f.end = '2027-05-17'; // the 8-day last week of S7 in PI 08
+  const w = M.dragPreview(d, 'feature', 'F1', '3pi', 'move', 8);
+  assert.deepEqual([item(w.data, 'feature', 'F1').start, item(w.data, 'feature', 'F1').end], ['2027-05-18', '2027-05-24']);
+  assert.equal(w.notice, '');
+  f.start = '2026-12-24'; f.end = '2027-01-17'; // S7 of PI 07, 25 days
+  const s = M.dragPreview(d, 'feature', 'F1', 'single', 'move', -14);
+  assert.deepEqual([item(s.data, 'feature', 'F1').start, item(s.data, 'feature', 'F1').end], ['2026-12-10', '2026-12-23']);
+  assert.equal(s.notice, '');
 });
 
 test('sprint snapping of an off-grid feature lengthens it to whole sprints, so it is never reported as shortened', () => {

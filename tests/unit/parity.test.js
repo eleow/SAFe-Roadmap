@@ -37,19 +37,15 @@ function buildPrototypeRules(pis) {
     'const piDist=(p,d)=>d<day(p.s)?day(p.s)-d:d>day(p.e)?d-day(p.e):0;',
     'const nearestPI=d=>PIS.reduce((b,p,i)=>piDist(p,d)<piDist(PIS[b],d)?i:b,0);',
     'const piContaining=s=>PIS.findIndex(p=>p.s<=s&&p.e>=s);',
-    grab('sprintsOf'), grab('inIP'), grab('sprintSnap'), grab('snapEpic'), grab('fitFeat'),
+    grab('sprintsOf'), grab('inIP'), grab('sprintSnap'), grab('weekSnap'), grab('snapEpic'), grab('fitFeat'),
     // the prototype's drag branches, lifted verbatim into callable functions
-    `function protoFeatureDays(mode,gs,ge,dd){let s,en;const len=ge-gs;
-if(mode=='m'){const p=PIS[nearestPI(gs+dd)],ps=day(p.s),pe=day(p.e),L=Math.min(len,pe-ps);s=Math.max(ps,Math.min(gs+dd,pe-L));en=s+L}
-else{const p=PIS[nearestPI(gs)],ps=day(p.s),pe=day(p.e);
-if(mode=='l'){s=Math.max(ps,Math.min(gs+dd,ge));en=ge}else{s=gs;en=Math.min(pe,Math.max(ge+dd,gs))}}
-return [iso(s),iso(en)]}`,
+    `function protoFeatureWeeks(mode,gs,ge,dd){const r=weekSnap(mode,gs,ge,dd);return [iso(r[0]),iso(r[1])]}`,
     `function protoEpic(mode,gs,ge,dd){const o={};const si=nearestPI(gs),ei=nearestPI(ge);
 if(mode=='m'){let sh=nearestPI(gs+dd)-si;sh=Math.max(-si,Math.min(sh,PIS.length-1-ei));o.s=PIS[si+sh].s;o.e=PIS[ei+sh].e}
 else if(mode=='l'){o.s=PIS[Math.min(nearestPI(gs+dd),ei)].s;o.e=iso(ge)}
 else{o.s=iso(gs);o.e=PIS[Math.max(nearestPI(ge+dd),si)].e}
 return [o.s,o.e]}`,
-    '({sprintsOf,inIP,sprintSnap,snapEpic,fitFeat,protoFeatureDays,protoEpic,day,iso})'
+    '({sprintsOf,inIP,sprintSnap,weekSnap,snapEpic,fitFeat,protoFeatureWeeks,protoEpic,day,iso})'
   ];
   return vm.runInNewContext(lines.join('\n'), Object.create(null), { filename: 'prototype-rules.js' });
 }
@@ -113,7 +109,7 @@ test('sprint snapping matches the prototype across moves, resizes and many start
   assert.ok(checked > 3000, 'too few cases checked: ' + checked);
 });
 
-test('day-by-day feature moves match the prototype', () => {
+test('week-snapped feature moves match the prototype', () => {
   let checked = 0;
   for (let s = 0; s < 400; s += 13) {
     for (let len = 0; len < 120; len += 17) {
@@ -124,8 +120,8 @@ test('day-by-day feature moves match the prototype', () => {
       for (const delta of [-500, -100, -10, -1, 0, 1, 10, 60, 130, 500]) {
         for (const mode of ['move', 'resize-start', 'resize-end']) {
           const key = { move: 'm', 'resize-start': 'l', 'resize-end': 'r' }[mode];
-          const expected = plain(proto.protoFeatureDays(key, proto.day(start), proto.day(end), delta));
-          const actual = M.moveFeatureByDays(P, mode, start, end, delta);
+          const expected = plain(proto.protoFeatureWeeks(key, proto.day(start), proto.day(end), delta));
+          const actual = M.snapFeatureToWeeks(P, mode, start, end, delta);
           assert.deepEqual([actual.start, actual.end], expected, `${mode} ${start}..${end} delta ${delta}`);
           checked++;
         }

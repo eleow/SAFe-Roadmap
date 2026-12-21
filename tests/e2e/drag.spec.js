@@ -94,9 +94,9 @@ test.describe('drag and resize', () => {
     expect(after.x + after.width).toBeGreaterThan(b.x + b.width);
   });
 
-  test('resizing the start edge keeps the end where it was (3-PI view, by day)', async ({ page }) => {
+  test('resizing the start edge keeps the end where it was (3-PI view, by week)', async ({ page }) => {
     await open(page, '3pi');
-    const sel = item('feature', 'F2');
+    const sel = item('feature', 'F2'); // ends mid-week (30 Apr): only the dragged edge snaps, so the end stays put
     const b = await box(page, sel);
     const h = await box(page, sel + ' .h.hs');
     await dragBy(page, h.x + h.width / 2, h.y + h.height / 2, 40);

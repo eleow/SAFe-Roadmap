@@ -102,7 +102,7 @@ Output: `docs/storage-findings.md` with a table of results per browser, and a de
 | Action | Rule |
 |---|---|
 | Drag epic | Moves by whole PIs; edges snap to PI start/end |
-| Drag/resize feature or enabler | Single PI view: **snaps to whole sprints**. 3-PI and Product views: snaps to weeks (see section 12.2). Always kept inside one PI. **Move:** the item goes into the PI nearest its new start (which may be a PI further away when PIs have gaps between them), and is pushed back inside that PI if it would run past either end. If the item is longer than the target PI it is **shortened** to fit; dropping it then shows a notice ("Shortened to fit PI x") so the change is not silent, and undo restores it. **Resize:** an edge can only move within the item's own PI |
+| Drag/resize feature or enabler | Single PI view: **snaps to whole sprints**. 3-PI and Product views: snaps to weeks (see section 12.2). Always kept inside one PI. **Move:** the item goes into the PI nearest its new start (which may be a PI further away when PIs have gaps between them), and is pushed back inside that PI if it would run past either end. If the item is longer than the target PI it is **shortened** to fit; dropping it then shows a notice ("Shortened to fit PI x") so the change is not silent, and undo restores it. **Resize:** an edge can only move within the item's own PI, and only the dragged edge snaps; the other edge stays where it was |
 | Drag milestone/deliverable | By day |
 | Click | Highlights linked items; click again to clear |
 | Double-click | Opens the details dialog |
@@ -185,7 +185,7 @@ All modules below are pure (no DOM) and listed in `src/app/modules.js` in load o
 |---|---|
 | `constants.js` | Schema version, status codes, type and kind lists, ID pattern, size limits, date window (2000-01-01 to 2099-12-31) |
 | `dates.js` | UTC day arithmetic (from M1) |
-| `pis.js` | Finding PIs, sprint layout (2-week default, IP sprint last), the IP-sprint overlap test, and all drag/resize snapping: features to sprints (Single PI view), features by day (other views), epics to whole PIs, fitting items after PI edits |
+| `pis.js` | Finding PIs, sprint layout (2-week default, IP sprint last), the IP-sprint overlap test, and all drag/resize snapping: features to sprints (Single PI view), features to weeks counted from each sprint start (other views), epics to whole PIs, fitting items after PI edits |
 | `rules.js` | `validateRoadmap` (the single validation function), PI validation, item lookup, ID uniqueness, ID suggestion, funding-source usage |
 | `selectors.js` | Late test, selection links, feature lane packing, how many PIs each view shows, the visible range |
 | `ops.js` | Edits as functions that never change their input: title, new item, add, update (with ID rename that repoints links), delete (with an impact preview), drag, PI changes (with a preview), funding sources |
@@ -253,7 +253,7 @@ Not in M3 (by design): hover tooltips and the need-by connector, selection highl
 - **Resize handles** are 7 px areas at each end of epic and feature bars. An edge cut off by the visible range has no handle, since the real edge is off screen. Milestones have none.
 - **Undo/redo** (`history.js`, pure): 50 steps in memory; `Ctrl+Z`, `Ctrl+Y` and `Ctrl+Shift+Z`, plus Undo and Redo buttons in the header. A new edit clears redo.
 - **Notice** after a feature is shortened to fit a shorter PI, shown under the legend for 8 seconds (`role="status"`).
-- Simplification found while testing: sprint snapping of an off-grid feature only ever lengthens it to whole sprints, so a shorter result after a move always means the target PI was too short.
+- Simplification found while testing: sprint snapping of an off-grid feature only ever lengthens it to whole sprints, so a shorter result after a move always means the target PI was too short. (Changed 21 December 2026: sprints and weeks can differ in length, so the notice now also requires the feature to fill its whole PI.)
 
 Verification: 234 unit and build tests pass; the mutation check now has 36 entries (drag threshold, day rounding, unchanged drop, notice, history limit and order, handles on clipped edges), all caught; `tests/e2e/drag.spec.js` covers sprint snapping, resizing, whole-PI epics, staying in one PI, milestones by day, live preview, click versus drag, pointer capture over the toolbar and multi-step undo/redo.
 
@@ -261,7 +261,7 @@ Verification: 234 unit and build tests pass; the mutation check now has 36 entri
 - **Click** an item to highlight it and everything linked to it (`selectionKeys`); the rest dims. Click it again, or press `Escape`, to clear. The highlight survives drags, undo and view changes, and is dropped only if the item is deleted.
 - **Hover tooltip** (`tooltipHtml` in `inspect.js`): ID, name, type, PI range, dates, funding source, status and the IP-sprint warning (Single PI only), need-by with its milestone, LATE days, Jira key and the description (cut at 300 characters). Every piece of user text goes through `escapeHtml`; the only markup is `b`, `br`, `div` and `span`. Feature bars no longer carry a native `title`, which would show a second tooltip on top of ours. It stays on screen near the right and bottom edges and is hidden while dragging.
 - **Need-by connector:** hovering a feature draws a dashed curve from its need-by marker to its milestone; hovering a milestone draws one for every linked feature; epics draw none. Red when the feature finishes late. It is an SVG laid over the board and rebuilt after every redraw, written from measured numbers only.
-- **Keyboard:** every board item has `tabindex="0"`, and focusing one shows its tooltip and connector. `ArrowLeft` and `ArrowRight` nudge the focused item as an ordinary move (so every snapping rule applies, and each press is one undo step): milestones one day (a week with Shift), epics one whole PI, features one sprint in the Single PI view or one day (a week with Shift) elsewhere. An item at either end does not move and adds no undo step. `Enter` and `Delete` arrive with the dialogs (M5).
+- **Keyboard:** every board item has `tabindex="0"`, and focusing one shows its tooltip and connector. `ArrowLeft` and `ArrowRight` nudge the focused item as an ordinary move (so every snapping rule applies, and each press is one undo step): milestones one day (a week with Shift), epics one whole PI, features one sprint in the Single PI view or, elsewhere, one week (two with Shift) stepping through the week grid (changed 21 December 2026; it was one day). A feature that already reaches the last sprint or week of its PI moves right into the next PI's first cell instead of being pushed back (also 21 December 2026; it used to stay stuck). An item at either end does not move and adds no undo step. `Enter` and `Delete` arrive with the dialogs (M5).
 - **Positions check:** the M3 one-off comparison is now `tests/e2e/positions.spec.js`. It opens the built page and the prototype with the same data, in nine view and starting-PI combinations, and compares which items are drawn, each bar's left and width (as a percentage of its track, within 0.1), each milestone's centre and each feature's line.
 
 Verification: 248 unit and build tests pass; the mutation check has 42 entries, all caught (tooltip escaping for the name, description and Jira key, the connector rule, the IP and status rules per view, and sprint nudging). Playwright now has `drag`, `interact`, `positions` and `storage` specs.
@@ -423,7 +423,7 @@ Review notes from the close-out:
 6. `Escape` clears the selection. There is no cancel-drag gesture; undo covers mistakes.
 7. Team swimlanes: future version, **Single PI view only**.
 8. Sprints are **2 weeks** by default, with an **Innovation and Planning (IP) sprint** as the last sprint of every PI. Work planned in the IP sprint **gives a warning but is allowed** (see 12.3).
-9. A feature or enabler that is **off a sprint boundary** (from an import or a move in the 3-PI view) is **shown exactly as it is** in the Single PI view and only snaps to sprints the next time it is moved or resized.
+9. A feature or enabler that is **off a sprint boundary** (from an import or a move in the 3-PI view) is **shown exactly as it is** in the Single PI view and only snaps to sprints the next time it is moved. A resize snaps only the dragged edge (decided 21 December 2026).
 10. The roadmap has an **editable title**, included in export/import.
 11. **Save as HTML** produces a copy of the page with the current (or just-imported) roadmap built in as default data.
 12. **Conflict between built-in and saved data:** saved data wins, with a **Reset to built-in data** button.
@@ -438,7 +438,8 @@ Review notes from the close-out:
 - Each PI is split into sprints of a configurable length (default **2 weeks**, set per PI in the PI dates dialog), counted from the PI start.
 - The **last sprint of the PI is the IP sprint** and is the final `sprintWeeks` before the PI end date. Delivery sprints run from the PI start; any leftover days (when the PI is not a whole number of sprints) are absorbed by the last delivery sprint, so sprints always fill the PI exactly. A PI too short to hold at least one delivery sprint plus the IP sprint has no IP sprint.
 - Features snap to whole sprints in the Single PI view. A feature can span several sprints but not leave its PI.
-- In the 3-PI and Product views dragging and resizing snaps to **weeks** (decided 21 December 2026).
+- In the 3-PI and Product views dragging and resizing snaps to **weeks** (decided 21 December 2026). Weeks are counted from each **sprint** start, not the PI start, so every sprint edge (including the IP sprint) is also a week edge; a sprint's last week takes any leftover days. No week lines are drawn while dragging.
+- Resizing snaps only the dragged edge; the other edge stays where it was, even off the grid (decided 21 December 2026).
 
 ### 12.3 IP sprint warning behaviour
 

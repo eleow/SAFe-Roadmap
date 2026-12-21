@@ -34,7 +34,7 @@ Shape of the data stored in localStorage and in exported JSON (stored compact, e
 | `title` | The roadmap's name, editable in the page header. Optional on import (text, up to 120 characters); a missing or blank title keeps the current one. Also used for the browser tab title and the export/saved file names. |
 | `id` | User-editable. Unique across epics, features/enablers and milestones/deliverables (case-insensitive). 1 to 30 characters: letters, digits, dots, dashes, underscores (no spaces). Renaming an ID updates all links to it. Suggested prefixes: `EP`, `F`, `T`, `M`. |
 | `jiraKey` | Optional external reference (for example `PROJ-123`) on epics, features/enablers, milestones and deliverables. Text, up to 40 characters. Separate from `id`; uniqueness is not enforced. Missing is treated as empty. |
-| `pis.sprintWeeks` | Sprint length in weeks (default 2). Sprints count from the PI start. The last sprint of every PI is the Innovation and Planning (IP) sprint (the final `sprintWeeks` before the PI end); leftover days go to the last delivery sprint. Used for snapping in the Single PI view. |
+| `pis.sprintWeeks` | Sprint length in weeks (default 2). Sprints count from the PI start. The last sprint of every PI is the Innovation and Planning (IP) sprint (the final `sprintWeeks` before the PI end); leftover days go to the last delivery sprint. Used for snapping: to sprints in the Single PI view, and to weeks counted from each sprint start in the other views. |
 | `description` | Optional text on epics, features/enablers, milestones and deliverables. Shown in the hover tooltip. |
 | `pis` | Non-overlapping; custom dates. |
 | `fundingSources` | Name unique (case-insensitive). Cannot be removed while in use. |

@@ -96,12 +96,12 @@ test('inspect functions never change their input', () => {
 });
 
 // ---------- keyboard nudge ----------
-test('nudge: milestones move by a day (a week with Shift); features outside the single view the same', () => {
+test('nudge: milestones move by a day (a week with Shift); features outside the single view move by a week (two with Shift)', () => {
   const d = sample();
   assert.equal(M.nudgeDelta(d, 'milestone', 'M1', 'single', 1, false), 1);
   assert.equal(M.nudgeDelta(d, 'milestone', 'M1', 'single', -1, true), -7);
-  assert.equal(M.nudgeDelta(d, 'feature', 'F2', '3pi', 1, false), 1);
-  assert.equal(M.nudgeDelta(d, 'feature', 'F2', 'product', -1, true), -7);
+  assert.equal(M.nudgeDelta(d, 'feature', 'F2', '3pi', 1, false), 7);
+  assert.equal(M.nudgeDelta(d, 'feature', 'F2', 'product', -1, true), -14);
 });
 
 test('nudge: an epic moves one whole PI, and not past the first or last PI', () => {
@@ -116,7 +116,7 @@ test('nudge: a feature in the single view goes to the start of the next sprint, 
   const d = sample();
   const grid = M.sprintGrid(d.pis);
   // F6 starts 7 Jun, inside sprint 1 of PI 09 (1 to 14 Jun), and leaves room before the end of the PI
-  // (T1 spans the whole of PI 07, so it cannot move at all)
+  // (T1 reaches the end of PI 07, so a nudge would take it into the next PI instead)
   const f = d.features.find((x) => x.id === 'F6');
   const k = grid.findIndex((g) => g.s <= M.dayNumber(f.start) && M.dayNumber(f.start) <= g.e);
   const delta = M.nudgeDelta(d, 'feature', 'F6', 'single', 1, false);
@@ -124,9 +124,57 @@ test('nudge: a feature in the single view goes to the start of the next sprint, 
   assert.equal(delta, 8);
   const moved = M.dragPreview(d, 'feature', 'F6', 'single', 'move', delta).data.features.find((x) => x.id === 'F6');
   assert.equal(M.dayNumber(moved.start), grid[k + 1].s);
-  // pressing again goes one more sprint, a whole sprint (14 days) from there
-  const again = M.nudgeDelta(M.dragPreview(d, 'feature', 'F6', 'single', 'move', delta).data, 'feature', 'F6', 'single', 1, false);
-  assert.equal(again, 14);
+  // pressing again: the first move snapped F6 out to the end of PI 09 (15 Jun to 30 Sep), so one more sprint
+  // would be pushed straight back. It goes on to the start of PI 10 instead (it used to stay stuck).
+  const mid = M.dragPreview(d, 'feature', 'F6', 'single', 'move', delta).data;
+  const again = M.nudgeDelta(mid, 'feature', 'F6', 'single', 1, false);
+  assert.equal(M.isoFromDay(M.dayNumber(moved.start) + again), '2027-10-01');
+  // a feature with room left in its PI still moves by exactly one sprint (14 days)
+  const g = d.features.find((x) => x.id === 'F6');
+  g.start = '2027-06-15'; g.end = '2027-06-28';
+  assert.equal(M.nudgeDelta(d, 'feature', 'F6', 'single', 1, false), 14);
+});
+
+test('nudge: outside the single view a feature steps week by week into the next PI without skipping a week', () => {
+  const d = sample();
+  const f = d.features.find((x) => x.id === 'F1');
+  f.start = '2027-05-11'; f.end = '2027-05-17'; // near the end of PI 08 (ends 31 May)
+  const seen = [];
+  let cur = d;
+  for (let i = 0; i < 4; i++) {
+    const delta = M.nudgeDelta(cur, 'feature', 'F1', '3pi', 1, false);
+    cur = M.dragPreview(cur, 'feature', 'F1', '3pi', 'move', delta).data;
+    const g = cur.features.find((x) => x.id === 'F1');
+    seen.push(g.start + '..' + g.end);
+  }
+  assert.deepEqual(seen, ['2027-05-18..2027-05-24', '2027-05-25..2027-05-31', '2027-06-01..2027-06-07', '2027-06-08..2027-06-14']);
+  // Shift goes two weeks, landing on a real week start; backwards works the same way
+  f.start = '2027-05-25'; f.end = '2027-05-31';
+  assert.equal(M.nudgeDelta(d, 'feature', 'F1', 'product', 1, true), 14); // 25 May -> 8 Jun
+  assert.equal(M.nudgeDelta(d, 'feature', 'F1', '3pi', -1, true), -15); // 25 May -> 10 May (S7 holds 8 days)
+});
+
+test('nudge: a feature that reaches the end of its PI goes on into the next PI instead of getting stuck', () => {
+  const d = sample();
+  const f = d.features.find((x) => x.id === 'F1');
+  f.start = '2027-05-18'; f.end = '2027-05-31'; // the last two weeks (the IP sprint) of PI 08
+  for (const [view, big] of [['3pi', false], ['product', true], ['single', false]]) {
+    const delta = M.nudgeDelta(d, 'feature', 'F1', view, 1, big);
+    const g = M.dragPreview(d, 'feature', 'F1', view, 'move', delta).data.features.find((x) => x.id === 'F1');
+    assert.equal(g.start, '2027-06-01', view);
+    assert.equal(M.piIndexContaining(d.pis, g.end), 2, view);
+  }
+  // at the end of the last PI there is nowhere to go
+  f.start = '2028-09-17'; f.end = '2028-09-30';
+  assert.equal(M.nudgeDelta(d, 'feature', 'F1', '3pi', 1, false), 0);
+  assert.equal(M.nudgeDelta(d, 'feature', 'F1', 'single', 1, false), 0);
+});
+
+test('nudge: outside the single view, 0 before the first week', () => {
+  const d = sample();
+  d.features.find((x) => x.id === 'F1').start = '2026-10-01';
+  assert.equal(M.nudgeDelta(d, 'feature', 'F1', '3pi', -1, false), 0);
+  assert.equal(M.nudgeDelta(d, 'feature', 'F1', '3pi', -1, true), 0);
 });
 
 test('nudge: 0 at the ends and for items that do not exist', () => {
