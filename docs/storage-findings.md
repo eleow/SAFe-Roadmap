@@ -4,7 +4,7 @@ Plan section 4.1. Automated with Playwright (`tests/e2e/storage.spec.js`, fresh 
 
 ## Results
 
-| Question | Chromium | Firefox | WebKit | By hand (Chrome, Edge, Firefox, Safari) |
+| Question | Chromium | Firefox | WebKit | By hand (Chrome, Edge) |
 |---|---|---|---|---|
 | 1. Survives reload | Kept | Kept | Kept | Not yet checked |
 | 1. Survives full browser restart | Kept | Kept | Kept | Not yet checked |
@@ -29,4 +29,5 @@ Plan section 4.1. Automated with Playwright (`tests/e2e/storage.spec.js`, fresh 
 ## Still to do by hand
 
 - Q4 with a genuinely downloaded copy, in Chrome and Edge, on Windows.
-- Q1, Q2, Q3 and Q5 in the installed Chrome and Edge, and Safari if it is supported. Run `E2E_EDGE=1 npm run test:e2e` for Edge with a fresh profile.
+- Q1, Q2, Q3 and Q5 in the installed Chrome and Edge. Safari is not supported for now (decided 21 December 2026). Run `E2E_EDGE=1 npm run test:e2e` for Edge with a fresh profile.
+

@@ -74,7 +74,7 @@ Pure modules must not touch the DOM or browser globals (a test enforces this), s
 
 The persistence design assumes that a page opened by double-click (a `file://` address) can keep data in `localStorage` reliably. Browsers differ here, so this is checked first, at the start of M4, and the results decide the storage key and any warnings before M6 is built.
 
-Questions to answer for each browser: at least current Chrome, Edge and Firefox, plus Safari if it is to be supported (the final browser list is still open, see section 12.4):
+Questions to answer for each browser: current Chrome, Edge and Firefox. Safari is not supported for now (decided 21 December 2026; see section 12.4):
 
 1. Does saved data survive a reload, and a full browser restart?
 2. Do two different files in different folders share one storage area, or is each file separate?
@@ -102,7 +102,7 @@ Output: `docs/storage-findings.md` with a table of results per browser, and a de
 | Action | Rule |
 |---|---|
 | Drag epic | Moves by whole PIs; edges snap to PI start/end |
-| Drag/resize feature or enabler | Single PI view: **snaps to whole sprints**. 3-PI and Product views: by day (see section 12.2). Always kept inside one PI. **Move:** the item goes into the PI nearest its new start (which may be a PI further away when PIs have gaps between them), and is pushed back inside that PI if it would run past either end. If the item is longer than the target PI it is **shortened** to fit; dropping it then shows a notice ("Shortened to fit PI x") so the change is not silent, and undo restores it. **Resize:** an edge can only move within the item's own PI |
+| Drag/resize feature or enabler | Single PI view: **snaps to whole sprints**. 3-PI and Product views: snaps to weeks (see section 12.2). Always kept inside one PI. **Move:** the item goes into the PI nearest its new start (which may be a PI further away when PIs have gaps between them), and is pushed back inside that PI if it would run past either end. If the item is longer than the target PI it is **shortened** to fit; dropping it then shows a notice ("Shortened to fit PI x") so the change is not silent, and undo restores it. **Resize:** an edge can only move within the item's own PI |
 | Drag milestone/deliverable | By day |
 | Click | Highlights linked items; click again to clear |
 | Double-click | Opens the details dialog |
@@ -431,13 +431,14 @@ Review notes from the close-out:
 14. **Browser storage for files opened from disk is checked first** (section 4.1), at the start of M4, and its findings decide the M6 storage design.
 15. **End-to-end tests use Playwright** as a dev dependency, run with `npm run test:e2e`; `npm test` stays dependency-free (section 9).
 16. **Releases are GitHub releases** with the compiled `safe-roadmap.html` attached, containing no built-in data. Save as HTML copies are for sharing one user's roadmap with other users and are never part of a release.
+17. **Safari is not a supported browser for now** (decided 21 December 2026; see 12.4). The M7 cross-browser pass and the manual storage checks cover Chrome and Edge.
 
 ### 12.2 Sprint definition
 
 - Each PI is split into sprints of a configurable length (default **2 weeks**, set per PI in the PI dates dialog), counted from the PI start.
 - The **last sprint of the PI is the IP sprint** and is the final `sprintWeeks` before the PI end date. Delivery sprints run from the PI start; any leftover days (when the PI is not a whole number of sprints) are absorbed by the last delivery sprint, so sprints always fill the PI exactly. A PI too short to hold at least one delivery sprint plus the IP sprint has no IP sprint.
 - Features snap to whole sprints in the Single PI view. A feature can span several sprints but not leave its PI.
-- In the 3-PI and Product views dragging stays **by day** (nothing was specified). Easy to change to weeks if you prefer.
+- In the 3-PI and Product views dragging and resizing snaps to **weeks** (decided 21 December 2026).
 
 ### 12.3 IP sprint warning behaviour
 
@@ -449,7 +450,7 @@ Review notes from the close-out:
 ### 12.4 Open questions
 
 None blocking M4. Still to decide before the milestone that needs it:
-- Which browsers are supported (Safari or not) for the cross-browser pass in M7 and the storage check in section 4.1.
+- Which browsers are supported: **decided 21 December 2026 — Safari is not supported for now.** The M7 cross-browser pass and the manual storage checks cover Chrome and Edge; Playwright's Chromium, Firefox and WebKit engines still run for the automated end-to-end tests.
 - Storage key and conflict rule: **decided** in section 10, "M6 design" (a random file ID per Save as HTML copy; saved data wins). Manual storage checks in real Chrome and Edge (including a downloaded copy) are still open; see [storage-findings.md](storage-findings.md).
 
 ### 12.5 Later ideas (not v1)

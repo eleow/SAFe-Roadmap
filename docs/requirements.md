@@ -56,7 +56,7 @@ One dataset shown at three zoom levels. Each view starts at a chosen PI.
 
 ## Interaction
 
-- All items are draggable: epics move by whole PIs, features by day within a PI, milestones by day.
+- All items are draggable: epics move by whole PIs, features snap to sprints in the Single PI view and to weeks in the 3-PI and Product views, milestones by day.
 - Epics, features and enablers can be resized by their edges (epics in whole PIs).
 - Double-click any item to open an editable details dialog (dates, funding source, status, links).
 - Items can be added via buttons: + Epic, + Feature, + Enabler, + Milestone.
@@ -113,7 +113,7 @@ Changes are **saved automatically** in the browser (localStorage), shortly after
 - The **last sprint of every PI is the Innovation and Planning (IP) sprint**, shown as a labelled band in the Single PI view.
 - Planning a feature or enabler in the IP sprint **shows a warning but is allowed** (advisory, never blocks save or import).
 - A feature that is **off a sprint boundary** (from import or the 3-PI view) is shown as it is in the Single PI view and snaps to sprints only when next moved or resized.
-- In the 3-PI and Product views, dragging is by day (assumption, not yet confirmed).
+- In the 3-PI and Product views, dragging and resizing features and enablers snaps to weeks (decided 21 December 2026).
 - PIs with no data are always shown on the roadmap.
 - Epics always start at the start of a PI and end at the end of a PI.
 
@@ -134,3 +134,4 @@ Changes are **saved automatically** in the browser (localStorage), shortly after
 ## Open questions
 
 None outstanding.
+

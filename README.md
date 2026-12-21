@@ -49,7 +49,7 @@ npm test
 npm run build
 ```
 
-`npm run build` assembles `src/app/` into one self-contained file, `dist/safe-roadmap.html` (not committed). Milestones M1 to M5 of the [plan](docs/implementation-plan.md) are done; the built page is the real tool, and the prototype above is its behavioural reference.
+`npm run build` assembles `src/app/` into one self-contained file, `dist/safe-roadmap.html` (not committed). Milestones M1 to M6 of the [plan](docs/implementation-plan.md) are done; the built page is the real tool, and the prototype above is its behavioural reference.
 
 ## Licence
 
