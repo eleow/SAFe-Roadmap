@@ -86,7 +86,7 @@ dialog .hd{font-size:11px;color:var(--mut)}
 <button class="set" id="setPI">⚙ PI dates</button><button class="set" id="setFund">⚙ Funding sources</button></header>
 <div class="legend" id="legend"></div>
 <div class="note" id="banner" style="display:none;color:#c0392b"></div>
-<div class="note">Working mockup. <b>Try:</b> Single PI view: drag/resize features (snap to 2-week sprints; the last sprint of each PI is the IP sprint, which warns but allows) · F10 is deliberately off-sprint and keeps its dates until moved · other views move by day · ⚙ PI dates sets sprint length · drag epics (whole PIs) · <b>double-click</b> to edit · click an item to highlight its links · hover for details.</div>
+<div class="note">Working mockup. <b>Try:</b> Single PI view: drag/resize features (snap to 2-week sprints; the last sprint of each PI is the IP sprint, which warns but allows) · F10 is deliberately off-sprint and keeps its dates until moved · other views snap to weeks (counted from sprint edges) · resizing moves only the edge you drag · ⚙ PI dates sets sprint length · drag epics (whole PIs) · <b>double-click</b> to edit · click an item to highlight its links · hover for details.</div>
 <div class="board" id="b"></div>
 <div id="tip"></div>
 <dialog id="dlg"><form method="dialog" id="frm"></form></dialog>
@@ -139,17 +139,17 @@ const idxOf=d=>{const i=SP.findIndex(x=>x.s<=d&&x.e>=d);return i>=0?i:near(0,SP.
 const rng=pi=>[SP.findIndex(x=>x.pi==pi),SP.map(x=>x.pi).lastIndexOf(pi)];
 const si=idxOf(gs),[f0,l0]=rng(SP[si].pi),ei=Math.min(Math.max(idxOf(ge),si),l0);
 if(mode=='m'){const len=ei-si,t0=near(0,SP.length-1,'s',gs+dd),[f,l]=rng(SP[t0].pi),L=Math.min(len,l-f),t=Math.max(f,Math.min(t0,l-L));return[SP[t].s,SP[t+L].e]}
-if(mode=='l'){const t=near(f0,ei,'s',gs+dd);return[SP[t].s,SP[ei].e]}
-const t=near(si,l0,'e',ge+dd);return[SP[si].s,SP[t].e]}
+if(mode=='l'){const t=near(f0,ei,'s',gs+dd);return[Math.min(SP[t].s,ge),ge]}
+const t=near(si,l0,'e',ge+dd);return[gs,Math.max(SP[t].e,gs)]}
 function weekSnap(mode,gs,ge,dd){
-const WK=PIS.flatMap((p,pi)=>{const s=day(p.s),e=day(p.e),out=[];for(let w=s;w<=e;w+=7)out.push({s:w,e:Math.min(w+6,e),pi});return out});
+const WK=PIS.flatMap((p,pi)=>sprintsOf(p).flatMap(sp=>{const n=Math.max(1,Math.floor((sp.e-sp.s+1)/7)),out=[];for(let i=0;i<n;i++)out.push({s:sp.s+i*7,e:i==n-1?sp.e:sp.s+i*7+6,pi});return out}));
 const near=(a,b,key,d)=>{let best=a;for(let i=a;i<=b;i++)if(Math.abs(WK[i][key]-d)<Math.abs(WK[best][key]-d))best=i;return best};
 const idxOf=d=>{const i=WK.findIndex(x=>x.s<=d&&x.e>=d);return i>=0?i:near(0,WK.length-1,'s',d)};
 const rng=pi=>[WK.findIndex(x=>x.pi==pi),WK.map(x=>x.pi).lastIndexOf(pi)];
 const si=idxOf(gs),[f0,l0]=rng(WK[si].pi),ei=Math.min(Math.max(idxOf(ge),si),l0);
 if(mode=='m'){const len=ei-si,t0=near(0,WK.length-1,'s',gs+dd),[f,l]=rng(WK[t0].pi),L=Math.min(len,l-f),t=Math.max(f,Math.min(t0,l-L));return[WK[t].s,WK[t+L].e]}
-if(mode=='l'){const t=near(f0,ei,'s',gs+dd);return[WK[t].s,WK[ei].e]}
-const t=near(si,l0,'e',ge+dd);return[WK[si].s,WK[t].e]}
+if(mode=='l'){const t=near(f0,ei,'s',gs+dd);return[Math.min(WK[t].s,ge),ge]}
+const t=near(si,l0,'e',ge+dd);return[gs,Math.max(WK[t].e,gs)]}
 function snapEpic(o){let i=nearestPI(day(o.s)),j=nearestPI(day(o.e));if(j<i)j=i;o.s=PIS[i].s;o.e=PIS[j].e}
 function fitFeat(f){const p=PIS[nearestPI(day(f.s))];let s=Math.max(day(f.s),day(p.s)),e=Math.min(Math.max(day(f.e),s),day(p.e));if(s>day(p.e))s=day(p.e);f.s=iso(s);f.e=iso(e)}
 // ---------- data ----------

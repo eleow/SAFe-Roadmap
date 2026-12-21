@@ -141,7 +141,7 @@ function deleteItem(data, kind, id) {
 // Applies a drag/resize to one item.
 //   view: 'single' | '3pi' | 'product'   mode: 'move' | 'resize-start' | 'resize-end'
 //   delta: whole days the pointer moved since the drag began (positive = later)
-// Milestones only move. Epics snap to whole PIs. Features snap to sprints in the single view, otherwise by day.
+// Milestones only move. Epics snap to whole PIs. Features snap to sprints in the single view, otherwise to weeks.
 // Always computed from the dates the item had when the drag began, so a drag is repeatable.
 function dragItem(data, kind, id, view, mode, delta, originalDates) {
   var item = findItem(data, kind, id);
@@ -163,7 +163,7 @@ function dragItem(data, kind, id, view, mode, delta, originalDates) {
   } else {
     var f = view === 'single'
       ? snapFeatureToSprints(data.pis, mode, o.start, o.end, delta)
-      : moveFeatureByWeeks(data.pis, mode, o.start, o.end, delta);
+      : snapFeatureToWeeks(data.pis, mode, o.start, o.end, delta);
     target.start = f.start;
     target.end = f.end;
   }

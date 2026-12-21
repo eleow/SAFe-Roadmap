@@ -7,7 +7,8 @@
 //   - Epics always start at a PI start and end at a PI end (whole PIs).
 //   - Features and enablers always sit inside ONE PI.
 //   - In the Single PI view features snap to sprints; in the other views they snap to weeks
-//     (7-day blocks counted from the PI start).
+//     (counted from each sprint start, so week edges always line up with sprint edges).
+//   - Resizing snaps only the dragged edge; the other edge stays where it was.
 //   - The last sprint of every PI is the IP (Innovation and Planning) sprint.
 
 function checkDragMode(mode) {
@@ -110,6 +111,7 @@ function sprintGrid(pis) {
 // Moves or resizes a feature so it covers WHOLE cells of the given grid and stays in one PI.
 // mode: 'move' | 'resize-start' | 'resize-end'. delta: whole days the pointer moved since the drag began.
 // A feature that is off the grid is shown as it is until moved; the first move snaps all of it.
+// A resize snaps only the edge being dragged: the other edge stays exactly where it was, even off the grid.
 // grid: [{ piIndex, s, e }] in day numbers, every cell of every PI in order.
 function snapFeatureToGrid(grid, mode, start, end, delta) {
   checkDragMode(mode);
@@ -145,24 +147,24 @@ function snapFeatureToGrid(grid, mode, start, end, delta) {
   var si = indexAt(gs);
   var own = rangeOfPi(grid[si].piIndex);
   var ei = Math.min(Math.max(indexAt(ge), si), own.last);
-  var a;
-  var b;
+  var s;
+  var e;
   if (mode === 'move') {
     var span = ei - si;
     var t0 = nearest(0, grid.length - 1, 's', gs + delta);
     var target = rangeOfPi(grid[t0].piIndex);
     var len = Math.min(span, target.last - target.first);
     var t = Math.max(target.first, Math.min(t0, target.last - len));
-    a = grid[t];
-    b = grid[t + len];
+    s = grid[t].s;
+    e = grid[t + len].e;
   } else if (mode === 'resize-start') {
-    a = grid[nearest(own.first, ei, 's', gs + delta)];
-    b = grid[ei];
+    s = Math.min(grid[nearest(own.first, ei, 's', gs + delta)].s, ge);
+    e = ge;
   } else {
-    a = grid[si];
-    b = grid[nearest(si, own.last, 'e', ge + delta)];
+    s = gs;
+    e = Math.max(grid[nearest(si, own.last, 'e', ge + delta)].e, gs);
   }
-  return { start: isoFromDay(a.s), end: isoFromDay(b.e) };
+  return { start: isoFromDay(s), end: isoFromDay(e) };
 }
 
 // Single PI view. Moves or resizes a feature so it covers WHOLE sprints and stays in one PI.
@@ -170,22 +172,23 @@ function snapFeatureToSprints(pis, mode, start, end, delta) {
   return snapFeatureToGrid(sprintGrid(pis), mode, start, end, delta);
 }
 
-// Every 7-day block of every PI in order, with day numbers, for the snapping maths.
-// Week 1 of a PI starts at the PI start; the last week is truncated at the PI end.
+// Every week of every PI in order, with day numbers, for the snapping maths.
+// Weeks are counted from each SPRINT start, so every sprint edge (including the IP sprint) is also a week edge.
+// A sprint that is not a whole number of weeks (the last delivery sprint can absorb leftover days) gives its
+// spare days to its last week, so a week is never shorter than 7 days unless the whole sprint is.
 function weekGrid(pis) {
   var out = [];
-  pis.forEach(function (pi, piIndex) {
-    var s = dayNumber(pi.start);
-    var e = dayNumber(pi.end);
-    for (var w = s; w <= e; w += 7) {
-      out.push({ piIndex: piIndex, s: w, e: Math.min(w + 6, e) });
+  sprintGrid(pis).forEach(function (sp) {
+    var n = Math.max(1, Math.floor((sp.e - sp.s + 1) / 7));
+    for (var i = 0; i < n; i++) {
+      out.push({ piIndex: sp.piIndex, s: sp.s + i * 7, e: i === n - 1 ? sp.e : sp.s + i * 7 + 6 });
     }
   });
   return out;
 }
 
 // 3-PI and Product views. Moves or resizes a feature so it covers WHOLE weeks and stays in one PI.
-function moveFeatureByWeeks(pis, mode, start, end, delta) {
+function snapFeatureToWeeks(pis, mode, start, end, delta) {
   return snapFeatureToGrid(weekGrid(pis), mode, start, end, delta);
 }
 

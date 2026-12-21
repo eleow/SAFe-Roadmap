@@ -112,16 +112,16 @@ Changes are **saved automatically** in the browser (localStorage), shortly after
 - Each PI is divided into sprints (default 2 weeks, set per PI). In the **Single PI view**, dragging and resizing features and enablers **snaps to sprints**.
 - The **last sprint of every PI is the Innovation and Planning (IP) sprint**, shown as a labelled band in the Single PI view.
 - Planning a feature or enabler in the IP sprint **shows a warning but is allowed** (advisory, never blocks save or import).
-- A feature that is **off a sprint boundary** (from import or the 3-PI view) is shown as it is in the Single PI view and snaps to sprints only when next moved or resized.
-- In the 3-PI and Product views, dragging and resizing features and enablers snaps to weeks (decided 21 December 2026).
+- A feature that is **off a sprint boundary** (from import or the 3-PI view) is shown as it is in the Single PI view and snaps to sprints only when next moved. **Resizing snaps only the edge being dragged**; the other edge stays exactly where it was (decided 21 December 2026).
+- In the 3-PI and Product views, dragging and resizing features and enablers snaps to weeks (decided 21 December 2026). **Weeks are counted from each sprint start**, so week edges always line up with sprint edges, including the IP sprint. When a sprint is not a whole number of weeks (the last delivery sprint holds any leftover days), its last week takes the spare days, so a week is never shorter than 7 days. No week lines are drawn while dragging.
 - PIs with no data are always shown on the roadmap.
 - Epics always start at the start of a PI and end at the end of a PI.
 
 ## Selection and keys
 
-- Click highlights linked items. `Escape` clears the highlight. Items can be focused with `Tab`; the left and right arrow keys move the focused item (one day, or one week with Shift; epics one whole PI; features one sprint in the Single PI view). A mistaken move is reversed with undo, so there is no cancel-drag gesture.
+- Click highlights linked items. `Escape` clears the highlight. Items can be focused with `Tab`; the left and right arrow keys move the focused item (milestones one day, or one week with Shift; epics one whole PI; features one sprint in the Single PI view, otherwise one week, or two with Shift; a feature that already reaches the end of its PI moves on into the next PI). A mistaken move is reversed with undo, so there is no cancel-drag gesture.
 - Undo/redo (`Ctrl+Z`, `Ctrl+Y`) is multi-step: the last 50 moves, edits and deletes. A whole drag counts as one step. History is kept in memory only and is lost on reload.
-- A feature moved into a PI shorter than itself is shortened to fit, with a notice saying so; undo restores it.
+- A feature moved into a PI shorter than itself is shortened to fit, with a notice saying so; undo restores it. Losing the few leftover days of a longer sprint or week when moving is ordinary snapping and is not reported.
 
 ## Defaults
 

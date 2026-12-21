@@ -121,7 +121,7 @@ test('week-snapped feature moves match the prototype', () => {
         for (const mode of ['move', 'resize-start', 'resize-end']) {
           const key = { move: 'm', 'resize-start': 'l', 'resize-end': 'r' }[mode];
           const expected = plain(proto.protoFeatureWeeks(key, proto.day(start), proto.day(end), delta));
-          const actual = M.moveFeatureByWeeks(P, mode, start, end, delta);
+          const actual = M.snapFeatureToWeeks(P, mode, start, end, delta);
           assert.deepEqual([actual.start, actual.end], expected, `${mode} ${start}..${end} delta ${delta}`);
           checked++;
         }

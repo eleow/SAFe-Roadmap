@@ -117,6 +117,28 @@ test('no notice for ordinary moves, resizes, epics or milestones', () => {
   assert.equal(M.dragPreview(d, 'milestone', 'M1', '3pi', 'move', 120).notice, '');
 });
 
+test('the notice is only ever for moves, even when a resize result happens to fill the PI', () => {
+  const P = sample().pis;
+  const before = { start: '2027-01-01', end: '2027-07-01' };
+  const after = { start: '2027-02-01', end: '2027-05-31' }; // all of PI 08, and shorter
+  assert.match(M.shortenedNotice(P, 'feature', 'move', before, after), /^Shortened to fit PI 08\./);
+  assert.equal(M.shortenedNotice(P, 'feature', 'resize-end', before, after), '');
+  assert.equal(M.shortenedNotice(P, 'feature', 'resize-start', before, after), '');
+});
+
+test('losing the leftover days of a long sprint or week is ordinary snapping, not "shortened to fit"', () => {
+  const d = sample();
+  const f = d.features.find((x) => x.id === 'F1');
+  f.start = '2027-05-10'; f.end = '2027-05-17'; // the 8-day last week of S7 in PI 08
+  const w = M.dragPreview(d, 'feature', 'F1', '3pi', 'move', 8);
+  assert.deepEqual([item(w.data, 'feature', 'F1').start, item(w.data, 'feature', 'F1').end], ['2027-05-18', '2027-05-24']);
+  assert.equal(w.notice, '');
+  f.start = '2026-12-24'; f.end = '2027-01-17'; // S7 of PI 07, 25 days
+  const s = M.dragPreview(d, 'feature', 'F1', 'single', 'move', -14);
+  assert.deepEqual([item(s.data, 'feature', 'F1').start, item(s.data, 'feature', 'F1').end], ['2026-12-10', '2026-12-23']);
+  assert.equal(s.notice, '');
+});
+
 test('sprint snapping of an off-grid feature lengthens it to whole sprints, so it is never reported as shortened', () => {
   const d = sample();
   for (const id of ['F1', 'F2', 'F7', 'F10', 'T1']) {

@@ -41,7 +41,7 @@ Set `E2E_EDGE=1` to add the installed Edge. Playwright is a dev dependency only;
 | `e2e/import-export.spec.js` | Export download, import summary, Cancel, confirm as one undo step, export-import round trip, bad files, the 10-problem limit, same file twice |
 | `e2e/persist.spec.js` | Auto-save and reload, undo and nudge saved, view settings kept and not exported, import saved, broken or newer-version saved data set aside and downloadable, blocked or full storage, two tabs |
 | `e2e/share.spec.js` | Title editing, New empty (with confirmation), Save as HTML (copy opens with its data under its own key, copy of a copy, hostile text), Reset to built-in data |
-| `e2e/drag.spec.js` | Drag and resize on the built page: sprint snapping, whole-PI epics, staying in one PI, milestones by day, live preview, click versus drag, pointer capture over the toolbar, multi-step undo/redo |
+| `e2e/drag.spec.js` | Drag and resize on the built page: sprint snapping, week snapping (only the dragged edge moves), whole-PI epics, staying in one PI, milestones by day, live preview, click versus drag, pointer capture over the toolbar, multi-step undo/redo |
 
 ## Planned (later milestones)
 
