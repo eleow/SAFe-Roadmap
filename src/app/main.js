@@ -251,8 +251,12 @@
 
     // 1. a bar too narrow for its name shows only its ID badge (decided from its width, which does not depend on
     //    its text, so this cannot flip back and forth); then let every bar take the height its content needs
-    bars.forEach(function (bar) {
-      bar.classList.toggle('compact', !featureShowsText(bar.getBoundingClientRect().width));
+    //    Read every width first, then write: reading a width after writing to the previous bar makes the browser
+    //    lay the page out again for each bar (hundreds of times with a large roadmap, which made drags stutter).
+    //    A bar's width is set in percent of its track, so the writes below cannot change it.
+    var widths = bars.map(function (bar) { return bar.getBoundingClientRect().width; });
+    bars.forEach(function (bar, i) {
+      bar.classList.toggle('compact', !featureShowsText(widths[i]));
       bar.style.height = 'auto';
     });
     // 2. measure (all reads first, then all writes, so the browser lays out the page only once)
@@ -287,8 +291,11 @@
     document.title = data.title;
     byId('roadmap-title').textContent = data.title;
     byId('reset-btn').hidden = !(builtIn.present && builtIn.ok);
+    // While a drag is in progress only the dragged bar can change: the legend and the pickers are left alone
+    // (the redraw when the pointer is released, after `drag` is cleared, rebuilds everything).
+    var dragInProgress = !!(drag && drag.moved);
     board.innerHTML = boardHtml(model);
-    byId('legend').innerHTML = legendHtml(model);
+    if (!dragInProgress) byId('legend').innerHTML = legendHtml(model);
     fitFeatureBars();
     board.appendChild(overlay);
     clearOverlay();
@@ -305,11 +312,13 @@
       button.setAttribute('aria-selected', on ? 'true' : 'false');
     });
 
-    var c = model.controls;
-    byId('start-pi').innerHTML = optionsHtml(c.startPicker);
-    byId('start-wrap').hidden = !c.startPicker.visible;
-    byId('pi-count').innerHTML = optionsHtml(c.countPicker);
-    byId('count-wrap').hidden = !c.countPicker.visible;
+    if (!dragInProgress) {
+      var c = model.controls;
+      byId('start-pi').innerHTML = optionsHtml(c.startPicker);
+      byId('start-wrap').hidden = !c.startPicker.visible;
+      byId('pi-count').innerHTML = optionsHtml(c.countPicker);
+      byId('count-wrap').hidden = !c.countPicker.visible;
+    }
     byId('undo').disabled = !canUndo(state.history);
     byId('redo').disabled = !canRedo(state.history);
   }

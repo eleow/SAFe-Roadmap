@@ -164,6 +164,18 @@ Acceptance tests are derived directly from `requirements.md`; each rule in secti
 | M5 | Dialogs and settings | **Done.** Item, funding sources, PI dates (with the change preview), and import and export dialogs, all with validation and one undo step each |
 | M6 | Persistence | **Done.** Auto-save, load, broken-data recovery, sample data and empty roadmap, designed from `docs/storage-findings.md` |
 | M7 | Hardening | Keyboard support, contrast (done with APCA instead of the WCAG 2 ratio, decided 22 December 2026; at least Lc 54 on any colour), large-data check (500+ items, 600 features tested), cross-browser pass (Chrome and Edge). **No screen-reader work** (decided 22 December 2026) |
+
+**M7 large-data results (22 December 2026, 600 features and about 690 items, Playwright on the built page):**
+
+| Measure | Chromium | Firefox | WebKit |
+|---|---|---|---|
+| Drag, average per pointer step | 58 ms | 51 ms | 102 ms |
+| Switch to 3-PI view | 75 ms | 337 ms | 276 ms |
+| Switch to Product view | 132 ms | 445 ms | 390 ms |
+| Switch to Single PI view | 67 ms | 131 ms | 120 ms |
+| Import and first draw | 306 ms | 568 ms | 292 ms |
+
+Saved size is about 283,000 characters (0.28 MB, far below the browser storage limit). Before the layout fix in `fitFeatureBars` (it read and wrote each bar's size one at a time, forcing a re-layout per bar), a drag step took 149, 95 and 166 ms. A drag with 690 items is now about 17 to 20 frames a second on Chromium and Firefox and about 10 on WebKit. **Known limit:** each pointer step still rebuilds the whole board's HTML. If larger roadmaps need smoother drags, the next step is to move only the dragged bar during a drag and rebuild the board on drop (it must also handle lane stacking, wrapped text heights and the need-by marker, so it needs its own tests). Sample-size roadmaps are unaffected.
 | M8 | Release | README user guide (including how to share a roadmap with Save as HTML), sample JSON in `docs/`, and a **GitHub release**: tag `vX.Y.Z` matching `package.json`, built from that tag with `npm test` and `npm run test:e2e` passing, with `dist/safe-roadmap.html` attached (no built-in data). Release notes list changes since the last release |
 
 Milestones run in order.

@@ -13,7 +13,7 @@ const FEATURES = 600;
 const DRAW_LIMIT_MS = 3000;      // changing view, with ~690 items
 const DRAG_STEP_LIMIT_MS = 400;  // average redraw while the pointer moves (about 25 frames a second or better)
 const item = (kind, id) => `[data-kind="${kind}"][data-id="${id}"]`;
-const report = (browserName, what, ms) => console.log('LARGE | ' + browserName + ' | ' + what + ' | ' + Math.round(ms) + ' ms');
+const report = (browserName, what, value, unit) => console.log('LARGE | ' + browserName + ' | ' + what + ' | ' + Math.round(value) + ' ' + (unit || 'ms'));
 
 async function openWithBigData(page) {
   await page.setViewportSize({ width: 1400, height: 900 });
@@ -69,7 +69,7 @@ test.describe('large roadmap (600 features)', () => {
     const data = await openWithBigData(page);
     await page.waitForFunction((k) => (window.localStorage.getItem(k) || '').length > 100000, KEY, { timeout: 5000 });
     const size = await page.evaluate((k) => window.localStorage.getItem(k).length, KEY);
-    report(browserName, 'saved size (characters)', size);
+    report(browserName, 'saved size', size, 'characters');
     await page.reload();
     await expect(page.locator('#roadmap-title')).toHaveText(data.title);
     await page.click('#tabs [data-view="3pi"]');
