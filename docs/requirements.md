@@ -50,7 +50,11 @@ One dataset shown at three zoom levels. Each view starts at a chosen PI.
 
 ## Colour and status
 
-- **Fill colour = funding source.** Configurable list with a name and a customisable colour. Defaults: B1 violet, B2 blue, B3 green, B4 yellow, B5 orange.
+- **Fill colour = funding source.** Configurable list with a name and a customisable colour. Defaults: B1 violet, B2 blue, B3 green, B4 yellow, B5 orange. Text on a bar is near-black or white, whichever the **APCA** method scores as more readable on that fill (decided 22 December 2026, replacing the WCAG 2 ratio, which favoured black on green, orange and blue and looked less clear). The defaults get white text on violet, blue, green and orange and black on yellow. Text on any colour scores at least Lc 54; the weakest spots are saturated mid-tones. There is no separate WCAG 2 minimum.
+
+  ![The default funding colours with the text colour APCA picks and the alternative, each with its fill colour code and Lc score](text-colour-apca.svg)
+
+  The picture is made by `node scripts/text-colour-image.js` from the app's own code, and a test fails if it is out of date. Run it again after changing the default colours or the method.
 - Funding source is edited in the edit dialog, not by dragging. A source in use cannot be removed.
 - **Status** (not started, in progress, done, at risk) is shown as an icon, **only in the Single PI view**.
 

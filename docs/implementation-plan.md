@@ -1,6 +1,6 @@
 # Implementation plan
 
-Status: **approved, in progress.** M1 to M4 are done (Playwright and the storage check, drag, resize, undo/redo, highlight, tooltip, need-by connector and keyboard nudging; all Playwright specs pass in Chromium, Firefox and WebKit); M5 (dialogs: item, funding sources, PI dates, import and export) is done (section 10, "M5 stages"; all Playwright specs pass in Chromium, Firefox and WebKit). M6 (persistence) is done (section 10, "M6 design" and "M6 as built"). M7 (hardening) is next. Manual storage checks in real Chrome and Edge profiles are still open ([storage-findings.md](storage-findings.md)). Requirements: [requirements.md](requirements.md). Data shape: [data-model.md](data-model.md). The clickable prototype is `src/ui-prototype/index.html`.
+Status: **approved, in progress.** M1 to M4 are done (Playwright and the storage check, drag, resize, undo/redo, highlight, tooltip, need-by connector and keyboard nudging; all Playwright specs pass in Chromium, Firefox and WebKit); M5 (dialogs: item, funding sources, PI dates, import and export) is done (section 10, "M5 stages"; all Playwright specs pass in Chromium, Firefox and WebKit). M6 (persistence) is done (section 10, "M6 design" and "M6 as built"). Week snapping in the 3-PI and Product views is done (21 December 2026). M7 (hardening) is under way: contrast (text colour chosen by APCA, at least Lc 54 on any funding colour) and the large-data check (600 features) are built; keyboard and the manual Chrome and Edge checks remain. Screen-reader support is out of scope (decided 22 December 2026). Manual storage checks in real Chrome and Edge profiles are still open ([storage-findings.md](storage-findings.md)). Requirements: [requirements.md](requirements.md). Data shape: [data-model.md](data-model.md). The clickable prototype is `src/ui-prototype/index.html`.
 
 ## 1. Goal and scope
 
@@ -163,7 +163,7 @@ Acceptance tests are derived directly from `requirements.md`; each rule in secti
 | M4 | Interaction | **Done.** First: Playwright set up (section 9) and the browser storage check done (section 4.1). Then drag, resize, snapping, highlight, hover, connector, LATE flag; multi-step undo/redo, all covered by Playwright tests |
 | M5 | Dialogs and settings | **Done.** Item, funding sources, PI dates (with the change preview), and import and export dialogs, all with validation and one undo step each |
 | M6 | Persistence | **Done.** Auto-save, load, broken-data recovery, sample data and empty roadmap, designed from `docs/storage-findings.md` |
-| M7 | Hardening | Keyboard support, contrast check, large-data check (500+ items), cross-browser pass |
+| M7 | Hardening | Keyboard support, contrast (done with APCA instead of the WCAG 2 ratio, decided 22 December 2026; at least Lc 54 on any colour), large-data check (500+ items, 600 features tested), cross-browser pass (Chrome and Edge). **No screen-reader work** (decided 22 December 2026) |
 | M8 | Release | README user guide (including how to share a roadmap with Save as HTML), sample JSON in `docs/`, and a **GitHub release**: tag `vX.Y.Z` matching `package.json`, built from that tag with `npm test` and `npm run test:e2e` passing, with `dist/safe-roadmap.html` attached (no built-in data). Release notes list changes since the last release |
 
 Milestones run in order.
@@ -408,7 +408,7 @@ Review notes from the close-out:
 | Dense roadmaps get unreadable | Lane packing, range-based rendering, configurable product range; revisit zoom if needed |
 | Data loss (cleared browser storage) | Persistent reminder to export; export includes everything |
 | Browser storage unreliable for files opened from disk (shared between files, lost when a file moves, blocked for downloads) | Checked per browser at the start of M4 (section 4.1), before the persistence design is fixed; export/import remains the fallback |
-| Funding colours failing contrast (e.g. yellow) | Automatic black/white text; contrast check in M7 |
+| Funding colours failing contrast (e.g. yellow) | Text colour is chosen by APCA (black or white, whichever scores as more readable); text on any colour scores at least Lc 54; done in M7 |
 | Scope creep (dependencies, teams, WSJF) | Explicitly out of scope for v1; listed in section 12.5 |
 
 ## 12. Decisions and rules

@@ -27,28 +27,54 @@ test('safeColour accepts only #rrggbb', () => {
   }
 });
 
-test('textColourOn picks readable text', () => {
+test('textColourOn picks the text colour APCA scores as more readable', () => {
   assert.equal(M.textColourOn('#f1c40f'), '#111111'); // yellow -> black text
   assert.equal(M.textColourOn('#8e44ad'), '#ffffff'); // violet -> white text
-  assert.equal(M.textColourOn('#27ae60'), '#ffffff');
+  assert.equal(M.textColourOn('#27ae60'), '#ffffff'); // green: white Lc 60, black Lc 49
+  assert.equal(M.textColourOn('#e67e22'), '#ffffff'); // orange: white Lc 59, black Lc 49
+  assert.equal(M.textColourOn('#2f80ed'), '#ffffff'); // blue: white Lc 71, black Lc 38
   assert.equal(M.textColourOn('#ffffff'), '#111111');
   assert.equal(M.textColourOn('#000000'), '#ffffff');
-  assert.equal(M.textColourOn('not a colour'), '#111111'); // falls back to the light grey, which takes black text
+  assert.equal(M.textColourOn('not a colour'), '#ffffff'); // falls back to the mid grey #9aa5b1, which APCA gives white text
 });
 
-test('every default funding colour gets text with a contrast ratio of at least 3 : 1', () => {
-  const lum = (hex) => {
-    const n = parseInt(hex.slice(1), 16);
-    const f = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
-    return 0.2126 * f(n >> 16) + 0.7152 * f((n >> 8) & 255) + 0.0722 * f(n & 255);
-  };
-  const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
-  for (const c of ['#8e44ad', '#2f80ed', '#27ae60', '#f1c40f', '#e67e22']) {
-    const text = M.textColourOn(c);
-    const r = ratio(c, text);
-    // the colours are fixed by the user's brief, so this records the real numbers instead of assuming
-    assert.ok(r >= 2.5, `${c} with ${text}: ${r.toFixed(2)}`);
+test('apcaContrast gives exactly what the official apca-w3 code gives (version 0.1.9, G-4g constants)', () => {
+  // Every number below was produced by the official apca-w3 source (github.com/Myndex/apca-w3, src/apca-w3.js,
+  // APCAcontrast + sRGBtoY). A sweep of 636,056 colours showed no difference at all, and no different text colour pick.
+  const lc = (t, b) => Math.round(M.apcaContrast(t, b) * 100) / 100;
+  assert.equal(lc('#000000', '#ffffff'), 106.04);
+  assert.equal(lc('#ffffff', '#000000'), -107.88);
+  assert.equal(lc('#888888', '#ffffff'), 63.06);
+  assert.equal(lc('#ffffff', '#888888'), -68.54); // APCA is not symmetric, unlike the WCAG 2 ratio
+  assert.equal(lc('#aaaaaa', '#ffffff'), 45.83);
+  assert.equal(lc('#444444', '#ffffff'), 92.61);
+  assert.equal(M.apcaContrast('#336699', '#336699'), 0);
+});
+
+test('APCA is not symmetric, so the same pair scores differently with text and background swapped', () => {
+  assert.notEqual(Math.abs(M.apcaContrast('#888888', '#ffffff')), Math.abs(M.apcaContrast('#ffffff', '#888888')));
+});
+
+test('text on ANY funding colour scores at least APCA Lc 54', () => {
+  let worst = 999;
+  let at = '';
+  for (let r = 0; r < 256; r += 5) {
+    for (let g = 0; g < 256; g += 5) {
+      for (let b = 0; b < 256; b += 5) {
+        const c = '#' + [r, g, b].map((x) => x.toString(16).padStart(2, '0')).join('');
+        const q = Math.abs(M.apcaContrast(M.textColourOn(c), c));
+        if (q < worst) { worst = q; at = c; }
+        assert.ok(q >= 54, `${c} with ${M.textColourOn(c)}: Lc ${q.toFixed(1)}`);
+      }
+    }
   }
+  assert.ok(worst < 60, 'saturated mid-tones such as ' + at + ' are the weak spot, at Lc ' + worst.toFixed(1));
+});
+
+test('the default funding colours score well: at least Lc 59, and violet, blue and yellow at least 70', () => {
+  const lc = (c) => Math.abs(M.apcaContrast(M.textColourOn(c), c));
+  for (const c of ['#8e44ad', '#2f80ed', '#27ae60', '#f1c40f', '#e67e22']) assert.ok(lc(c) >= 59, `${c}: ${lc(c).toFixed(1)}`);
+  for (const c of ['#8e44ad', '#2f80ed', '#f1c40f']) assert.ok(lc(c) >= 70, `${c}: ${lc(c).toFixed(1)}`);
 });
 
 test('formatDay and formatDayYear are locale-independent and tolerate bad input', () => {
@@ -68,4 +94,10 @@ test('cssNumber gives short stable numbers', () => {
   assert.equal(M.cssNumber(NaN), '0');
   assert.equal(M.cssNumber(Infinity), '0');
   assert.equal(M.cssNumber('7'), '7');
+});
+
+test('docs/text-colour-apca.svg shows what the app does now (regenerate with: node scripts/text-colour-image.js)', () => {
+  const fs = require('fs');
+  const { buildSvg, OUT } = require('../../scripts/text-colour-image');
+  assert.equal(fs.readFileSync(OUT, 'utf8'), buildSvg());
 });
