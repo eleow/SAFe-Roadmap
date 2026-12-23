@@ -1,6 +1,6 @@
 /* Global styles. Inlined into dist/safe-roadmap.html by scripts/build.js.
    Ported from the approved prototype (src/ui-prototype/index.html). */
-:root { --ink: #1f2933; --mut: #6b7684; --line: #d9dde3; --lab: 140px; }
+:root { --ink: #1f2933; --mut: #6b7684; --line: #d9dde3; --lab: 140px; --focus: #1f4e8c; } /* keyboard focus ring: APCA Lc 88 on white (the old amber was Lc 35) */
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 /* always reserve the vertical scrollbar, so the board's width never changes when the page gets taller
@@ -13,12 +13,13 @@ header { padding: 10px 16px; background: #fff; border-bottom: 1px solid var(--li
 header h1 { font-size: 16px; margin: 0; }
 .title-btn { font: inherit; font-weight: 700; color: inherit; background: none; border: 1px solid transparent; padding: 2px 6px; margin: -3px -7px; cursor: text; border-radius: 3px; }
 .title-btn:hover { border-color: var(--line); }
-.title-btn:focus-visible { outline: 3px solid #f0b429; outline-offset: 1px; }
+.title-btn:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
 #title-input { font: inherit; font-weight: 700; width: 320px; max-width: 60vw; padding: 2px 6px; }
 .tabs button { border: 1px solid var(--line); background: #fff; padding: 5px 12px; cursor: pointer; font: inherit; color: var(--ink); }
 .tabs button.on { background: #1f4e8c; color: #fff; border-color: #1f4e8c; }
-.tabs button:focus-visible { outline: 3px solid #f0b429; outline-offset: 1px; }
+.tabs button:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
 header select { font: inherit; padding: 4px; }
+header select:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
 .legend { display: flex; gap: 14px; color: var(--mut); font-size: 12px; flex-wrap: wrap; align-items: center; padding: 6px 16px; background: #fff; border-bottom: 1px solid var(--line); }
 .legend b { color: var(--ink); }
 .legend .sw { display: inline-block; width: 12px; height: 12px; border-radius: 2px; vertical-align: -2px; margin-right: 3px; border: 1px solid #0003; }
@@ -28,12 +29,12 @@ header select { font: inherit; padding: 4px; }
 #banner { color: #8a2a1c; background: #fdecea; border-bottom: 1px solid #f0b4ab; }
 #banner p { margin: 2px 0; }
 #banner button { font: inherit; margin-left: 6px; padding: 1px 8px; cursor: pointer; border: 1px solid var(--line); background: #fff; color: var(--ink); border-radius: 3px; }
-#banner button:focus-visible { outline: 3px solid #f0b429; outline-offset: 1px; }
+#banner button:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
 .notice { color: #7a5200; background: #fff8e1; border-bottom: 1px solid #f0d58a; }
 .history { display: flex; gap: 4px; margin-left: auto; }
 .history button { border: 1px solid var(--line); background: #fff; padding: 4px 10px; cursor: pointer; font: inherit; color: var(--ink); border-radius: 3px; }
 .history button:disabled { opacity: .45; cursor: default; }
-.history button:focus-visible { outline: 3px solid #f0b429; outline-offset: 1px; }
+.history button:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
 
 /* ---------- board ---------- */
 .board { margin: 8px 16px 24px; background: #fff; border: 1px solid var(--line); position: relative; user-select: none; display: block; overflow: hidden; }
@@ -103,9 +104,9 @@ header select { font: inherit; padding: 4px; }
 .dim { opacity: .18; }
 .hl { outline: 3px solid #111; outline-offset: 1px; z-index: 5; }
 .ms.hl b.d { outline: 3px solid #111; outline-offset: 2px; }
-.bar:focus-visible, .ms:focus-visible { outline: 3px solid #f0b429; outline-offset: 2px; z-index: 6; }
+.bar:focus-visible, .ms:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; z-index: 6; }
 .ms:focus-visible { outline: none; }
-.ms:focus-visible b.d { outline: 3px solid #f0b429; outline-offset: 2px; }
+.ms:focus-visible b.d { outline: 3px solid var(--focus); outline-offset: 2px; }
 .overlay { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; z-index: 20; overflow: visible; }
 .connector { fill: none; stroke: #555; stroke-width: 2; stroke-dasharray: 5 4; }
 .connector.late { stroke: #c0392b; }
@@ -118,7 +119,7 @@ header select { font: inherit; padding: 4px; }
 .lab .add { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
 .lab .add button { font: inherit; font-size: 11px; font-weight: 400; padding: 1px 6px; border: 1px solid #b8c0cc; border-radius: 3px; background: #fff; color: #1f4e8c; cursor: pointer; }
 .lab .add button:hover { background: #e8f0fb; }
-.lab .add button:focus-visible { outline: 3px solid #f0b429; outline-offset: 1px; }
+.lab .add button:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
 
 /* ---------- dialogs (ported from the prototype) ---------- */
 dialog { border: 1px solid #aab; border-radius: 8px; padding: 0; width: 480px; max-width: calc(100vw - 24px); box-shadow: 0 10px 40px #0005; color: var(--ink); }
@@ -160,4 +161,4 @@ dialog button { padding: 6px 14px; border: 1px solid #b8c0cc; background: #fff; 
 dialog button.pri { background: #1f4e8c; color: #fff; border-color: #1f4e8c; }
 dialog button.pri.danger { background: #c0392b; border-color: #c0392b; }
 dialog button.del { color: #c0392b; }
-dialog button:focus-visible, dialog input:focus-visible, dialog select:focus-visible, dialog textarea:focus-visible { outline: 3px solid #f0b429; outline-offset: 1px; }
+dialog button:focus-visible, dialog input:focus-visible, dialog select:focus-visible, dialog textarea:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }

@@ -1,17 +1,17 @@
 # Browser storage findings (`file://` pages)
 
-Plan section 4.1. Automated with Playwright (`tests/e2e/storage.spec.js`, fresh profiles, run 2026-12-17). Real profiles and company policies can differ, so the "by hand" column is still open.
+Plan section 4.1. Automated with Playwright (`tests/e2e/storage.spec.js`, fresh profiles, run 2026-12-17). Checked by hand in installed Chrome and Edge on Windows on 23 December 2026 (last column).
 
 ## Results
 
 | Question | Chromium | Firefox | WebKit | By hand (Chrome, Edge) |
 |---|---|---|---|---|
-| 1. Survives reload | Kept | Kept | Kept | Not yet checked |
-| 1. Survives full browser restart | Kept | Kept | Kept | Not yet checked |
-| 2. Two files in different folders | **Shared** | **Shared** | **Shared** | Not yet checked |
-| 3. File moved or renamed | Kept | Kept | Kept | Not yet checked |
-| 4. Copy in a Downloads-style folder | Available | Available | Available | **Needed:** a real downloaded file carries the Windows "Mark of the Web", which Playwright cannot reproduce |
-| 5. New private context | Starts empty | Starts empty | Starts empty | Not yet checked (real private windows) |
+| 1. Survives reload | Kept | Kept | Kept | Pass in Chrome and Edge |
+| 1. Survives full browser restart | Kept | Kept | Kept | Pass in Chrome and Edge |
+| 2. Two files in different folders | **Shared** | **Shared** | **Shared** | Pass in Chrome and Edge |
+| 3. File moved or renamed | Kept | Kept | Kept | Pass in Chrome and Edge |
+| 4. Copy in a Downloads-style folder | Available | Available | Available | Pass in Chrome and Edge with a genuinely downloaded copy (Mark of the Web) |
+| 5. New private context | Starts empty | Starts empty | Starts empty | Pass in Chrome and Edge |
 
 ## What this means
 
@@ -26,8 +26,6 @@ Plan section 4.1. Automated with Playwright (`tests/e2e/storage.spec.js`, fresh 
 2. **Several roadmaps in one profile (settled in M6):** each page reads only its own key, so no chooser is needed. Two copies of the released file in one profile share a key, because they are the same file.
 3. **Warning (built in M6):** show a short notice when a storage write fails or storage is unavailable (private windows, blocked storage), saying that work is not being kept and to use Export. Export and import stay the dependable way to keep work.
 
-## Still to do by hand
+## Done by hand
 
-- Q4 with a genuinely downloaded copy, in Chrome and Edge, on Windows.
-- Q1, Q2, Q3 and Q5 in the installed Chrome and Edge. Safari is not supported for now (decided 21 December 2026). Run `E2E_EDGE=1 npm run test:e2e` for Edge with a fresh profile.
-
+Q1 to Q5 passed in the installed Chrome and Edge on Windows (23 December 2026), including a genuinely downloaded Save as HTML copy. Import and Export also passed there with the real download location and the real file picker. Safari is not supported for now (decided 21 December 2026). `E2E_EDGE=1 npm run test:e2e` runs the automated suite in the installed Edge with a fresh profile.

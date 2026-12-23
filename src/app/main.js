@@ -57,7 +57,17 @@
     if (info.replaced) { state.selection = null; state.startIndex = 0; } // a different roadmap: nothing carries over
     hideNotice();
     draw();
+    if (info.deleted) focusAfterDelete(info.deleted.kind);
     changed();
+  }
+
+  // A deleted item's element is gone, so the keyboard focus would fall back to the top of the page and the next
+  // Tab would start from the beginning. Put it on the "+ Add" button for that kind of item instead: it is in the
+  // same row, close to where the item was. (After a mouse click the browser shows no focus ring, so nothing changes.)
+  function focusAfterDelete(kind) {
+    var which = kind === 'feature' ? 'F' : kind; // 'epic', 'F' or 'milestone': the values of data-add
+    var button = board.querySelector('[data-add="' + which + '"]');
+    if (button) button.focus({ preventScroll: true });
   }
 
   // ---------- auto-save and the banner ----------
@@ -444,6 +454,7 @@
     var kind = el.getAttribute('data-kind');
     var id = el.getAttribute('data-id');
     if (event.key === 'Enter') { event.preventDefault(); editItem(kind, id); return; }
+    if (event.key === ' ') { event.preventDefault(); toggleSelection(kind, id); return; } // highlight, like a click
     if (event.key === 'Delete') { event.preventDefault(); hideTip(); dialogs.askDelete(kind, id); return; }
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
     event.preventDefault();
@@ -571,6 +582,23 @@
 
   // ---------- undo / redo ----------
 
+  // Runs fn (which redraws the board), then puts the keyboard focus back on the same item or "+ Add" button. Drawing
+  // replaces every element, so without this the focus would drop to the top of the page after Ctrl+Z or Ctrl+Y and
+  // the next Tab would start from the beginning. Undo of a delete may bring the item back; the focus stays put.
+  function keepFocus(fn) {
+    var a = document.activeElement;
+    var inBoard = !!a && a !== document.body && board.contains(a);
+    var kind = inBoard ? a.getAttribute('data-kind') : null;
+    var id = inBoard ? a.getAttribute('data-id') : null;
+    var add = inBoard ? a.getAttribute('data-add') : null;
+    fn();
+    if (kind && id) focusItem(kind, id);
+    else if (add) {
+      var button = board.querySelector('[data-add="' + add + '"]');
+      if (button) button.focus({ preventScroll: true });
+    }
+  }
+
   function undo() {
     if (drag) return;
     var u = undoStep(state.history, state.data);
@@ -578,7 +606,7 @@
     state.history = u.history;
     state.data = u.data;
     hideNotice();
-    draw();
+    keepFocus(draw);
     changed();
   }
   function redo() {
@@ -588,7 +616,7 @@
     state.history = r.history;
     state.data = r.data;
     hideNotice();
-    draw();
+    keepFocus(draw);
     changed();
   }
 
