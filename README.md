@@ -2,7 +2,7 @@
 
 A standalone, single-file HTML tool for planning SAFe epics, features and technical enablers on a roadmap. No server or build step: open the page in a browser.
 
-> **Status:** feature-complete and being prepared for its first release (milestone M8). It shows all three views with drag, resize, undo/redo, editing dialogs (items, funding sources, PI dates) and import/export of JSON files. It saves automatically in your browser and can download a copy of itself with your roadmap built in (Save as HTML) to share. Browser storage is lost if browser data is cleared, so export important work. See [docs/implementation-plan.md](docs/implementation-plan.md).
+> **Status:** feature-complete and released as v0.1.0 (milestone M8). It shows all three views with drag, resize, undo/redo, editing dialogs (items, funding sources, PI dates) and import/export of JSON files. It saves automatically in your browser and can download a copy of itself with your roadmap built in (Save as HTML) to share. Browser storage is lost if browser data is cleared, so export important work. See [docs/implementation-plan.md](docs/implementation-plan.md).
 
 ![The roadmap in the Single PI view](docs/images/01-overview.png)
 
