@@ -259,7 +259,7 @@ Not in M3 (by design): hover tooltips and the need-by connector, selection highl
 ### M4 as built
 
 - **Playwright** (`playwright.config.js`, `tests/e2e/`, `npm run test:e2e` builds first). Chromium, Firefox and WebKit; Edge with `E2E_EDGE=1`.
-- **Storage check** done in all three engines; results and decisions in [storage-findings.md](storage-findings.md). Manual checks in real profiles are still open.
+- **Storage check** done in all three engines; results and decisions in [storage-findings.md](storage-findings.md). Manual checks in real Chrome and Edge profiles passed on 23 December 2026.
 - **Drag and resize.** `drag.js` (pure) turns pointer pixels into whole days for the visible range, decides when a press becomes a drag (more than 4 px sideways; less is a click), and wraps `ops.dragItem` as `dragPreview`, which also reports whether the item changed and the "Shortened to fit PI x" notice. Snapping stays in `pis.js`.
 - **Pointer handling** (`main.js`): the board captures the pointer (`setPointerCapture`), not the bar, because the board is redrawn on every step and the bar element is replaced; the drag keeps working over the toolbar and outside the window. Each step is computed from the dates the drag began with and drawn as a preview; only the drop changes the data. A drop that ends where it began adds no undo step. `pointercancel` drops nothing.
 - **Resize handles** are 7 px areas at each end of epic and feature bars. An edge cut off by the visible range has no handle, since the real edge is off screen. Milestones have none.
