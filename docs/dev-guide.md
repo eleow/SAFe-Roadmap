@@ -12,6 +12,18 @@ Detailed rules for changing the code. `CLAUDE.md` links here; read the section f
 
 More: `tests/README.md`.
 
+## Documentation files made by scripts
+
+Some files in `docs/` are generated from the app's own code, so they cannot drift from what the app does. Each has a test that fails when the file is out of date.
+
+| File | Make it with | Notes |
+|---|---|---|
+| `docs/sample-roadmap.json` | `node scripts/sample-json.js` | The sample roadmap in export format, for trying Import. Checked by `tests/unit/docs.test.js`. |
+| `docs/text-colour-apca.svg` | `node scripts/text-colour-image.js` | Default funding colours with the text colour APCA picks. Checked by `tests/unit/format.test.js`. |
+| `docs/images/*.png` | `npm run build`, then `node scripts/guide-images.js` | The pictures in the user guide, taken from the real built page (needs `npx playwright install chromium`). **Not** part of `npm test`: pictures differ a little between computers (fonts). Pass picture numbers to retake only some, for example `node scripts/guide-images.js 05 08`. |
+
+When the screen changes, run `npm run build`, retake the pictures, look at each one, and commit them. `tests/unit/docs.test.js` checks that every picture the guide shows exists, that the numbered list under each picture has as many points as the picture has circles, and that its links work. If you add or remove a circle in `scripts/guide-images.js`, change the list in `docs/user-guide.md` to match.
+
 ## Modules
 
 - Every `.js` file in `src/app/` must be listed in `src/app/modules.js`, in load order, with `pure: true|false`. A test enforces this.
