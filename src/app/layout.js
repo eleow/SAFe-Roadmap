@@ -172,7 +172,10 @@ function boardControls(pis, view, range, productCount) {
 
 // data: a valid roadmap. view: 'single' | '3pi' | 'product'.
 // startIndex: index of the first visible PI. productCount: how many PIs the product view shows (3 to 12).
-function buildBoard(data, view, startIndex, productCount) {
+// themeId (optional): the theme the board is drawn on. Funding colours are adapted to it (tintColour in themes.js) and
+// the text colour is chosen on the adapted colour, so readability holds in every theme. No theme: colours as stored.
+function buildBoard(data, view, startIndex, productCount, themeId) {
+  function tinted(colour) { return tintColour(themeId, colour); }
   var range = viewRange(data.pis, view, startIndex, productCount);
   var lo = dayNumber(range.start);
   var hi = dayNumber(range.end);
@@ -197,9 +200,9 @@ function buildBoard(data, view, startIndex, productCount) {
   }
   function colourOf(id) {
     for (var i = 0; i < data.fundingSources.length; i++) {
-      if (data.fundingSources[i].id === id) return safeColour(data.fundingSources[i].colour);
+      if (data.fundingSources[i].id === id) return tinted(safeColour(data.fundingSources[i].colour));
     }
-    return safeColour(null);
+    return tinted(safeColour(null));
   }
 
   // header
@@ -299,7 +302,7 @@ function buildBoard(data, view, startIndex, productCount) {
       height: packed.count * BOARD_ROWS.featureStep + BOARD_ROWS.featurePad
     },
     legend: {
-      fundingSources: data.fundingSources.map(function (f) { return { name: f.name, colour: safeColour(f.colour) }; }),
+      fundingSources: data.fundingSources.map(function (f) { return { name: f.name, colour: tinted(safeColour(f.colour)) }; }),
       showStatus: single,
       showSprints: detail
     },

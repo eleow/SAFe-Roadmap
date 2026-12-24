@@ -13,7 +13,7 @@
   --line: #d9dde3; --line2: #b8c0cc; --line3: #d3d9e0;
   --accent: #1f4e8c; --accent-ink: #fff;
   --focus: #1f4e8c; /* keyboard focus ring: APCA Lc 88 on white (the old amber was Lc 35) */
-  --soft: #e8f0fb; --soft-ink: #1f4e8c; --soft-sub: #3b5a85; --yr-bg: #f0f2f5;
+  --soft: #e8f0fb; --soft-ink: #1f4e8c; --link: #1f4e8c; --soft-sub: #3b5a85; --yr-bg: #f0f2f5;
   --ip-bg: #fff1c9; --ip-ink: #7a5200; --ip-line: #e0b84a; --ip-band1: #fff3cf; --ip-band2: #fff9e6;
   --late: #c0392b; --late-ink: #fff;
   --banner-ink: #8a2a1c; --banner-bg: #fdecea; --banner-line: #f0b4ab;
@@ -45,7 +45,7 @@ header h1 { font-size: 16px; margin: 0; text-transform: var(--head-tx); text-sha
 .tabs button { border: 1px solid var(--line); background: var(--panel); padding: 5px 12px; cursor: pointer; font: inherit; color: var(--ink); text-transform: var(--head-tx); }
 .tabs button.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 .tabs button:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
-header select { font: inherit; padding: 4px; }
+header select { font: inherit; padding: 4px; background: var(--panel); color: var(--ink); border: 1px solid var(--line2); border-radius: var(--r-sm); }
 header select:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
 .legend { display: flex; gap: 14px; color: var(--mut); font-size: 12px; flex-wrap: wrap; align-items: center; padding: 6px 16px; background: var(--panel); border-bottom: 1px solid var(--line); }
 .legend b { color: var(--ink); }
@@ -144,8 +144,8 @@ header select:focus-visible { outline: 3px solid var(--focus); outline-offset: 1
 
 /* ---------- add buttons in row labels ---------- */
 .lab .add { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
-.lab .add button { font: inherit; font-size: 11px; font-weight: 400; padding: 1px 6px; border: 1px solid var(--line2); border-radius: var(--r-sm); background: var(--panel); color: var(--soft-ink); cursor: pointer; text-transform: none; }
-.lab .add button:hover { background: var(--soft); }
+.lab .add button { font: inherit; font-size: 11px; font-weight: 400; padding: 1px 6px; border: 1px solid var(--line2); border-radius: var(--r-sm); background: var(--panel); color: var(--link); cursor: pointer; text-transform: none; }
+.lab .add button:hover { background: var(--soft); color: var(--soft-ink); }
 .lab .add button:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
 
 /* ---------- dialogs (ported from the prototype) ---------- */
@@ -189,3 +189,89 @@ dialog button.pri { background: var(--accent); color: var(--accent-ink); border-
 dialog button.pri.danger { background: var(--late); color: var(--late-ink); border-color: var(--late); }
 dialog button.del { color: var(--late); }
 dialog button:focus-visible, dialog input:focus-visible, dialog select:focus-visible, dialog textarea:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
+
+/* =====================================================================================================
+   THEME BLOCKS. Light is the :root block at the top. Each block below overrides only what differs; the
+   id must match an entry in THEMES (themes.js), and a test checks that every theme has its block.
+   ===================================================================================================== */
+
+/* ---------- Dark: cool slate surfaces ---------- */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #12161c; --panel: #1a2029; --panel2: #1f2631;
+  --ink: #e3e8ef; --mut: #98a4b6;
+  --line: #2f3947; --line2: #445063; --line3: #38445a;
+  --accent: #6aa5ff; --accent-ink: #0b1220; --focus: #9cc2ff;
+  --soft: #1e2c45; --soft-ink: #9cc2ff; --link: #9cc2ff; --soft-sub: #8fb0e6; --yr-bg: #222b38;
+  --ip-bg: #3a3014; --ip-ink: #f0cd72; --ip-line: #a8832a; --ip-band1: #3a3014; --ip-band2: #2a2410;
+  --late: #ff6b5b; --late-ink: #1a0b08;
+  --banner-ink: #ffb4a8; --banner-bg: #3a1c18; --banner-line: #6b332b;
+  --notice-ink: #f0cd72; --notice-bg: #2e2810; --notice-line: #5a4a1a;
+  --st-ns: #98a4b6; --st-ip: #6aa5ff; --st-dn: #5be08a;
+  --ty-ink: #e3e8ef; --ty-bg: #1a2029; --ic-bg: #1a2029;
+  --marker: #b6c0cf; --hl: #fff;
+  --bar-edge: #0008; --bar-shadow: 0 1px 2px #0006; --hatch: #ffffff30;
+  --tip-bg: #e3e8ef; --tip-ink: #12161c; --tip-sub: #2f3947; --tip-rule: #12161c44; --tip-warn: #7a4b00; --tip-late: #b3261e;
+  --dlg-line: #445063; --dlg-shadow: 0 10px 40px #000a; --backdrop: #000a;
+}
+
+/* ---------- Terminal: Pip-Boy green phosphor, square corners, monospaced capitals ---------- */
+:root[data-theme="terminal"] {
+  color-scheme: dark;
+  --bg: #050b06; --panel: #09140b; --panel2: #0c1a0e;
+  --ink: #3dff7a; --mut: #28c460;
+  --line: #145a2a; --line2: #1e8a40; --line3: #145a2a;
+  --accent: #3dff7a; --accent-ink: #031006; --focus: #ffcf4a;
+  --soft: #0f2a15; --soft-ink: #7dffa5; --link: #7dffa5; --soft-sub: #3dc46a; --yr-bg: #0c1d10;
+  --ip-bg: #2a2208; --ip-ink: #ffcf4a; --ip-line: #b8901d; --ip-band1: #2a2208; --ip-band2: #171305;
+  --late: #ff5a3c; --late-ink: #1a0500;
+  --banner-ink: #ff8a6e; --banner-bg: #2a0f08; --banner-line: #7a2a1a;
+  --notice-ink: #ffcf4a; --notice-bg: #221b06; --notice-line: #6b5410;
+  --st-ns: #28c460; --st-ip: #ffcf4a; --st-dn: #3dff7a;
+  --ty-ink: #3dff7a; --ty-bg: #031006; --ic-bg: #031006;
+  --marker: #3dff7a; --hl: #eafff0;
+  --bar-edge: #3dff7a; --bar-shadow: 0 0 8px #3dff7a55; --hatch: #ffffff30;
+  --tip-bg: #031006; --tip-ink: #3dff7a; --tip-sub: #28c460; --tip-rule: #3dff7a55; --tip-warn: #ffcf4a; --tip-late: #ff7a5c;
+  --dlg-line: #1e8a40; --dlg-shadow: 0 0 24px #3dff7a33; --backdrop: #000c;
+  --r-xs: 0; --r-sm: 0; --r: 0; --r-tip: 0; --r-lg: 0;
+  --font: 'Lucida Console', 'Courier New', ui-monospace, monospace; --head-tx: uppercase; --glow: 0 0 6px #3dff7a99;
+}
+:root[data-theme="terminal"] body { text-shadow: 0 0 3px #3dff7a66; }
+:root[data-theme="terminal"] .bar, :root[data-theme="terminal"] #tip { text-shadow: none; }
+:root[data-theme="terminal"] h1 { letter-spacing: .08em; }
+:root[data-theme="terminal"] .board { box-shadow: 0 0 18px #3dff7a22 inset; }
+:root[data-theme="terminal"] .tabs button::before { content: "[ "; }
+:root[data-theme="terminal"] .tabs button::after { content: " ]"; }
+:root[data-theme="terminal"] .title-btn:not([hidden])::after { content: "\2588"; margin-left: 4px; animation: crt-blink 1.1s steps(1) infinite; }
+@keyframes crt-blink { 50% { opacity: 0; } }
+/* CRT scanlines and a soft vignette over everything; they never take clicks and give way to high-contrast and reduced-motion settings */
+:root[data-theme="terminal"] body::before, :root[data-theme="terminal"] body::after { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 1000; }
+:root[data-theme="terminal"] body::before { background: repeating-linear-gradient(0deg, #0000 0 2px, #00000030 2px 3px); }
+:root[data-theme="terminal"] body::after { background: radial-gradient(ellipse at center, #0000 60%, #000000a0 100%); }
+@media (prefers-contrast: more) { :root[data-theme="terminal"] body::before, :root[data-theme="terminal"] body::after { display: none; } }
+@media (prefers-reduced-motion: reduce) { :root[data-theme="terminal"] .title-btn::after { animation: none !important; } }
+
+/* ---------- Vault-Tec: atomic-age cream, Vault blue and yellow, chunky outlines ---------- */
+:root[data-theme="vault"] {
+  --bg: #efe6cf; --panel: #faf4e2; --panel2: #f3ead0;
+  --ink: #13285e; --mut: #4f5f8a;
+  --line: #c9bb90; --line2: #13285e; --line3: #c9bb90;
+  --accent: #1a3a99; --accent-ink: #ffd51f; --focus: #b5451f;
+  --soft: #1a3a99; --soft-ink: #ffd51f; --link: #1a3a99; --soft-sub: #f3e3a0; --yr-bg: #e6d9b3;
+  --ip-bg: #ffe27a; --ip-ink: #13285e; --ip-line: #13285e; --ip-band1: #ffe27a; --ip-band2: #fff0b0;
+  --late: #c8321e; --late-ink: #fff;
+  --banner-ink: #8a2a1c; --banner-bg: #f6d9cf; --banner-line: #c8321e;
+  --notice-ink: #13285e; --notice-bg: #ffe9a8; --notice-line: #c9a227;
+  --st-ns: #4f5f8a; --st-ip: #1a3a99; --st-dn: #1e7a4a;
+  --ty-ink: #13285e; --ty-bg: #faf4e2; --ic-bg: #faf4e2;
+  --marker: #13285e; --hl: #13285e;
+  --bar-edge: #13285e; --bar-shadow: 2px 2px 0 #13285e; --hatch: #ffffff40;
+  --tip-bg: #13285e; --tip-ink: #ffd51f; --tip-sub: #f3e3a0; --tip-rule: #ffd51f66; --tip-warn: #ffe27a; --tip-late: #ff9a88;
+  --dlg-line: #13285e; --dlg-shadow: 5px 5px 0 #13285e; --backdrop: #13285e66;
+  --r-xs: 3px; --r-sm: 4px; --r: 6px; --r-tip: 8px; --r-lg: 12px;
+  --font: 'Trebuchet MS', 'Gill Sans', Verdana, sans-serif; --head-tx: uppercase;
+}
+:root[data-theme="vault"] h1 { letter-spacing: .08em; }
+:root[data-theme="vault"] .board { border-width: 2px; box-shadow: 4px 4px 0 var(--line2); }
+:root[data-theme="vault"] .bar { border-width: 2px; }
+:root[data-theme="vault"] dialog { border-width: 2px; }

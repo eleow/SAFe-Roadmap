@@ -13,11 +13,12 @@ const html = build();
 test('output is a complete, single, self-contained HTML document', () => {
   assert.match(html, /^<!DOCTYPE html>/);
   assert.match(html, /<\/html>\s*$/);
-  // Outside the code itself: the code script and the built-in data block, nothing else.
+  // Outside the code itself: the code script, the built-in data block and the tiny theme-boot script (it sets the
+  // theme before the first paint), nothing else.
   const page = html.replace(/<script>\n[\s\S]*\n<\/script>/, '<script></script>');
   assert.equal((page.match(/<script>/g) || []).length, 1, 'exactly one code <script>');
-  assert.equal((page.match(/<script\b/g) || []).length, 2, 'the code script and the built-in data block');
-  assert.equal((page.match(/<\/script>/g) || []).length, 2, 'two </script>');
+  assert.equal((page.match(/<script\b/g) || []).length, 3, 'the code script, the built-in data block and the theme-boot script');
+  assert.equal((page.match(/<\/script>/g) || []).length, 3, 'three </script>');
   assert.equal((html.match(/<style\b/g) || []).length, 1, 'exactly one <style>');
 });
 
