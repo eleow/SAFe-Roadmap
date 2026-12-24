@@ -65,3 +65,4 @@ Shape of the data stored in localStorage and in exported JSON (stored compact, e
 | `safeRoadmap.v1` (released file) or `safeRoadmap.v1:<fileId>` (a Save as HTML copy) | The roadmap, in the format above |
 | the same key plus `.broken` | Saved text that could not be read, set aside before anything else is saved |
 | the same key plus `.view` | `{ view, startIndex, productCount }` (not exported) |
+| `safeRoadmap.theme` | The chosen theme id (for example `terminal`). One per browser, shared by every roadmap file; never exported and never part of the roadmap |

@@ -58,6 +58,17 @@ One dataset shown at three zoom levels. Each view starts at a chosen PI.
 - Funding source is edited in the edit dialog, not by dragging. A source in use cannot be removed.
 - **Status** (not started, in progress, done, at risk) is shown as an icon, **only in the Single PI view**.
 
+## Themes
+
+Decided 24 December 2026.
+
+- Four themes: **Light** (the original look), **Dark**, **Terminal** (Pip-Boy green phosphor: monospaced capitals, square corners, glow, optional CRT scanlines that give way to the high-contrast setting) and **Vault-Tec** (atomic-age cream, blue and yellow, thick outlines). The Theme picker is in the header.
+- **Expandable:** a theme is one entry in `src/app/themes.js` plus one `:root[data-theme="id"]` block at the end of `styles.css`. Every colour, radius and font in `styles.css` is a CSS variable, so no other code changes. Tests fail if a listed theme has no CSS block.
+- **Remembered per browser** (key `safeRoadmap.theme`), never in the roadmap, its export or a Save as HTML copy. Until a theme is chosen the page follows the system light or dark setting, live. A saved theme that no longer exists is ignored.
+- **Funding colours are tinted per theme** (hue kept, lightness and saturation moved into the theme's range) so they suit the surface; the stored colour is untouched and the text colour is chosen by APCA on the tinted colour, so the Lc 54 minimum holds in every theme. Fill colour still means funding source only.
+- **Printing always uses Light.**
+- The theme is applied by a tiny script in the page head before the first paint, so there is no flash of the wrong theme.
+
 ## Interaction
 
 - All items are draggable: epics move by whole PIs, features snap to sprints in the Single PI view and to weeks in the 3-PI and Product views, milestones by day.
