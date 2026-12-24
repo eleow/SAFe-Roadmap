@@ -1,63 +1,90 @@
 /* Global styles. Inlined into dist/safe-roadmap.html by scripts/build.js.
-   Ported from the approved prototype (src/ui-prototype/index.html). */
-:root { --ink: #1f2933; --mut: #6b7684; --line: #d9dde3; --lab: 140px; --focus: #1f4e8c; } /* keyboard focus ring: APCA Lc 88 on white (the old amber was Lc 35) */
+   Ported from the approved prototype (src/ui-prototype/index.html).
+
+   THEMES: no colour, radius or font is written directly in a rule below; every one is a variable. The block
+   straight after this comment is the Light theme and also the fallback for any variable a theme leaves out.
+   Another theme is a `:root[data-theme="id"] { ... }` block in the THEME BLOCKS section at the end of this file
+   plus one entry in src/app/themes.js. The funding-source colours are NOT here: they come from the data and go through the theme's
+   tint function in JavaScript. */
+:root {
+  color-scheme: light;
+  --bg: #f4f6f8; --panel: #fff; --panel2: #fafbfc;
+  --ink: #1f2933; --mut: #6b7684;
+  --line: #d9dde3; --line2: #b8c0cc; --line3: #d3d9e0;
+  --accent: #1f4e8c; --accent-ink: #fff;
+  --focus: #1f4e8c; /* keyboard focus ring: APCA Lc 88 on white (the old amber was Lc 35) */
+  --soft: #e8f0fb; --soft-ink: #1f4e8c; --soft-sub: #3b5a85; --yr-bg: #f0f2f5;
+  --ip-bg: #fff1c9; --ip-ink: #7a5200; --ip-line: #e0b84a; --ip-band1: #fff3cf; --ip-band2: #fff9e6;
+  --late: #c0392b; --late-ink: #fff;
+  --banner-ink: #8a2a1c; --banner-bg: #fdecea; --banner-line: #f0b4ab;
+  --notice-ink: #7a5200; --notice-bg: #fff8e1; --notice-line: #f0d58a;
+  --st-ns: #6b7684; --st-ip: #2f6fd0; --st-dn: #1e8449;
+  --ty-ink: #333; --ty-bg: #fff; --ic-bg: #fff;
+  --marker: #555; --hl: #111;
+  --bar-edge: #0003; --bar-shadow: 0 1px 2px #0002; --hatch: #ffffff38;
+  --tip-bg: #111; --tip-ink: #fff; --tip-sub: #e4e7eb; --tip-rule: #ffffff44; --tip-warn: #ffd27a; --tip-late: #ff8a80;
+  --dlg-line: #aab; --dlg-shadow: 0 10px 40px #0005; --backdrop: #0004;
+  --r-xs: 2px; --r-sm: 3px; --r: 4px; --r-tip: 5px; --r-lg: 8px;
+  --font: 'Segoe UI', Arial, sans-serif; --head-tx: none; --glow: none;
+  --lab: 140px;
+}
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 /* always reserve the vertical scrollbar, so the board's width never changes when the page gets taller
    (a width change would change how names wrap and force the lanes to be fitted again) */
 html { overflow-y: scroll; }
-body { font: 13px/1.35 'Segoe UI', Arial, sans-serif; color: var(--ink); margin: 0; background: #f4f6f8; }
+body { font: 13px/1.35 var(--font); color: var(--ink); margin: 0; background: var(--bg); }
 
 /* ---------- header, tabs, legend ---------- */
-header { padding: 10px 16px; background: #fff; border-bottom: 1px solid var(--line); display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
-header h1 { font-size: 16px; margin: 0; }
-.title-btn { font: inherit; font-weight: 700; color: inherit; background: none; border: 1px solid transparent; padding: 2px 6px; margin: -3px -7px; cursor: text; border-radius: 3px; }
+header { padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--line); display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+header h1 { font-size: 16px; margin: 0; text-transform: var(--head-tx); text-shadow: var(--glow); }
+.title-btn { font: inherit; font-weight: 700; color: inherit; text-transform: inherit; background: none; border: 1px solid transparent; padding: 2px 6px; margin: -3px -7px; cursor: text; border-radius: var(--r-sm); }
 .title-btn:hover { border-color: var(--line); }
 .title-btn:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
 #title-input { font: inherit; font-weight: 700; width: 320px; max-width: 60vw; padding: 2px 6px; }
-.tabs button { border: 1px solid var(--line); background: #fff; padding: 5px 12px; cursor: pointer; font: inherit; color: var(--ink); }
-.tabs button.on { background: #1f4e8c; color: #fff; border-color: #1f4e8c; }
+.tabs button { border: 1px solid var(--line); background: var(--panel); padding: 5px 12px; cursor: pointer; font: inherit; color: var(--ink); text-transform: var(--head-tx); }
+.tabs button.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 .tabs button:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
 header select { font: inherit; padding: 4px; }
 header select:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
-.legend { display: flex; gap: 14px; color: var(--mut); font-size: 12px; flex-wrap: wrap; align-items: center; padding: 6px 16px; background: #fff; border-bottom: 1px solid var(--line); }
+.legend { display: flex; gap: 14px; color: var(--mut); font-size: 12px; flex-wrap: wrap; align-items: center; padding: 6px 16px; background: var(--panel); border-bottom: 1px solid var(--line); }
 .legend b { color: var(--ink); }
-.legend .sw { display: inline-block; width: 12px; height: 12px; border-radius: 2px; vertical-align: -2px; margin-right: 3px; border: 1px solid #0003; }
+.legend .sw { display: inline-block; width: 12px; height: 12px; border-radius: var(--r-xs); vertical-align: -2px; margin-right: 3px; border: 1px solid var(--bar-edge); }
 .legend .muted { font-style: italic; }
-.legend .legend-ip { position: static; display: inline-block; padding: 0 6px; border: 1px solid #e0b84a; }
+.legend .legend-ip { position: static; display: inline-block; padding: 0 6px; border: 1px solid var(--ip-line); }
 .note { padding: 8px 16px; color: var(--mut); font-size: 12px; }
-#banner { color: #8a2a1c; background: #fdecea; border-bottom: 1px solid #f0b4ab; }
+#banner { color: var(--banner-ink); background: var(--banner-bg); border-bottom: 1px solid var(--banner-line); }
 #banner p { margin: 2px 0; }
-#banner button { font: inherit; margin-left: 6px; padding: 1px 8px; cursor: pointer; border: 1px solid var(--line); background: #fff; color: var(--ink); border-radius: 3px; }
+#banner button { font: inherit; margin-left: 6px; padding: 1px 8px; cursor: pointer; border: 1px solid var(--line); background: var(--panel); color: var(--ink); border-radius: var(--r-sm); }
 #banner button:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
-.notice { color: #7a5200; background: #fff8e1; border-bottom: 1px solid #f0d58a; }
+.notice { color: var(--notice-ink); background: var(--notice-bg); border-bottom: 1px solid var(--notice-line); }
 .history { display: flex; gap: 4px; margin-left: auto; }
-.history button { border: 1px solid var(--line); background: #fff; padding: 4px 10px; cursor: pointer; font: inherit; color: var(--ink); border-radius: 3px; }
+.history button { border: 1px solid var(--line); background: var(--panel); padding: 4px 10px; cursor: pointer; font: inherit; color: var(--ink); border-radius: var(--r-sm); text-transform: var(--head-tx); }
 .history button:disabled { opacity: .45; cursor: default; }
 .history button:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
 
 /* ---------- board ---------- */
-.board { margin: 8px 16px 24px; background: #fff; border: 1px solid var(--line); position: relative; user-select: none; display: block; overflow: hidden; }
+.board { margin: 8px 16px 24px; background: var(--panel); border: 1px solid var(--line); position: relative; user-select: none; display: block; overflow: hidden; }
 .row { display: flex; border-bottom: 1px solid var(--line); position: relative; }
-.lab { width: var(--lab); flex: none; padding: 8px; font-weight: 600; background: #fafbfc; border-right: 1px solid var(--line); font-size: 12px; }
+.lab { width: var(--lab); flex: none; padding: 8px; font-weight: 600; background: var(--panel2); border-right: 1px solid var(--line); font-size: 12px; text-transform: var(--head-tx); }
 .lab small { display: block; font-weight: 400; color: var(--mut); }
 .track { flex: 1; position: relative; overflow: hidden; min-width: 0; }
 .track.vis { overflow: visible; }
 .strip { position: relative; }
-.pt { position: absolute; top: 0; bottom: 0; border-left: 2px solid #b8c0cc; pointer-events: none; }
-.pt.sp { border-left: 1px dashed #d3d9e0; }
-.yr { position: absolute; top: 0; height: 22px; text-align: center; font-weight: 700; padding: 3px; background: #f0f2f5; border-left: 2px solid #b8c0cc; overflow: hidden; white-space: nowrap; }
+.pt { position: absolute; top: 0; bottom: 0; border-left: 2px solid var(--line2); pointer-events: none; }
+.pt.sp { border-left: 1px dashed var(--line3); }
+.yr { position: absolute; top: 0; height: 22px; text-align: center; font-weight: 700; padding: 3px; background: var(--yr-bg); border-left: 2px solid var(--line2); overflow: hidden; white-space: nowrap; }
 .cell { position: absolute; text-align: center; padding: 5px 0; border-left: 1px solid var(--line); font-size: 12px; overflow: hidden; white-space: nowrap; }
 .cell.wk { font-size: 11px; color: var(--mut); padding: 3px 0; }
-.cell.sp { font-size: 11px; color: var(--mut); padding: 3px 0; background: #fafbfc; }
-.cell.sp.ip { background: #fff1c9; color: #7a5200; font-weight: 700; }
-.ipband { position: absolute; top: 0; bottom: 0; background: repeating-linear-gradient(135deg, #fff3cf 0 6px, #fff9e6 6px 12px); border-left: 2px solid #e0b84a; pointer-events: none; }
-.pib { position: absolute; top: 0; bottom: 0; text-align: center; padding: 7px 0; font-weight: 700; background: #e8f0fb; color: #1f4e8c; border-left: 2px solid #b8c0cc; border-right: 2px solid #b8c0cc; overflow: hidden; white-space: nowrap; }
-.pib small { display: block; font-weight: 400; color: #3b5a85; font-size: 11px; }
+.cell.sp { font-size: 11px; color: var(--mut); padding: 3px 0; background: var(--panel2); }
+.cell.sp.ip { background: var(--ip-bg); color: var(--ip-ink); font-weight: 700; }
+.ipband { position: absolute; top: 0; bottom: 0; background: repeating-linear-gradient(135deg, var(--ip-band1) 0 6px, var(--ip-band2) 6px 12px); border-left: 2px solid var(--ip-line); pointer-events: none; }
+.pib { position: absolute; top: 0; bottom: 0; text-align: center; padding: 7px 0; font-weight: 700; background: var(--soft); color: var(--soft-ink); border-left: 2px solid var(--line2); border-right: 2px solid var(--line2); overflow: hidden; white-space: nowrap; text-transform: var(--head-tx); text-shadow: var(--glow); }
+.pib small { display: block; font-weight: 400; color: var(--soft-sub); font-size: 11px; text-transform: none; }
 .empty { position: absolute; left: 8px; top: 8px; color: var(--mut); font-style: italic; font-size: 12px; }
 
 /* ---------- items ---------- */
-.bar { position: absolute; height: 28px; border-radius: 4px; font-size: 12px; padding: 5px 10px 5px 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border: 1px solid #0003; box-shadow: 0 1px 2px #0002; }
+.bar { position: absolute; height: 28px; border-radius: var(--r); font-size: 12px; padding: 5px 10px 5px 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border: 1px solid var(--bar-edge); box-shadow: var(--bar-shadow); }
 /* Feature and enabler names are never cut short: they wrap, and the bar grows to fit. main.js measures the
    bars and moves the lanes so a taller bar never overlaps the one below. */
 .bar.feat { height: auto; min-height: 28px; white-space: normal; overflow-wrap: anywhere; word-break: normal; text-overflow: clip; }
@@ -67,16 +94,16 @@ header select:focus-visible { outline: 3px solid var(--focus); outline-offset: 1
 .bar.feat.compact { padding-left: 4px; padding-right: 4px; white-space: nowrap; overflow: hidden; }
 .bar.feat.compact .ty { margin-right: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; vertical-align: top; }
 .bar.feat.compact .rest { display: none; }
-.bar.T { background-image: repeating-linear-gradient(45deg, #ffffff38 0 1px, #0000 1px 7px), repeating-linear-gradient(-45deg, #ffffff38 0 1px, #0000 1px 7px); }
-.ic { display: inline-block; width: 15px; height: 15px; line-height: 15px; text-align: center; border-radius: 50%; font-size: 10px; font-weight: 700; margin-right: 5px; background: #fff; vertical-align: 1px; }
-.ic.ns { color: #6b7684; border: 1px solid #6b7684; }
-.ic.ip { color: #2f6fd0; border: 1px solid #2f6fd0; }
-.ic.dn { color: #1e8449; border: 1px solid #1e8449; }
-.ic.ar { color: #fff; background: #c0392b; border: 1px solid #c0392b; }
-.ty { display: inline-block; font-weight: 700; font-size: 10px; border: 1px solid #333; border-radius: 3px; padding: 0 3px; margin-right: 4px; color: #333; background: #fff; }
+.bar.T { background-image: repeating-linear-gradient(45deg, var(--hatch) 0 1px, #0000 1px 7px), repeating-linear-gradient(-45deg, var(--hatch) 0 1px, #0000 1px 7px); }
+.ic { display: inline-block; width: 15px; height: 15px; line-height: 15px; text-align: center; border-radius: 50%; font-size: 10px; font-weight: 700; margin-right: 5px; background: var(--ic-bg); vertical-align: 1px; }
+.ic.ns { color: var(--st-ns); border: 1px solid var(--st-ns); }
+.ic.ip { color: var(--st-ip); border: 1px solid var(--st-ip); }
+.ic.dn { color: var(--st-dn); border: 1px solid var(--st-dn); }
+.ic.ar { color: var(--late-ink); background: var(--late); border: 1px solid var(--late); }
+.ty { display: inline-block; font-weight: 700; font-size: 10px; border: 1px solid var(--ty-ink); border-radius: var(--r-sm); padding: 0 3px; margin-right: 4px; color: var(--ty-ink); background: var(--ty-bg); }
 /* the LATE tag on a bar; scoped to .bar so it can never restyle the need-by triangle (.nb.late) */
-.bar .late { background: #c0392b; color: #fff; font-size: 10px; font-weight: 700; padding: 1px 5px; border-radius: 3px; margin-left: 8px; border: 1px solid #fff; }
-.ipw { display: inline-block; background: #fff1c9; color: #7a5200; border: 1px solid #e0b84a; font-size: 10px; font-weight: 700; padding: 0 4px; border-radius: 3px; margin-left: 8px; }
+.bar .late { background: var(--late); color: var(--late-ink); font-size: 10px; font-weight: 700; padding: 1px 5px; border-radius: var(--r-sm); margin-left: 8px; border: 1px solid var(--late-ink); }
+.ipw { display: inline-block; background: var(--ip-bg); color: var(--ip-ink); border: 1px solid var(--ip-line); font-size: 10px; font-weight: 700; padding: 0 4px; border-radius: var(--r-sm); margin-left: 8px; }
 .legend .ipw { margin-left: 0; }
 
 /* ---------- milestones and need-by markers ---------- */
@@ -84,11 +111,11 @@ header select:focus-visible { outline: 3px solid var(--focus); outline-offset: 1
 /* a milestone near an edge keeps its label inside the board instead of spilling out */
 .ms.edge-end span { left: auto; right: -8px; text-align: right; }
 .ms.edge-start span { left: -8px; text-align: left; }
-.ms b.d { display: block; width: 16px; height: 16px; background: #555; transform: rotate(45deg); margin: 0 0 0 -8px; border-radius: 2px; }
-.ms.dl b.d { background: #fff; border: 3px solid #555; }
+.ms b.d { display: block; width: 16px; height: 16px; background: var(--marker); transform: rotate(45deg); margin: 0 0 0 -8px; border-radius: var(--r-xs); }
+.ms.dl b.d { background: var(--panel); border: 3px solid var(--marker); }
 .ms span { position: absolute; top: 22px; left: -55px; width: 110px; text-align: center; font-size: 11px; line-height: 1.15; }
-.nb { position: absolute; width: 0; height: 0; border-left: 6px solid transparent; border-right: 6px solid transparent; border-top: 10px solid #555; margin-left: -6px; z-index: 6; }
-.nb.late { border-top-color: #c0392b; }
+.nb { position: absolute; width: 0; height: 0; border-left: 6px solid transparent; border-right: 6px solid transparent; border-top: 10px solid var(--marker); margin-left: -6px; z-index: 6; }
+.nb.late { border-top-color: var(--late); }
 
 /* ---------- dragging and resizing ---------- */
 .bar, .ms { cursor: grab; touch-action: none; }
@@ -97,51 +124,51 @@ header select:focus-visible { outline: 3px solid var(--focus); outline-offset: 1
 .bar .h.he { right: 0; }
 .board.dragging, .board.dragging * { cursor: grabbing !important; }
 .board.resizing, .board.resizing * { cursor: ew-resize !important; }
-.bar.dragging { outline: 2px solid #1f4e8c; outline-offset: 1px; z-index: 5; }
-.ms.dragging b.d { outline: 2px solid #1f4e8c; outline-offset: 2px; }
+.bar.dragging { outline: 2px solid var(--accent); outline-offset: 1px; z-index: 5; }
+.ms.dragging b.d { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* ---------- highlight, tooltip, need-by connector, keyboard focus ---------- */
 .dim { opacity: .18; }
-.hl { outline: 3px solid #111; outline-offset: 1px; z-index: 5; }
-.ms.hl b.d { outline: 3px solid #111; outline-offset: 2px; }
+.hl { outline: 3px solid var(--hl); outline-offset: 1px; z-index: 5; }
+.ms.hl b.d { outline: 3px solid var(--hl); outline-offset: 2px; }
 .bar:focus-visible, .ms:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; z-index: 6; }
 .ms:focus-visible { outline: none; }
 .ms:focus-visible b.d { outline: 3px solid var(--focus); outline-offset: 2px; }
 .overlay { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; z-index: 20; overflow: visible; }
-.connector { fill: none; stroke: #555; stroke-width: 2; stroke-dasharray: 5 4; }
-.connector.late { stroke: #c0392b; }
-#tip { position: fixed; background: #111; color: #fff; padding: 6px 9px; border-radius: 5px; font-size: 12px; pointer-events: none; z-index: 99; max-width: 300px; }
-#tip .tdesc { margin-top: 5px; padding-top: 5px; border-top: 1px solid #ffffff44; white-space: pre-line; color: #e4e7eb; }
-#tip .warn { color: #ffd27a; }
-#tip .warn-late { color: #ff8a80; }
+.connector { fill: none; stroke: var(--marker); stroke-width: 2; stroke-dasharray: 5 4; }
+.connector.late { stroke: var(--late); }
+#tip { position: fixed; background: var(--tip-bg); color: var(--tip-ink); padding: 6px 9px; border-radius: var(--r-tip); font-size: 12px; pointer-events: none; z-index: 99; max-width: 300px; }
+#tip .tdesc { margin-top: 5px; padding-top: 5px; border-top: 1px solid var(--tip-rule); white-space: pre-line; color: var(--tip-sub); }
+#tip .warn { color: var(--tip-warn); }
+#tip .warn-late { color: var(--tip-late); }
 
 /* ---------- add buttons in row labels ---------- */
 .lab .add { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
-.lab .add button { font: inherit; font-size: 11px; font-weight: 400; padding: 1px 6px; border: 1px solid #b8c0cc; border-radius: 3px; background: #fff; color: #1f4e8c; cursor: pointer; }
-.lab .add button:hover { background: #e8f0fb; }
+.lab .add button { font: inherit; font-size: 11px; font-weight: 400; padding: 1px 6px; border: 1px solid var(--line2); border-radius: var(--r-sm); background: var(--panel); color: var(--soft-ink); cursor: pointer; text-transform: none; }
+.lab .add button:hover { background: var(--soft); }
 .lab .add button:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
 
 /* ---------- dialogs (ported from the prototype) ---------- */
-dialog { border: 1px solid #aab; border-radius: 8px; padding: 0; width: 480px; max-width: calc(100vw - 24px); box-shadow: 0 10px 40px #0005; color: var(--ink); }
-dialog::backdrop { background: #0004; }
+dialog { border: 1px solid var(--dlg-line); border-radius: var(--r-lg); padding: 0; width: 480px; max-width: calc(100vw - 24px); box-shadow: var(--dlg-shadow); color: var(--ink); background: var(--panel); font-family: var(--font); }
+dialog::backdrop { background: var(--backdrop); }
 dialog form { padding: 16px; display: grid; gap: 10px; }
-dialog h2 { margin: 0; font-size: 15px; overflow-wrap: anywhere; }
+dialog h2 { margin: 0; font-size: 15px; overflow-wrap: anywhere; text-transform: var(--head-tx); text-shadow: var(--glow); }
 dialog label { display: grid; gap: 3px; font-size: 12px; color: var(--mut); }
-dialog input, dialog select, dialog textarea { font: inherit; padding: 5px; border: 1px solid #b8c0cc; border-radius: 4px; color: var(--ink); min-width: 0; }
+dialog input, dialog select, dialog textarea { font: inherit; padding: 5px; border: 1px solid var(--line2); border-radius: var(--r); color: var(--ink); background: var(--panel); min-width: 0; }
 dialog textarea { resize: vertical; min-height: 54px; }
-dialog input[aria-invalid="true"] { border-color: #c0392b; }
+dialog input[aria-invalid="true"] { border-color: var(--late); }
 dialog .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 dialog fieldset.chk { border: 0; padding: 0; margin: 0; display: flex; gap: 6px 12px; flex-wrap: wrap; }
 dialog fieldset.chk legend { font-size: 12px; color: var(--mut); padding: 0; margin-bottom: 3px; }
 dialog fieldset.chk label { display: flex; gap: 4px; align-items: center; color: var(--ink); }
 dialog .hd { font-size: 12px; color: var(--mut); }
 dialog .linked { font-size: 12px; overflow-wrap: anywhere; }
-dialog .hint { font-size: 12px; color: #1f4e8c; background: #e8f0fb; padding: 5px 8px; border-radius: 4px; }
-dialog .hint.warn { background: #fff1c9; color: #7a5200; }
-dialog .err { color: #c0392b; font-size: 12px; }
+dialog .hint { font-size: 12px; color: var(--soft-ink); background: var(--soft); padding: 5px 8px; border-radius: var(--r); }
+dialog .hint.warn { background: var(--ip-bg); color: var(--ip-ink); }
+dialog .err { color: var(--late); font-size: 12px; }
 dialog .err:empty { display: none; }
 dialog ul.errs, dialog ul#confirm-lines { margin: 0; padding-left: 18px; font-size: 12px; }
-dialog ul.errs { color: #c0392b; }
+dialog ul.errs { color: var(--late); }
 dialog ul.errs:empty { display: none; }
 dialog .fsrows { display: grid; gap: 6px; max-height: 50vh; overflow-y: auto; }
 dialog .fsrow { display: grid; grid-template-columns: 1fr 44px auto; gap: 6px; align-items: center; }
@@ -157,8 +184,8 @@ dialog ul.errs.shown { max-height: 40vh; overflow-y: auto; overflow-wrap: anywhe
 dialog button:disabled { opacity: .45; cursor: default; }
 dialog .btns { display: flex; gap: 8px; justify-content: flex-end; }
 dialog .btns .gap, dialog button.del { margin-right: auto; }
-dialog button { padding: 6px 14px; border: 1px solid #b8c0cc; background: #fff; border-radius: 4px; cursor: pointer; font: inherit; }
-dialog button.pri { background: #1f4e8c; color: #fff; border-color: #1f4e8c; }
-dialog button.pri.danger { background: #c0392b; border-color: #c0392b; }
-dialog button.del { color: #c0392b; }
+dialog button { padding: 6px 14px; border: 1px solid var(--line2); background: var(--panel); color: var(--ink); border-radius: var(--r); cursor: pointer; font: inherit; text-transform: var(--head-tx); }
+dialog button.pri { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+dialog button.pri.danger { background: var(--late); color: var(--late-ink); border-color: var(--late); }
+dialog button.del { color: var(--late); }
 dialog button:focus-visible, dialog input:focus-visible, dialog select:focus-visible, dialog textarea:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
