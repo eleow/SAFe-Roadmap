@@ -29,7 +29,7 @@ test('first visit follows the system setting, live, until a theme is chosen', as
 test('the picker lists every theme and each one applies', async ({ page }) => {
   await open(page);
   const ids = await page.$$eval('#theme-select option', (o) => o.map((x) => x.value));
-  expect(ids).toEqual(['light', 'dark', 'terminal', 'vault']);
+  expect(ids).toEqual(['light', 'dark', 'terminal', 'atomic']);
   for (const id of ids) {
     await page.selectOption('#theme-select', id);
     expect(await theme(page)).toBe(id);
@@ -64,13 +64,13 @@ test('a saved theme that no longer exists falls back to the system setting', asy
 });
 
 test('the theme is applied before the page code runs (no flash of the wrong theme)', async ({ page }) => {
-  await page.addInitScript((k) => localStorage.setItem(k, 'vault'), THEME_KEY);
+  await page.addInitScript((k) => localStorage.setItem(k, 'atomic'), THEME_KEY);
   await page.emulateMedia({ colorScheme: 'light' });
   await page.addInitScript(() => {
     document.addEventListener('DOMContentLoaded', () => { window.__themeAtLoad = document.documentElement.getAttribute('data-theme'); });
   });
   await page.goto(PAGE);
-  expect(await page.evaluate(() => window.__themeAtLoad)).toBe('vault');
+  expect(await page.evaluate(() => window.__themeAtLoad)).toBe('atomic');
 });
 
 test('funding colours are tinted for Terminal and the stored colours are untouched', async ({ page }) => {
@@ -90,7 +90,7 @@ test('funding colours are tinted for Terminal and the stored colours are untouch
 
 test('the keyboard focus ring is drawn in every theme and differs from the surface it sits on', async ({ page }) => {
   await open(page);
-  for (const id of ['light', 'dark', 'terminal', 'vault']) {
+  for (const id of ['light', 'dark', 'terminal', 'atomic']) {
     await page.selectOption('#theme-select', id);
     await page.focus('#undo, #import-btn');
     await page.focus('#import-btn');

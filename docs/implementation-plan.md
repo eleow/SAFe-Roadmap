@@ -444,7 +444,7 @@ Review notes from the close-out:
 15. **End-to-end tests use Playwright** as a dev dependency, run with `npm run test:e2e`; `npm test` stays dependency-free (section 9).
 16. **Releases are GitHub releases** with the compiled `safe-roadmap.html` attached, containing no built-in data. Save as HTML copies are for sharing one user's roadmap with other users and are never part of a release.
 17. **Safari is not a supported browser for now** (decided 21 December 2026; see 12.4). The M7 cross-browser pass and the manual storage checks cover Chrome and Edge.
-18. **Themes** (24 December 2026): Light, Dark, Terminal and Atomic (ids `terminal` and `vault`). The choice is a per-browser preference (`safeRoadmap.theme`), never part of the roadmap. A theme is one entry in `themes.js` plus one CSS block; funding colours are tinted per theme in `layout.js`. Printing uses Light. Details: requirements.md "Themes".
+18. **Themes** (24 December 2026): Light, Dark, Terminal and Atomic. The choice is a per-browser preference (`safeRoadmap.theme`), never part of the roadmap. A theme is one entry in `themes.js` plus one CSS block; funding colours are tinted per theme in `layout.js`. Printing uses Light. Details: requirements.md "Themes".
 
 ### 12.2 Sprint definition
 

@@ -22,7 +22,7 @@ test('every theme has an id, a label and (except Light) a CSS block, so a new th
 
 test('resolveTheme uses a saved known theme, otherwise follows the system setting', () => {
   assert.equal(M.resolveTheme('terminal', false), 'terminal');
-  assert.equal(M.resolveTheme('vault', true), 'vault');
+  assert.equal(M.resolveTheme('atomic', true), 'atomic');
   assert.equal(M.resolveTheme(null, false), 'light');
   assert.equal(M.resolveTheme(null, true), 'dark');
   assert.equal(M.resolveTheme('no-such-theme', true), 'dark');
@@ -38,7 +38,7 @@ test('the storage key is global, not tied to a roadmap file', () => {
 
 test('tintColour keeps hue, moves lightness into the theme range, and leaves Light alone', () => {
   assert.equal(M.tintColour('light', '#2f6fd0'), '#2f6fd0');
-  assert.equal(M.tintColour('vault', '#2f6fd0'), '#2f6fd0');
+  assert.equal(M.tintColour('atomic', '#2f6fd0'), '#2f6fd0');
   assert.equal(M.tintColour(undefined, '#2f6fd0'), '#2f6fd0');
   assert.equal(M.tintColour('no-such-theme', '#2f6fd0'), '#2f6fd0');
   assert.equal(M.tintColour('terminal', 'not a colour'), 'not a colour');

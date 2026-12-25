@@ -18,7 +18,7 @@ var THEMES = [
   { id: 'light', label: 'Light' },
   { id: 'dark', label: 'Dark', tint: { sat: [0.35, 0.85], light: [0.42, 0.66] } },
   { id: 'terminal', label: 'Terminal', tint: { sat: [0.6, 0.85], light: [0.26, 0.38] } },
-  { id: 'vault', label: 'Atomic' }
+  { id: 'atomic', label: 'Atomic' }
 ];
 
 function findTheme(id) {

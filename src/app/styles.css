@@ -251,8 +251,8 @@ dialog button:focus-visible, dialog input:focus-visible, dialog select:focus-vis
 @media (prefers-contrast: more) { :root[data-theme="terminal"] body::before, :root[data-theme="terminal"] body::after { display: none; } }
 @media (prefers-reduced-motion: reduce) { :root[data-theme="terminal"] .title-btn::after { animation: none !important; } }
 
-/* ---------- Atomic (id "vault"): Vault-Tec-style cream, Vault blue and yellow, chunky outlines ---------- */
-:root[data-theme="vault"] {
+/* ---------- Atomic: Vault-Tec-style cream, Vault blue and yellow, chunky outlines ---------- */
+:root[data-theme="atomic"] {
   --bg: #efe6cf; --panel: #faf4e2; --panel2: #f3ead0;
   --ink: #13285e; --mut: #4f5f8a;
   --line: #c9bb90; --line2: #13285e; --line3: #c9bb90;
@@ -271,7 +271,7 @@ dialog button:focus-visible, dialog input:focus-visible, dialog select:focus-vis
   --r-xs: 3px; --r-sm: 4px; --r: 6px; --r-tip: 8px; --r-lg: 12px;
   --font: 'Trebuchet MS', 'Gill Sans', Verdana, sans-serif; --head-tx: uppercase;
 }
-:root[data-theme="vault"] h1 { letter-spacing: .08em; }
-:root[data-theme="vault"] .board { border-width: 2px; box-shadow: 4px 4px 0 var(--line2); }
-:root[data-theme="vault"] .bar { border-width: 2px; }
-:root[data-theme="vault"] dialog { border-width: 2px; }
+:root[data-theme="atomic"] h1 { letter-spacing: .08em; }
+:root[data-theme="atomic"] .board { border-width: 2px; box-shadow: 4px 4px 0 var(--line2); }
+:root[data-theme="atomic"] .bar { border-width: 2px; }
+:root[data-theme="atomic"] dialog { border-width: 2px; }
