@@ -17,6 +17,7 @@ A single self-contained HTML SAFe roadmap tool (no backend, no external dependen
 ## Always
 
 - `npm test` must pass before committing.
+- A new theme: one entry in `themes.js` and one `:root[data-theme="id"]` block at the end of `styles.css`; no colour, radius or font is written directly in a rule.
 - All edits through `ops.js`; all user text through `escapeHtml()`; every `src/app/*.js` listed in `modules.js`.
 - Type letters are **F** (Feature) and **T** (Technical enabler), never "E". Fill colour means funding source only.
 - British English in UI text and docs. Never commit `.claude/settings.local.json` or "Save as HTML" copies.

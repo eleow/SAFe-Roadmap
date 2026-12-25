@@ -16,6 +16,7 @@ module.exports = [
   { file: 'serialize.js', pure: true },
   { file: 'sample.js', pure: true },
   { file: 'format.js', pure: true },
+  { file: 'themes.js', pure: true },
   { file: 'layout.js', pure: true },
   { file: 'render.js', pure: true },
   { file: 'drag.js', pure: true },

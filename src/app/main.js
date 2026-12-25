@@ -8,6 +8,12 @@
 
   // ---------- start-up: what to show (persist.js decides; see implementation-plan.md "M6 design") ----------
   var store = createStorage();
+  // Theme: one choice per browser (THEME_KEY), not part of the roadmap. Until the user picks one, follow the system.
+  var systemDark = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+  var themeChosen = findTheme(store.get(THEME_KEY)) !== null;
+  var themeId = resolveTheme(store.get(THEME_KEY), !!(systemDark && systemDark.matches));
+  var themeShown = themeId;   // differs from themeId only while printing
+  document.documentElement.setAttribute('data-theme', themeShown);
   var builtInEl = document.getElementById('embedded-data');
   var keys = storageKeys(builtInEl ? builtInEl.getAttribute('data-file-id') : '');
   var builtIn = readBuiltIn(builtInEl ? builtInEl.textContent : '');
@@ -295,7 +301,7 @@
   function draw() {
     clampState();
     var data = shown();
-    var model = buildBoard(data, state.view, state.startIndex, state.productCount);
+    var model = buildBoard(data, state.view, state.startIndex, state.productCount, themeShown);
     state.range = model.range;
 
     document.title = data.title;
@@ -662,6 +668,44 @@
     draw();
     saveView();
   });
+
+  // ---------- theme ----------
+
+  var themeSelect = byId('theme-select');
+  THEMES.forEach(function (t) {
+    var option = document.createElement('option');
+    option.value = t.id;
+    option.textContent = t.label;
+    themeSelect.appendChild(option);
+  });
+  themeSelect.value = themeId;
+
+  // Shows a theme: the colour variables switch at once; the bars are drawn again because funding colours are tinted.
+  function showTheme(id) {
+    themeShown = id;
+    document.documentElement.setAttribute('data-theme', id);
+    hideTip();
+    draw();
+  }
+  themeSelect.addEventListener('change', function () {
+    if (!findTheme(themeSelect.value)) return;
+    themeId = themeSelect.value;
+    themeChosen = true;
+    store.set(THEME_KEY, themeId);   // if storage is blocked the theme still applies for this visit
+    showTheme(themeId);
+  });
+  // Until a theme is chosen, a change of the system setting (for example at sunset) is followed live.
+  if (systemDark && systemDark.addEventListener) {
+    systemDark.addEventListener('change', function () {
+      if (themeChosen) return;
+      themeId = resolveTheme(null, systemDark.matches);
+      themeSelect.value = themeId;
+      showTheme(themeId);
+    });
+  }
+  // Paper is always printed with the Light theme, whatever is on screen.
+  window.addEventListener('beforeprint', function () { if (themeShown !== DEFAULT_LIGHT_THEME) showTheme(DEFAULT_LIGHT_THEME); });
+  window.addEventListener('afterprint', function () { if (themeShown !== themeId) showTheme(themeId); });
 
   // A narrower or wider window changes how names wrap, so the bars are measured again. Waiting for a pause in
   // resizing keeps this cheap; only the feature row is touched, so nothing else flickers.

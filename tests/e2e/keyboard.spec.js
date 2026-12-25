@@ -40,12 +40,12 @@ test.describe('keyboard only', () => {
   test('Tab visits the header controls in order, and Shift+Tab goes back', async ({ page }) => {
     await open(page); // no view tab is clicked, so the focus starts at the top of the page (the Single PI view is the default)
     const seen = [];
-    for (let i = 0; i < 10; i++) {
+    for (let i = 0; i < 11; i++) {
       await page.keyboard.press('Tab');
       seen.push(await focusName(page));
     }
     // Undo and Redo are disabled with nothing to undo, and Reset only shows for a built-in roadmap: all skipped
-    expect(seen).toEqual(['roadmap-title', 'tab:single', 'tab:3pi', 'tab:product', 'start-pi', 'import-btn', 'export-btn', 'save-html-btn', 'new-btn', 'pi-btn']);
+    expect(seen).toEqual(['roadmap-title', 'tab:single', 'tab:3pi', 'tab:product', 'start-pi', 'theme-select', 'import-btn', 'export-btn', 'save-html-btn', 'new-btn', 'pi-btn']);
     await page.keyboard.press('Tab');
     expect(await focusName(page)).toBe('funding-btn');
     await page.keyboard.press('Shift+Tab');

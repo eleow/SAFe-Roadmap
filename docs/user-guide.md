@@ -4,7 +4,7 @@ A roadmap you can open in your browser, drag around and share. There is nothing 
 
 This guide shows the real tool. In every picture the black numbered circles match the numbered list under it.
 
-**Contents:** [What it can do](#what-it-can-do) · [Getting started](#getting-started) · [The three views](#the-three-views) · [Moving things around](#moving-things-around) · [Seeing how things connect](#seeing-how-things-connect) · [Editing an item](#editing-an-item) · [Funding sources and colours](#funding-sources-and-colours) · [PI dates](#pi-dates) · [Saving, exporting and importing](#saving-exporting-and-importing) · [Sharing your roadmap](#sharing-your-roadmap) · [Keyboard](#keyboard) · [Questions and answers](#questions-and-answers)
+**Contents:** [What it can do](#what-it-can-do) · [Getting started](#getting-started) · [The three views](#the-three-views) · [Moving things around](#moving-things-around) · [Seeing how things connect](#seeing-how-things-connect) · [Editing an item](#editing-an-item) · [Funding sources and colours](#funding-sources-and-colours) · [Themes](#themes) · [PI dates](#pi-dates) · [Saving, exporting and importing](#saving-exporting-and-importing) · [Sharing your roadmap](#sharing-your-roadmap) · [Keyboard](#keyboard) · [Questions and answers](#questions-and-answers)
 
 ## What it can do
 
@@ -144,6 +144,14 @@ Press **Funding sources** in the header. A funding source is a name and a colour
 
 Nothing changes until you press **Save**.
 
+## Themes
+
+Use the **Theme** list in the header to change how the page looks: **Light**, **Dark**, **Terminal** (green phosphor) or **Atomic** (cream, blue and yellow). Nothing in your roadmap changes; only the look does.
+
+- The first time, the page follows your computer's light or dark setting. Once you choose a theme, this browser remembers it. The choice is not saved in the roadmap, in exports or in a Save as HTML copy, so a copy you share opens in the other person's own theme.
+- Funding colours are adjusted a little to suit each theme (for example darker on Terminal), and the text on them stays easy to read. The colours you set in **Funding sources** are not changed.
+- Printing always uses the Light theme.
+
 ## PI dates
 
 A PI can start and end on any dates you like. Press **PI dates** in the header.
@@ -205,7 +213,7 @@ A few things to know about copies:
 
 ## Keyboard
 
-Everything can be done without a mouse. Press **Tab** to move through the page, and a blue outline shows where you are.
+Everything can be done without a mouse. Press **Tab** to move through the page, and an outline shows where you are (blue in the Light theme).
 
 ![Keyboard focus on a feature](images/13-keyboard.png)
 

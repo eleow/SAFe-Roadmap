@@ -4,6 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SAFe Roadmap</title>
+<script id="theme-boot">
+// Sets the theme before the first paint so there is no flash of the wrong one. main.js checks the saved name
+// against the theme list; a name with no matching styles simply looks like Light.
+(function () {
+  var t = null;
+  try { t = window.localStorage.getItem('safeRoadmap.theme'); } catch (e) {}
+  if (!t || !/^[a-z0-9-]{1,30}$/.test(t)) t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-theme', t);
+})();
+</script>
 <style>
 /*__STYLES__*/
 </style>
@@ -18,6 +28,7 @@
   </div>
   <label id="start-wrap">Starting PI <select id="start-pi"></select></label>
   <label id="count-wrap">Show <select id="pi-count"></select></label>
+  <label id="theme-wrap">Theme <select id="theme-select"></select></label>
   <span class="history">
     <button type="button" id="import-btn" title="Replace the roadmap with one from a JSON file">Import</button>
     <button type="button" id="export-btn" title="Download the roadmap as a JSON file">Export</button>
