@@ -146,7 +146,7 @@ Nothing changes until you press **Save**.
 
 ## Themes
 
-Use the **Theme** list in the header to change how the page looks: **Light**, **Dark**, **Terminal (Pip-Boy green)** or **Vault-Tec (atomic-age)**. Nothing in your roadmap changes; only the look does.
+Use the **Theme** list in the header to change how the page looks: **Light**, **Dark**, **Terminal** (green phosphor) or **Atomic** (cream, blue and yellow). Nothing in your roadmap changes; only the look does.
 
 - The first time, the page follows your computer's light or dark setting. Once you choose a theme, this browser remembers it. The choice is not saved in the roadmap, in exports or in a Save as HTML copy, so a copy you share opens in the other person's own theme.
 - Funding colours are adjusted a little to suit each theme (for example darker on Terminal), and the text on them stays easy to read. The colours you set in **Funding sources** are not changed.
