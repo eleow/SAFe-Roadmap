@@ -174,6 +174,43 @@ test('a PI with nothing in it is still shown, with empty rows', () => {
   assert.ok(b.epics.height > 0 && b.features.height > 0);
 });
 
+// ---------- epics: stacking ----------
+test('epics in the same lane never overlap in time, and the row is as tall as its lanes', () => {
+  for (const v of ['single', '3pi', 'product']) {
+    for (let s = 0; s < 6; s++) {
+      const b = board(v, s);
+      const byId = Object.fromEntries(sample().epics.map((e) => [e.id, e]));
+      for (const x of b.epics.items) {
+        for (const y of b.epics.items) {
+          if (x.id < y.id && x.lane === y.lane) {
+            const a = byId[x.id];
+            const c = byId[y.id];
+            assert.ok(a.end < c.start || c.end < a.start, `${v}/${s}: ${x.id} and ${y.id} overlap in lane ${x.lane}`);
+          }
+        }
+      }
+      const lanes = b.epics.items.length ? Math.max(...b.epics.items.map((e) => e.lane)) + 1 : 1;
+      assert.equal(b.epics.lanes, lanes, `${v}/${s} lane count`);
+      assert.equal(b.epics.height, lanes * 36 + 10, `${v}/${s} height`);
+    }
+  }
+});
+
+test('epics in different PIs share a line, items stay in list order, and a later epic can sit above', () => {
+  const d = sample();
+  const pis = d.pis;
+  const epic = (id, from, to) => ({ ...d.epics[0], id, start: pis[from].start, end: pis[to].end });
+  d.epics = [epic('LATE', 2, 3), epic('A', 0, 0), epic('B', 1, 1), epic('B2', 1, 1)];
+  const b = M.buildBoard(d, 'product', 0, 6);
+  const lane = Object.fromEntries(b.epics.items.map((e) => [e.id, e.lane]));
+  assert.deepEqual(ids(b.epics.items), ['LATE', 'A', 'B', 'B2']); // list order is kept
+  assert.equal(lane.A, 0);
+  assert.equal(lane.B, 0);   // next PI after A: shares the line
+  assert.equal(lane.B2, 1);  // same PI as B, listed later: below it
+  assert.equal(lane.LATE, 0); // starts after B ends: shares the first line although it is listed first
+  assert.equal(b.epics.lanes, 2);
+});
+
 // ---------- features: stacking, markers, warnings ----------
 test('features in the same line never overlap in time', () => {
   for (const v of ['single', '3pi', 'product']) {

@@ -33,11 +33,27 @@ function linkedItems(data, kind, id) {
 // Stacks features into rows so none overlap in time. Returns { lanes: { id: rowNumber }, count }.
 // Deterministic: ordered by start, then end, then id. A feature may start the day after another ends.
 function packLanes(features) {
-  var sorted = features.slice().sort(function (a, b) {
+  return packSorted(features.slice().sort(function (a, b) {
     if (a.start !== b.start) return a.start < b.start ? -1 : 1;
     if (a.end !== b.end) return a.end < b.end ? -1 : 1;
     return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+  }));
+}
+
+// Same stacking for epics. Epics are given in list order. They are placed by start date; epics that start on the
+// same day (the same PI) keep their list order, so the first listed is the topmost. Same return shape as packLanes.
+function packEpicLanes(epics) {
+  var indexed = epics.map(function (e, i) { return { epic: e, index: i }; });
+  indexed.sort(function (a, b) {
+    if (a.epic.start !== b.epic.start) return a.epic.start < b.epic.start ? -1 : 1;
+    return a.index - b.index;
   });
+  return packSorted(indexed.map(function (x) { return x.epic; }));
+}
+
+// First-fit stacking of items already in placement order: each goes in the first row whose last item ended
+// before it starts.
+function packSorted(sorted) {
   var rowEnds = [];
   var lanes = {};
   sorted.forEach(function (f) {

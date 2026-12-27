@@ -43,6 +43,7 @@ One dataset shown at three zoom levels. Each view starts at a chosen PI.
 | Technical enabler (T) | Same as feature; drawn with a faint white cross-hatch. |
 | Milestone / deliverable | Single date. No funding source. Draggable. |
 
+- Epics are stacked into lines the same way features are, so epics in different PIs share a line and the row only grows as tall as it needs. Epics are placed by start date; epics that start in the same PI keep their list order (first listed is on top).
 - Epics to features and enablers is **many-to-many**.
 - Linkage is shown only by highlighting when an epic or feature is selected (no stripes or chips).
 - Features and enablers can carry an optional **need-by date**, optionally linked to a milestone or deliverable.

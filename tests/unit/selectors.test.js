@@ -66,6 +66,53 @@ test('packLanes on no features gives one empty lane', () => {
   assert.deepEqual(M.packLanes([]), { lanes: {}, count: 1 });
 });
 
+test('packEpicLanes: epics in different PIs share a lane, epics in the same PI do not', () => {
+  const r = M.packEpicLanes([
+    { id: 'A', start: '2027-01-01', end: '2027-03-31' },
+    { id: 'B', start: '2027-04-01', end: '2027-06-30' },
+    { id: 'C', start: '2027-07-01', end: '2027-09-30' }
+  ]);
+  assert.deepEqual(r, { lanes: { A: 0, B: 0, C: 0 }, count: 1 });
+  const same = M.packEpicLanes([
+    { id: 'A', start: '2027-01-01', end: '2027-03-31' },
+    { id: 'B', start: '2027-01-01', end: '2027-03-31' }
+  ]);
+  assert.equal(same.count, 2);
+});
+
+test('packEpicLanes: epics starting in the same PI keep list order, whatever their ids', () => {
+  const r = M.packEpicLanes([
+    { id: 'Z', start: '2027-01-01', end: '2027-03-31' },
+    { id: 'M', start: '2027-01-01', end: '2027-03-31' },
+    { id: 'A', start: '2027-01-01', end: '2027-03-31' }
+  ]);
+  assert.deepEqual(r.lanes, { Z: 0, M: 1, A: 2 });
+});
+
+test('packEpicLanes: an epic spanning several PIs goes by start date, not list order', () => {
+  // listed: late long epic first, then an epic in the first PI, then one in the second PI
+  const r = M.packEpicLanes([
+    { id: 'LONG', start: '2027-04-01', end: '2027-09-30' },
+    { id: 'P1', start: '2027-01-01', end: '2027-03-31' },
+    { id: 'P2', start: '2027-04-01', end: '2027-06-30' }
+  ]);
+  assert.equal(r.lanes.P1, 0);   // earliest start is placed first, in the top lane
+  assert.equal(r.lanes.LONG, 0); // starts after P1 ends, so it shares the lane
+  assert.equal(r.lanes.P2, 1);   // same start as LONG but listed later, so it goes below
+  assert.equal(r.count, 2);
+});
+
+test('packEpicLanes: a PI-long epic and the ones it overlaps never share a lane', () => {
+  const r = M.packEpicLanes([
+    { id: 'A', start: '2027-01-01', end: '2027-06-30' },
+    { id: 'B', start: '2027-04-01', end: '2027-06-30' },
+    { id: 'C', start: '2027-07-01', end: '2027-09-30' }
+  ]);
+  assert.notEqual(r.lanes.A, r.lanes.B);
+  assert.equal(r.lanes.C, 0);
+  assert.deepEqual(M.packEpicLanes([]), { lanes: {}, count: 1 });
+});
+
 test('piCountForView and viewRange', () => {
   assert.equal(M.piCountForView('single'), 1);
   assert.equal(M.piCountForView('3pi'), 3);

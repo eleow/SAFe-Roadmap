@@ -14,7 +14,7 @@
 var BOARD_ROWS = {
   yearHeight: 22, periodHeight: 26, stripHeight: 20,        // the header strips
   piHeight: 48, milestoneHeight: 78,
-  epicTop: 6, epicStep: 36, epicPad: 10,                    // epic bars are 28px tall, one per line
+  epicTop: 6, epicStep: 36, epicPad: 10,                    // epic bars are 28px tall, one per lane
   featureBarTop: 18, featureMarkerTop: 8, featureStep: 46, featurePad: 16
 };
 
@@ -245,15 +245,18 @@ function buildBoard(data, view, startIndex, productCount, themeId) {
       };
     });
 
-  // epics: one line each, in the order they are listed
+  // epics: stacked into lines like features, so epics in different PIs share a line. Epics in the same PI keep
+  // their list order; otherwise the earlier start goes first. The items stay in list order.
   var epicsShown = data.epics.filter(function (e) { return intersectsRange(range, e.start, e.end); });
-  var epics = epicsShown.map(function (e, i) {
+  var packedEpics = packEpicLanes(epicsShown);
+  var epics = epicsShown.map(function (e) {
     var b = box(e.start, e.end);
     var colour = colourOf(e.fundingSourceId);
+    var lane = packedEpics.lanes[e.id];
     return {
       id: e.id, name: e.name, status: e.status, colour: colour, textColour: textColourOn(colour),
       left: b.left, width: b.width, clipStart: b.clipStart, clipEnd: b.clipEnd,
-      top: BOARD_ROWS.epicTop + i * BOARD_ROWS.epicStep
+      lane: lane, top: BOARD_ROWS.epicTop + lane * BOARD_ROWS.epicStep
     };
   });
 
@@ -295,7 +298,8 @@ function buildBoard(data, view, startIndex, productCount, themeId) {
     milestones: { height: BOARD_ROWS.milestoneHeight, items: milestones },
     epics: {
       items: epics, empty: epics.length === 0,
-      height: Math.max(1, epics.length) * BOARD_ROWS.epicStep + BOARD_ROWS.epicPad
+      lanes: packedEpics.count,
+      height: packedEpics.count * BOARD_ROWS.epicStep + BOARD_ROWS.epicPad
     },
     features: {
       items: features, needBy: needBy, empty: features.length === 0, lanes: packed.count,
