@@ -56,3 +56,15 @@ When the screen changes, run `npm run build`, retake the pictures, look at each 
 
 - Releases are GitHub releases with the compiled `dist/safe-roadmap.html` attached (no built-in data). Steps: M8 in `implementation-plan.md`.
 - Never commit or release "Save as HTML" copies; they hold user data.
+
+Example for `v0.2.0` (change the version, and write the release notes file first; `dist/` is not committed):
+
+```
+npm test
+npm run build
+git push origin main v0.2.0
+gh release create v0.2.0 dist/safe-roadmap.html dist/user-guide.html docs/sample-roadmap.json --title "SAFe Roadmap v0.2.0" --notes-file dist/release-notes-v0.2.0.md
+```
+
+- Before this, bump `version` in `package.json` and `package-lock.json`, commit, and tag (`git tag -a v0.2.0 -m "..."`).
+- Rebuild `dist/user-guide.html` from `docs/user-guide.md` with pandoc if the guide changed since the last release.

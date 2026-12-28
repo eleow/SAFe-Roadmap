@@ -27,6 +27,18 @@ One dataset shown at three zoom levels. Each view starts at a chosen PI.
 4. Epics
 5. Features and technical enablers
 
+## Pinned rows (sticky header)
+
+Decided with the person who raised issue #4 (keep the header visible while the rest scrolls), after prototypes.
+
+- The Month / Year (or Quarter / Year) header, including weeks and sprints in the Single PI view, and the PI row are **always** pinned: they stay at the top of the window while the page scrolls. The toolbar and the legend scroll away as before.
+- The **Milestones and deliverables** row and the **Epics** row can each be pinned too, with a pin icon button next to the add (plus) button in the row's label. Both are off by default and can be pinned in any combination. A pinned row sticks directly under the pinned rows above it; an unpinned row scrolls away in its normal place.
+- Rows keep their full height when pinned (no compact version).
+- The pinned rows may use at most 45% of the window height (`PINNED_MAX_FRACTION` in `layout.js`, the one number to change). If the wanted pins would be taller, **Epics are let go first, then Milestones**; the header and PI rows always stay. A row that is wanted but let go stays pressed and is marked as too short ("Pinned, but the window is too short"); it comes back when the window is taller.
+- The choice is kept **per browser** under its own key (`safeRoadmap.pins`), like the theme. It is not part of the roadmap, is not exported and is not saved in a Save as HTML copy.
+- Moving, resizing, highlighting and editing work in pinned rows as before. Tab and Shift+Tab never leave an item hidden under the pinned rows.
+- **Row labels with buttons** (Milestones, Epics, Features and enablers) show the row name on the left and small square icon buttons on the right, all on one line: a plus icon to add (Features and enablers use "+F" and "+T"), and a pin icon on Milestones and Epics. Every button has hover text and a screen-reader name; the pin keeps the same name whatever its state, and `aria-pressed` carries the state. The notes "whole PIs" (Epics) and "one PI each" (Features and enablers) are no longer written under the name: they are the hover text of the label. This keeps even a one-line Epics row (46 px) tall enough for its label, so the buttons never run into the row below. The header and PI rows keep their small notes.
+
 ## PI calendar
 
 - Fully custom start and end date per PI; editable by clicking a PI header or via the PI dates dialog.
@@ -75,7 +87,7 @@ Decided 24 December 2026.
 - All items are draggable: epics move by whole PIs, features snap to sprints in the Single PI view and to weeks in the 3-PI and Product views, milestones by day.
 - Epics, features and enablers can be resized by their edges (epics in whole PIs).
 - Double-click any item to open an editable details dialog (dates, funding source, status, links).
-- Items can be added via buttons: + Epic, + Feature, + Enabler, + Milestone.
+- Items can be added via the plus buttons in the row labels: Epics, Features (+F), Enablers (+T), Milestones.
 
 ## Descriptions
 

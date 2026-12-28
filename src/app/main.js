@@ -13,6 +13,9 @@
   var themeChosen = findTheme(store.get(THEME_KEY)) !== null;
   var themeId = resolveTheme(store.get(THEME_KEY), !!(systemDark && systemDark.matches));
   var themeShown = themeId;   // differs from themeId only while printing
+  // Pinned rows: which of Milestones and Epics the person wants kept in view. One choice per browser (PINS_KEY), like the theme.
+  var pinWant = readPins(store.get(PINS_KEY));
+  var pinsNow = null;         // what fitPins() decided for the last draw
   document.documentElement.setAttribute('data-theme', themeShown);
   var builtInEl = document.getElementById('embedded-data');
   var keys = storageKeys(builtInEl ? builtInEl.getAttribute('data-file-id') : '');
@@ -298,6 +301,13 @@
     return null;
   }
 
+  // Once the page has scrolled past the top of the board, the pinned rows are stuck to the window: the class gives
+  // the lowest pinned group a stronger bottom edge (styles.css).
+  function updateStuck() {
+    board.classList.toggle('stuck', board.getBoundingClientRect().top < 0);
+  }
+  window.addEventListener('scroll', updateStuck, { passive: true });
+
   function draw() {
     clampState();
     var data = shown();
@@ -310,7 +320,11 @@
     // While a drag is in progress only the dragged bar can change: the legend and the pickers are left alone
     // (the redraw when the pointer is released, after `drag` is cleared, rebuilds everything).
     var dragInProgress = !!(drag && drag.moved);
-    board.innerHTML = boardHtml(model);
+    state.stack = model.stack;
+    pinsNow = fitPins(pinWant, model.stack, window.innerHeight);
+    document.documentElement.style.setProperty('--stick-h', pinsNow.height + 'px');
+    board.innerHTML = boardHtml(model, pinsNow);
+    updateStuck();
     if (!dragInProgress) byId('legend').innerHTML = legendHtml(model);
     fitFeatureBars();
     board.appendChild(overlay);
@@ -583,8 +597,20 @@
   });
   board.addEventListener('click', function (event) {
     var button = event.target.closest && event.target.closest('[data-add]');
-    if (button && board.contains(button)) addNew(button.getAttribute('data-add'));
+    if (button && board.contains(button)) { addNew(button.getAttribute('data-add')); return; }
+    var pin = event.target.closest && event.target.closest('[data-pin]');
+    if (pin && board.contains(pin) && !drag) togglePin(pin.getAttribute('data-pin'));
   });
+
+  // Pin or unpin the Milestones or Epics row. The board is redrawn, so the keyboard focus goes back to the same button.
+  function togglePin(which) {
+    if (which !== 'milestones' && which !== 'epics') return;
+    pinWant[which] = !pinWant[which];
+    store.set(PINS_KEY, pinsText(pinWant));   // if storage is blocked the choice still applies for this visit
+    draw();
+    var again = board.querySelector('[data-pin="' + which + '"]');
+    if (again) again.focus({ preventScroll: true });
+  }
 
   // ---------- undo / redo ----------
 
@@ -597,11 +623,15 @@
     var kind = inBoard ? a.getAttribute('data-kind') : null;
     var id = inBoard ? a.getAttribute('data-id') : null;
     var add = inBoard ? a.getAttribute('data-add') : null;
+    var pin = inBoard ? a.getAttribute('data-pin') : null;
     fn();
     if (kind && id) focusItem(kind, id);
     else if (add) {
       var button = board.querySelector('[data-add="' + add + '"]');
       if (button) button.focus({ preventScroll: true });
+    } else if (pin) {
+      var pinButton = board.querySelector('[data-pin="' + pin + '"]');
+      if (pinButton) pinButton.focus({ preventScroll: true });
     }
   }
 
@@ -712,7 +742,12 @@
   var resizeTimer = null;
   window.addEventListener('resize', function () {
     clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(fitFeatureBars, 60);
+    resizeTimer = setTimeout(function () {
+      // a taller or shorter window can change which pinned rows fit (fitPins); then everything is drawn again
+      var now = state.stack ? fitPins(pinWant, state.stack, window.innerHeight) : null;
+      if (now && pinsNow && !drag && (now.milestones !== pinsNow.milestones || now.epics !== pinsNow.epics)) draw();
+      else fitFeatureBars();
+    }, 60);
   });
   // The page's fonts can arrive after the first draw and change the text width, so fit once more when ready.
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitFeatureBars);

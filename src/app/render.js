@@ -37,16 +37,42 @@ function yearStripHtml(cellList) {
   return '<div class="strip" style="height:' + BOARD_ROWS.yearHeight + 'px">' + inner + '</div>';
 }
 
-// "+ Epic" style buttons in a row label; main.js opens the item dialog for data-add (epic, F, T or milestone).
-function addButtonsHtml(list) {
+// The icons of the row-label buttons: small line drawings (the shapes of the Tabler icon set, MIT), coloured by the
+// text colour of the button they are in. Static markup only; nothing from the roadmap goes into them.
+var ICON_PLUS = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+var ICON_PIN = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4.5l-4 4l-4 1.5l-1.5 1.5l7 7l1.5 -1.5l1.5 -4l4 -4M9 15l-4.5 4.5M14.5 4l5.5 5.5"/></svg>';
+
+// The add buttons in a row label; main.js opens the item dialog for data-add (epic, F, T or milestone).
+// Each entry is [data-add value, what it does (hover text and screen-reader name), what is drawn on the button].
+// They are small icon buttons, so the name is never left to the picture alone. extra (optional): more buttons for
+// the same line, such as the pin button.
+function addButtonsHtml(list, extra) {
   return '<span class="add">' + list.map(function (b) {
-    return '<button type="button" data-add="' + b[0] + '" title="' + b[2] + '">+ ' + b[1] + '</button>';
-  }).join('') + '</span>';
+    return '<button type="button" data-add="' + b[0] + '" title="' + b[1] + '" aria-label="' + b[1] + '">' + b[2] + '</button>';
+  }).join('') + (extra || '') + '</span>';
 }
 
-function rowHtml(height, label, small, trackClass, trackInner, buttons) {
-  return '<div class="row" style="height:' + height + 'px"><div class="lab">' + label +
-    (small ? '<small>' + small + '</small>' : '') + (buttons || '') + '</div><div class="track' + (trackClass ? ' ' + trackClass : '') + '">' +
+// The pin button of the Milestones and Epics rows. which: 'milestones' or 'epics'. state comes from fitPins():
+// 'pinned', 'short' (wanted, but the window is too short to keep it) or 'off'. It is pressed whenever the person
+// wants the row pinned, so the choice stays visible even while a short window is letting it go. main.js reads data-pin.
+// The accessible name stays the same whatever the state; aria-pressed carries the state.
+function pinButtonHtml(which, state) {
+  var title = state === 'pinned' ? 'Unpin: let this row scroll away with the board'
+    : state === 'short' ? 'Pinned, but the window is too short to keep it in view. Click to unpin.'
+    : 'Pin: keep this row in view while the board scrolls';
+  return '<button type="button" class="pin' + (state === 'short' ? ' short' : '') + '" data-pin="' + which +
+    '" aria-pressed="' + (state === 'off' ? 'false' : 'true') + '" title="' + title + '" aria-label="Pin the ' +
+    (which === 'epics' ? 'Epics' : 'Milestones') + ' row">' + ICON_PIN + '</button>';
+}
+
+// One row: the label on the left, the track on the right. A label with buttons shows its name and the buttons on one
+// line (name left, buttons right) and nothing else, so a short row is never taller than its label; its hint (what
+// the row is for) is the hover text of the whole label. A label without buttons shows the name and a small note.
+function rowHtml(height, label, small, trackClass, trackInner, buttons, hint) {
+  var lab = buttons
+    ? '<div class="lab"' + (hint ? ' title="' + hint + '"' : '') + '><div class="top"><span class="nm">' + label + '</span>' + buttons + '</div></div>'
+    : '<div class="lab">' + label + (small ? '<small>' + small + '</small>' : '') + '</div>';
+  return '<div class="row" style="height:' + height + 'px">' + lab + '<div class="track' + (trackClass ? ' ' + trackClass : '') + '">' +
     trackInner + '</div></div>';
 }
 
@@ -78,7 +104,7 @@ function piRowHtml(row) {
   return rowHtml(row.height, 'PI', 'custom dates', '', inner);
 }
 
-function milestoneRowHtml(row, lines) {
+function milestoneRowHtml(row, lines, pinState) {
   var inner = guidesHtml(lines) + row.items.map(function (m) {
     var isDeliverable = m.kind === 'deliverable';
     return '<div class="ms' + (isDeliverable ? ' dl' : '') + (m.edge ? ' edge-' + m.edge : '') + '" data-kind="milestone" data-id="' + escapeHtml(m.id) +
@@ -86,17 +112,18 @@ function milestoneRowHtml(row, lines) {
       '</b><br>' + escapeHtml(m.name) + '<br>' + escapeHtml(formatDay(m.date)) + '</span></div>';
   }).join('');
   return rowHtml(row.height, 'Milestones &amp; deliverables', '', 'vis', inner,
-    addButtonsHtml([['milestone', 'Milestone', 'Add a milestone or deliverable']]));
+    addButtonsHtml([['milestone', 'Add a milestone or deliverable', ICON_PLUS]], pinButtonHtml('milestones', pinState)));
 }
 
-function epicRowHtml(row, lines, showStatus) {
+function epicRowHtml(row, lines, showStatus, pinState) {
   var inner = guidesHtml(lines) + row.items.map(function (e) {
     return '<div class="bar" data-kind="epic" data-id="' + escapeHtml(e.id) + '" tabindex="0" style="' + leftWidthStyle(e.left, e.width) +
       ';top:' + e.top + 'px;background:' + e.colour + ';color:' + e.textColour + '">' +
       (e.clipStart ? '‹ ' : '') + (showStatus ? statusIconHtml(e.status) : '') +
       '<span class="ty">' + escapeHtml(e.id) + '</span>' + escapeHtml(e.name) + (e.clipEnd ? ' ›' : '') + resizeHandlesHtml(e) + '</div>';
   }).join('') + (row.empty ? emptyNoteHtml('No epics in this range') : '');
-  return rowHtml(row.height, 'Epics', 'whole PIs', '', inner, addButtonsHtml([['epic', 'Epic', 'Add an epic']]));
+  return rowHtml(row.height, 'Epics', '', '', inner,
+    addButtonsHtml([['epic', 'Add an epic', ICON_PLUS]], pinButtonHtml('epics', pinState)), 'Epics span whole PIs');
 }
 
 function featureRowHtml(row, lines, showStatus) {
@@ -118,17 +145,31 @@ function featureRowHtml(row, lines, showStatus) {
     return '<div class="nb' + (n.late ? ' late' : '') + '" data-nb="' + escapeHtml(n.id) + '" data-lane="' + n.lane + '" style="left:' +
       cssNumber(n.left) + '%;top:' + n.top + 'px"></div>';
   }).join('');
-  return rowHtml(row.height, 'Features &amp; Enablers', 'one PI each', 'feat-track',
+  return rowHtml(row.height, 'Features &amp; Enablers', '', 'feat-track',
     guidesHtml(lines) + bars + markers + (row.empty ? emptyNoteHtml('No features or enablers in this range') : ''),
-    addButtonsHtml([['F', 'Feature', 'Add a feature'], ['T', 'Enabler', 'Add a technical enabler']]));
+    addButtonsHtml([['F', 'Add a feature', '+F'], ['T', 'Add a technical enabler', '+T']]), 'Each feature or enabler sits within one PI');
 }
 
-// The whole board: five rows, top to bottom.
-function boardHtml(model) {
-  return headerRowHtml(model.header) +
-    piRowHtml(model.piRow) +
-    milestoneRowHtml(model.milestones, model.lines) +
-    epicRowHtml(model.epics, model.lines, model.showStatus) +
+// A group of rows that stays in view while the page scrolls ("sticky"), top pixels below the top of the window.
+// z must beat the need-by connector overlay (20) so the connectors pass under the pinned rows; the rows higher
+// up get the higher number so the ones below tuck under them. last marks the lowest pinned group, which gets a
+// stronger bottom edge once the page has scrolled (styles.css).
+function stickyHtml(inner, top, z, last) {
+  return '<div class="stick' + (last ? ' last' : '') + '" style="top:' + cssNumber(top) + 'px;z-index:' + z + '">' + inner + '</div>';
+}
+
+// The whole board: five rows, top to bottom. pins (optional): the result of fitPins(); without it only the header
+// and PI rows are pinned. The header and PI rows are always pinned; Milestones and Epics only when their state is 'pinned'.
+function boardHtml(model, pins) {
+  var p = pins || { milestones: 'off', epics: 'off', tops: { milestones: 0, epics: 0 } };
+  var pinnedM = p.milestones === 'pinned';
+  var pinnedE = p.epics === 'pinned';
+  var head = stickyHtml(headerRowHtml(model.header) + piRowHtml(model.piRow), 0, 24, !pinnedM && !pinnedE);
+  var ms = milestoneRowHtml(model.milestones, model.lines, p.milestones);
+  var ep = epicRowHtml(model.epics, model.lines, model.showStatus, p.epics);
+  return head +
+    (pinnedM ? stickyHtml(ms, p.tops.milestones, 23, !pinnedE) : ms) +
+    (pinnedE ? stickyHtml(ep, p.tops.epics, 22, true) : ep) +
     featureRowHtml(model.features, model.lines, model.showStatus);
 }
 

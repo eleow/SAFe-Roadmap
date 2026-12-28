@@ -32,6 +32,60 @@ function featureShowsText(widthPx) {
   return isFinite(widthPx) && widthPx >= FEATURE_TEXT_MIN_WIDTH;
 }
 
+// ---------- pinned rows (the sticky header) ----------
+// The header and PI rows always stay in view while the page scrolls. The Milestones and Epics rows can be pinned
+// too (a choice kept per browser, never in the roadmap). Pinned rows stack: each sticks just under the ones above.
+
+// The pinned rows may use at most this fraction of the window height; the board keeps the rest. When the wanted
+// pins would use more, Epics are let go first, then Milestones. The header and PI rows are always pinned.
+var PINNED_MAX_FRACTION = 0.45;
+
+// One choice per browser, like the theme (THEME_KEY): not part of the roadmap, never exported or saved with a copy.
+var PINS_KEY = 'safeRoadmap.pins';
+
+// Reads the saved choice. Anything unreadable or unexpected means "nothing pinned"; only a literal true counts.
+function readPins(text) {
+  var out = { milestones: false, epics: false };
+  if (typeof text !== 'string') return out;
+  var parsed;
+  try { parsed = JSON.parse(text); } catch (e) { return out; }
+  if (!parsed || typeof parsed !== 'object') return out;
+  out.milestones = parsed.milestones === true;
+  out.epics = parsed.epics === true;
+  return out;
+}
+
+function pinsText(want) {
+  return JSON.stringify({ milestones: !!(want && want.milestones), epics: !!(want && want.epics) });
+}
+
+// Decides which wanted pins fit. want: { milestones, epics } (booleans). heights: { head, milestones, epics } in
+// pixels, where head is the header plus the PI row. windowHeight: the visible height in pixels (unknown or not
+// positive means no limit). Returns
+//   milestones, epics: 'pinned' | 'short' (wanted, but the window is too short) | 'off'
+//   height: pixels the pinned stack takes
+//   tops:   where each row sticks (pixels from the top of the window)
+function fitPins(want, heights, windowHeight) {
+  function px(n) { return isFinite(n) && n > 0 ? n : 0; }
+  var head = px(heights && heights.head);
+  var rowM = px(heights && heights.milestones);
+  var rowE = px(heights && heights.epics);
+  var limit = isFinite(windowHeight) && windowHeight > 0 ? windowHeight * PINNED_MAX_FRACTION : Infinity;
+  var wantM = !!(want && want.milestones);
+  var wantE = !!(want && want.epics);
+  var m = wantM;
+  var e = wantE;
+  function total() { return head + (m ? rowM : 0) + (e ? rowE : 0); }
+  if (e && total() > limit) e = false;
+  if (m && total() > limit) m = false;
+  return {
+    milestones: m ? 'pinned' : wantM ? 'short' : 'off',
+    epics: e ? 'pinned' : wantE ? 'short' : 'off',
+    height: total(),
+    tops: { milestones: head, epics: head + (m ? rowM : 0) }
+  };
+}
+
 // A PI longer than this (days) is too long to label week by week, so weeks and sprints are left out.
 var MAX_DETAIL_DAYS = 1000;
 
@@ -293,6 +347,12 @@ function buildBoard(data, view, startIndex, productCount, themeId) {
     showStatus: single,
     range: range,
     header: header,
+    // row heights the pinned stack is made of (fitPins): the header and PI rows together, then Milestones, then Epics
+    stack: {
+      head: header.height + BOARD_ROWS.piHeight,
+      milestones: BOARD_ROWS.milestoneHeight,
+      epics: packedEpics.count * BOARD_ROWS.epicStep + BOARD_ROWS.epicPad
+    },
     piRow: { height: BOARD_ROWS.piHeight, blocks: piBlocks },
     lines: { pi: piLines, sprint: sprintLines, ipBands: ipBands },
     milestones: { height: BOARD_ROWS.milestoneHeight, items: milestones },
