@@ -61,11 +61,13 @@ function pinsText(want) {
 
 // Decides which wanted pins fit. want: { milestones, epics } (booleans). heights: { head, milestones, epics } in
 // pixels, where head is the header plus the PI row. windowHeight: the visible height in pixels (unknown or not
-// positive means no limit). Returns
+// positive means no limit). hold (optional): an earlier result whose choice of rows is kept as it is; used while
+// a drag is in progress, so a row that grows or shrinks under the pointer never pins or unpins mid-gesture (the
+// heights and tops still follow the new row heights). Returns
 //   milestones, epics: 'pinned' | 'short' (wanted, but the window is too short) | 'off'
 //   height: pixels the pinned stack takes
 //   tops:   where each row sticks (pixels from the top of the window)
-function fitPins(want, heights, windowHeight) {
+function fitPins(want, heights, windowHeight, hold) {
   function px(n) { return isFinite(n) && n > 0 ? n : 0; }
   var head = px(heights && heights.head);
   var rowM = px(heights && heights.milestones);
@@ -78,6 +80,7 @@ function fitPins(want, heights, windowHeight) {
   function total() { return head + (m ? rowM : 0) + (e ? rowE : 0); }
   if (e && total() > limit) e = false;
   if (m && total() > limit) m = false;
+  if (hold) { m = wantM && hold.milestones === 'pinned'; e = wantE && hold.epics === 'pinned'; }
   return {
     milestones: m ? 'pinned' : wantM ? 'short' : 'off',
     epics: e ? 'pinned' : wantE ? 'short' : 'off',

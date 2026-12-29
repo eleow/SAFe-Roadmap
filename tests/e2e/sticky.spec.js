@@ -94,16 +94,87 @@ test('pinned rows hide what scrolls under them, in every theme', async ({ page }
   }
 });
 
-test('the connector lines pass under the pinned rows, not over them', async ({ page }) => {
+// The need-by connector looks the same whether the rows are pinned or not: drawn in full from the need-by marker to
+// the milestone diamond, on top of the pinned rows, and still meeting both ends after the page scrolls.
+// F7 needs the Beta launch milestone by 22 Jan, both in PI 07 (the Single PI view opens on PI 07).
+async function hoverFeature(page, id) {
+  const b = await page.locator(`[data-kind="feature"][data-id="${id}"]`).boundingBox();
+  await page.mouse.move(b.x + 6, b.y + b.height / 2);
+}
+// where the drawn connector ends against the diamond and starts against the need-by marker, and what is on top at
+// a point half way up the line (a pinned row covering it would be found there instead of the overlay)
+const connector = (page) => page.evaluate(() => {
+  const p = document.querySelector('#board .overlay path.connector');
+  if (!p) return null;
+  const ov = document.querySelector('#board .overlay').getBoundingClientRect();
+  const len = p.getTotalLength();
+  const at = (t) => { const q = p.getPointAtLength(len * t); return { x: ov.left + q.x, y: ov.top + q.y }; };
+  const end = at(1);
+  const start = at(0);
+  const d = document.querySelector('#board .ms[data-id="M1"] b.d').getBoundingClientRect();
+  const nb = document.querySelector('#board [data-nb="F7"]').getBoundingClientRect();
+  // what the page paints at a point on the line inside the Milestones row (the overlay ignores the pointer, so ask
+  // which pinned group, if any, is painted above the overlay there)
+  const mid = at(0.97);
+  const overlayZ = +getComputedStyle(document.querySelector('#board .overlay')).zIndex;
+  const covering = [...document.querySelectorAll('#board .stick')].filter((s) => {
+    const r = s.getBoundingClientRect();
+    return mid.y >= r.top && mid.y <= r.bottom && +getComputedStyle(s).zIndex > overlayZ;
+  }).length;
+  return {
+    endGap: Math.hypot(end.x - (d.left + d.width / 2), end.y - d.bottom),
+    startGap: Math.hypot(start.x - (nb.left + nb.width / 2), start.y - nb.top),
+    covering
+  };
+});
+
+test('the connector is drawn in full over pinned rows, as when nothing is pinned', async ({ page }) => {
   await open(page);
-  const z = await page.evaluate(() => ({
-    overlay: +getComputedStyle(document.querySelector('#board .overlay')).zIndex,
-    sticky: [...document.querySelectorAll('#board .stick')].map((e) => +getComputedStyle(e).zIndex)
-  }));
+  await hoverFeature(page, 'F7');
+  const unpinned = await connector(page);
+  expect(unpinned.endGap).toBeLessThan(2);
+  await page.mouse.move(2, 2);
   await page.click('[data-pin="milestones"]');
   await page.click('[data-pin="epics"]');
+  await hoverFeature(page, 'F7');
+  const pinned = await connector(page);
+  expect(pinned.endGap).toBeLessThan(2);
+  expect(pinned.startGap).toBeLessThan(2);
+  expect(pinned.covering).toBe(0);
+});
+
+test('after a scroll the connector still meets the pinned milestone and the need-by marker', async ({ page }) => {
+  await open(page);
+  await page.click('[data-pin="milestones"]');
+  await hoverFeature(page, 'F7');
+  await page.mouse.wheel(0, 300);
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(250);
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  const c = await connector(page);
+  expect(c.endGap).toBeLessThan(2);
+  expect(c.startGap).toBeLessThan(2);
+  expect(c.covering).toBe(0);
+  // the same rule without pins: the line follows the board as it always did
+  await page.mouse.move(2, 2);
+  await scrollTo(page, 0);
+  await page.click('[data-pin="milestones"]');
+  await hoverFeature(page, 'F7');
+  await page.mouse.wheel(0, 200);
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  expect((await connector(page)).endGap).toBeLessThan(2);
+});
+
+test('the pinned rows are drawn over the bars that scroll under them', async ({ page }) => {
+  await open(page);
+  await page.click('[data-pin="milestones"]');
+  await scrollTo(page, 700);
+  const top = await page.evaluate(() => {
+    const s = document.querySelector('#board .stick.last').getBoundingClientRect();
+    const el = document.elementFromPoint(s.left + s.width / 2, s.bottom - 4);
+    return !!el.closest('.stick');
+  });
+  expect(top).toBe(true);
   const all = await page.$$eval('#board .stick', (els) => els.map((e) => +getComputedStyle(e).zIndex));
-  for (const s of [...z.sticky, ...all]) expect(s).toBeGreaterThan(z.overlay);
   expect([...all]).toEqual([...all].sort((a, b) => b - a)); // higher rows are above lower ones
 });
 
@@ -232,4 +303,77 @@ test('the lowest pinned group gets a stronger bottom edge once the page has scro
   await expect.poll(shadow).not.toBe('none');
   await scrollTo(page, 0);
   await expect.poll(shadow).toBe('none');
+});
+
+test('the stronger bottom edge waits until the lowest pinned row has reached its place', async ({ page }) => {
+  await open(page);
+  await page.click('[data-pin="epics"]');                     // Epics alone: it sticks under the PI row
+  const boardTop = await page.evaluate(() => document.getElementById('board').getBoundingClientRect().top + scrollY);
+  const state = () => page.$eval('#board .stick.last', (e) => ({
+    top: Math.round(e.getBoundingClientRect().top), at: parseFloat(e.style.top), shadow: getComputedStyle(e).boxShadow !== 'none'
+  }));
+  await scrollTo(page, boardTop + 20);                        // the header is stuck, but Epics are still on the way up
+  const moving = await state();
+  expect(moving.top).toBeGreaterThan(moving.at);
+  expect(moving.shadow).toBe(false);
+  await scrollTo(page, boardTop + 600);                       // now Epics are stuck too
+  const stuck = await state();
+  expect(stuck.top).toBe(stuck.at);
+  await expect.poll(() => state().then((s) => s.shadow)).toBe(true);
+});
+
+// 3-PI view, epics pinned: EP4 (PI 07 only) is moved and resized by whole PIs while the Epics row is stuck.
+const epicBox = (page, id) => page.locator(`#board .bar[data-kind="epic"][data-id="${id}"]`).boundingBox();
+const piEdges = (page) => page.$$eval('#board .pib', (els) => els.map((e) => { const r = e.getBoundingClientRect(); return { left: r.left, right: r.right }; }));
+async function dragFrom(page, x, y, dx) {
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + dx, y, { steps: 6 });
+  await page.mouse.up();
+}
+
+test('an epic in the pinned Epics row can be moved and resized by whole PIs', async ({ page }) => {
+  await open(page);
+  await page.click('#tabs [data-view="3pi"]');
+  await page.click('[data-pin="epics"]');
+  await scrollTo(page, 600);
+  expect(await groups(page)).toHaveLength(2);
+  const pis = await piEdges(page);
+  const width = pis[1].right - pis[1].left;
+  let b = await epicBox(page, 'EP4');
+  expect(b.y).toBeLessThan(300);                               // in the pinned stack, not scrolled away
+  await dragFrom(page, b.x + 40, b.y + b.height / 2, width * 1.2);
+  b = await epicBox(page, 'EP4');
+  expect(Math.abs(b.x - pis[1].left)).toBeLessThanOrEqual(1.5);
+  expect(Math.abs(b.x + b.width - pis[1].right)).toBeLessThanOrEqual(1.5);
+  const h = await page.locator('#board .bar[data-kind="epic"][data-id="EP4"] .h.he').boundingBox();
+  await dragFrom(page, h.x + h.width / 2, h.y + h.height / 2, width * 0.8);
+  b = await epicBox(page, 'EP4');
+  expect(Math.abs(b.x - pis[1].left)).toBeLessThanOrEqual(1.5);
+  expect(Math.abs(b.x + b.width - pis[2].right)).toBeLessThanOrEqual(1.5);
+  await page.keyboard.press('Control+z');
+  await page.keyboard.press('Control+z');
+  b = await epicBox(page, 'EP4');
+  expect(Math.abs(b.x - pis[0].left)).toBeLessThanOrEqual(1.5);
+});
+
+test('a row that grows during a drag stays pinned until the drop, then follows the window rule', async ({ page }) => {
+  await open(page, 900, false);
+  await page.click('#tabs [data-view="3pi"]');
+  await page.click('[data-pin="epics"]');
+  // a window just tall enough for the header, PI and Epics rows as they are now
+  const total = (await page.$$eval('#board .stick', (els) => els.map((e) => e.getBoundingClientRect().height))).reduce((a, c) => a + c, 0);
+  await page.setViewportSize({ width: 1300, height: Math.ceil(total / 0.45) + 1 });
+  await expect.poll(() => groups(page).then((g) => g.length)).toBe(2);
+  const pis = await piEdges(page);
+  const b = await epicBox(page, 'EP4');
+  // moving EP4 into PI 08 needs a third epic line, which makes the Epics row too tall for this window
+  await page.mouse.move(b.x + 40, b.y + b.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(b.x + 40 + (pis[1].right - pis[1].left) * 1.1, b.y + b.height / 2, { steps: 6 });
+  expect(await groups(page)).toHaveLength(2);                 // still pinned while the pointer is down
+  expect(await page.getAttribute('[data-pin="epics"]', 'class')).not.toContain('short');
+  await page.mouse.up();
+  expect(await groups(page)).toHaveLength(1);                 // the drop: now it is let go, and says why
+  expect(await page.getAttribute('[data-pin="epics"]', 'class')).toContain('short');
 });

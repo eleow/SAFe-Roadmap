@@ -151,8 +151,9 @@ function featureRowHtml(row, lines, showStatus) {
 }
 
 // A group of rows that stays in view while the page scrolls ("sticky"), top pixels below the top of the window.
-// z must beat the need-by connector overlay (20) so the connectors pass under the pinned rows; the rows higher
-// up get the higher number so the ones below tuck under them. last marks the lowest pinned group, which gets a
+// z must beat the bars and markers in the rows (at most 6) so they scroll under the pinned rows, and stay below the
+// need-by connector overlay (25 in styles.css) so a connector is drawn in full over them, as when nothing is pinned.
+// The rows higher up get the higher number so the ones below tuck under them. last marks the lowest pinned group, which gets a
 // stronger bottom edge once the page has scrolled (styles.css).
 function stickyHtml(inner, top, z, last) {
   return '<div class="stick' + (last ? ' last' : '') + '" style="top:' + cssNumber(top) + 'px;z-index:' + z + '">' + inner + '</div>';

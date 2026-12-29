@@ -113,10 +113,14 @@ const MUTATIONS = [
   ['layout.js', 'out.milestones = parsed.milestones === true;', 'out.milestones = !!parsed.milestones;', 'a saved choice that is not literally true counts as pinned'],
   ['render.js', "(last ? ' last' : '')", "' last'", 'every pinned group marked as the last one'],
   ['render.js', "(state === 'off' ? 'false' : 'true')", "(state === 'pinned' ? 'true' : 'false')", 'a wanted pin shows as unpressed while the window is too short'],
-  ['render.js', 'piRowHtml(model.piRow), 0, 24,', 'piRowHtml(model.piRow), 0, 10,', 'pinned header goes under the need-by connectors'],
+  ['render.js', 'piRowHtml(model.piRow), 0, 24,', 'piRowHtml(model.piRow), 0, 5,', 'bars drawn over the pinned header as they scroll under it'],
   ['render.js', "title=\"' + b[1] + '\" aria-label=\"' + b[1] + '\">'", "title=\"' + b[1] + '\">'", 'icon add buttons have no name for screen readers'],
   ['render.js', "'\" title=\"' + title + '\" aria-label=\"Pin the '", "'\" title=\"' + title + '\" data-x=\"Pin the '", 'icon pin button has no name for screen readers'],
   ['render.js', "(hint ? ' title=\"' + hint + '\"' : '')", "''", 'row hints (whole PIs, one PI each) lost'],
+  ['styles.css', 'z-index: 25; overflow: visible;', 'z-index: 20; overflow: visible;', 'pinned rows hide the need-by connector'],
+  ['render.js', 'piRowHtml(model.piRow), 0, 24,', 'piRowHtml(model.piRow), 0, 26,', 'pinned header drawn over the need-by connector'],
+  ['layout.js', "if (hold) { m = wantM && hold.milestones === 'pinned'; e = wantE && hold.epics === 'pinned'; }", '', 'a row pins or unpins in the middle of a drag'],
+  ['layout.js', "e = wantE && hold.epics === 'pinned'; }", "e = hold.epics === 'pinned'; }", 'a held drag pins a row nobody wants'],
 ];
 
 // Every test file, listed explicitly (no shell, so paths with spaces such as "Program Files" work).

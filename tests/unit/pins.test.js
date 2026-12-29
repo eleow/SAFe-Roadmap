@@ -127,7 +127,34 @@ test('pinned Milestones and Epics get their own sticky group at the height of th
   assert.ok(h.includes('<div class="stick" style="top:' + b.stack.head + 'px;z-index:23"><div class="row"'), 'Milestones under the PI row');
   assert.ok(h.includes('<div class="stick last" style="top:' + (b.stack.head + b.stack.milestones) + 'px;z-index:22"><div class="row"'), 'Epics under the Milestones');
   assert.ok(h.indexOf('z-index:24') < h.indexOf('z-index:23') && h.indexOf('z-index:23') < h.indexOf('z-index:22'), 'higher rows sit above lower ones');
-  assert.ok(24 > 20, 'above the need-by connector overlay (z-index 20 in styles.css)');
+});
+
+test('the pinned rows sit above the bars and markers and below the connector overlay (styles.css)', () => {
+  const css = require('fs').readFileSync(require('path').join(__dirname, '..', '..', 'src', 'app', 'styles.css'), 'utf8');
+  const overlay = +/\.overlay \{[^}]*z-index: (\d+)/.exec(css)[1];
+  const items = [...css.matchAll(/^\.(?:bar|nb|hl|ms)[^{]*\{[^}]*z-index: (\d+)/gm)].map((m) => +m[1]);
+  assert.ok(items.length > 0, 'found the z-index of the bars and markers');
+  const b = board('3pi');
+  const h = M.boardHtml(b, M.fitPins({ milestones: true, epics: true }, b.stack, 2000));
+  const sticky = [...h.matchAll(/class="stick[^"]*" style="[^"]*z-index:(\d+)/g)].map((m) => +m[1]);
+  assert.equal(sticky.length, 3);
+  for (const z of sticky) {
+    assert.ok(z < overlay, 'a connector is drawn over the pinned rows (' + z + ' < ' + overlay + ')');
+    assert.ok(z > Math.max(...items), 'bars scroll under the pinned rows (' + z + ')');
+  }
+});
+
+test('fitPins with hold keeps the earlier choice of rows while the heights change (during a drag)', () => {
+  const before = M.fitPins({ milestones: true, epics: true }, H, 1000);          // both fit
+  const taller = { head: 96, milestones: 78, epics: 400 };                         // epics grew under the pointer
+  assert.equal(M.fitPins({ milestones: true, epics: true }, taller, 1000).epics, 'short', 'without hold it would let go');
+  const held = M.fitPins({ milestones: true, epics: true }, taller, 1000, before);
+  assert.deepEqual([held.milestones, held.epics, held.height], ['pinned', 'pinned', 574]);
+  assert.deepEqual(held.tops, { milestones: 96, epics: 174 });
+  const wasShort = M.fitPins({ milestones: true, epics: true }, H, 500);          // epics 'short'
+  const shorter = { head: 96, milestones: 78, epics: 10 };
+  assert.equal(M.fitPins({ milestones: true, epics: true }, shorter, 500, wasShort).epics, 'short', 'no row is pinned mid-drag either');
+  assert.equal(M.fitPins({ milestones: false, epics: false }, H, 1000, before).epics, 'off', 'hold never pins a row nobody wants');
 });
 
 test('exactly one group is marked last: the lowest pinned one', () => {
