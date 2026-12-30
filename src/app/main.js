@@ -13,6 +13,10 @@
   var themeChosen = findTheme(store.get(THEME_KEY)) !== null;
   var themeId = resolveTheme(store.get(THEME_KEY), !!(systemDark && systemDark.matches));
   var themeShown = themeId;   // differs from themeId only while printing
+  // Pinned rows: which of Milestones and Epics the person wants kept in view. One choice per browser (PINS_KEY), like the theme.
+  var pinWant = readPins(store.get(PINS_KEY));
+  var pinsNow = null;         // what fitPins() decided for the last draw
+  var stackNow = null;        // the row heights of the last draw (model.stack), for the window resize check
   document.documentElement.setAttribute('data-theme', themeShown);
   var builtInEl = document.getElementById('embedded-data');
   var keys = storageKeys(builtInEl ? builtInEl.getAttribute('data-file-id') : '');
@@ -298,6 +302,25 @@
     return null;
   }
 
+  // Once the lowest pinned group has reached the place it sticks at (its own top), the pinned rows are stuck to the
+  // window: the class gives that group a stronger bottom edge (styles.css). Asking about the board's top instead
+  // would mark a pinned Epics row as stuck while it is still scrolling up towards the PI row.
+  function updateStuck() {
+    var last = board.querySelector('.stick.last');
+    board.classList.toggle('stuck', !!last && last.getBoundingClientRect().top <= (parseFloat(last.style.top) || 0) + 0.5);
+  }
+  // While the page scrolls, a pinned row stays put and the rest of the board moves, so a connector drawn before the
+  // scroll would no longer meet both of its ends: it is drawn again, at most once per frame.
+  var scrollFrame = 0;
+  window.addEventListener('scroll', function () {
+    if (scrollFrame) return;
+    scrollFrame = requestAnimationFrame(function () {
+      scrollFrame = 0;
+      updateStuck();
+      if (connectorFor && !drag) showConnectors(connectorFor.kind, connectorFor.id);
+    });
+  }, { passive: true });
+
   function draw() {
     clampState();
     var data = shown();
@@ -310,7 +333,12 @@
     // While a drag is in progress only the dragged bar can change: the legend and the pickers are left alone
     // (the redraw when the pointer is released, after `drag` is cleared, rebuilds everything).
     var dragInProgress = !!(drag && drag.moved);
-    board.innerHTML = boardHtml(model);
+    stackNow = model.stack;
+    // during a drag the pinned rows stay as they were when it began (fitPins hold), so none pins or unpins mid-gesture
+    pinsNow = fitPins(pinWant, model.stack, window.innerHeight, dragInProgress ? pinsNow : null);
+    document.documentElement.style.setProperty('--stick-h', pinsNow.height + 'px');
+    board.innerHTML = boardHtml(model, pinsNow);
+    updateStuck();
     if (!dragInProgress) byId('legend').innerHTML = legendHtml(model);
     fitFeatureBars();
     board.appendChild(overlay);
@@ -381,8 +409,11 @@
     tip.style.top = Math.max(4, top) + 'px';
   }
 
+  // the item whose connectors are drawn ({ kind, id }), so a scroll can draw them again; null when none are
+  var connectorFor = null;
   function clearOverlay() {
     while (overlay.firstChild) overlay.removeChild(overlay.firstChild);
+    connectorFor = null;
   }
 
   function needByElement(id) {
@@ -395,6 +426,7 @@
   // Only numbers measured from the page go into the SVG, never user text.
   function showConnectors(kind, id) {
     clearOverlay();
+    connectorFor = { kind: kind, id: id };
     var area = board.getBoundingClientRect();
     var originX = area.left + board.clientLeft; // the overlay is placed inside the board's border
     var originY = area.top + board.clientTop;
@@ -583,8 +615,20 @@
   });
   board.addEventListener('click', function (event) {
     var button = event.target.closest && event.target.closest('[data-add]');
-    if (button && board.contains(button)) addNew(button.getAttribute('data-add'));
+    if (button && board.contains(button)) { addNew(button.getAttribute('data-add')); return; }
+    var pin = event.target.closest && event.target.closest('[data-pin]');
+    if (pin && board.contains(pin) && !drag) togglePin(pin.getAttribute('data-pin'));
   });
+
+  // Pin or unpin the Milestones or Epics row. The board is redrawn, so the keyboard focus goes back to the same button.
+  function togglePin(which) {
+    if (which !== 'milestones' && which !== 'epics') return;
+    pinWant[which] = !pinWant[which];
+    store.set(PINS_KEY, pinsText(pinWant));   // if storage is blocked the choice still applies for this visit
+    draw();
+    var again = board.querySelector('[data-pin="' + which + '"]');
+    if (again) again.focus({ preventScroll: true });
+  }
 
   // ---------- undo / redo ----------
 
@@ -597,11 +641,15 @@
     var kind = inBoard ? a.getAttribute('data-kind') : null;
     var id = inBoard ? a.getAttribute('data-id') : null;
     var add = inBoard ? a.getAttribute('data-add') : null;
+    var pin = inBoard ? a.getAttribute('data-pin') : null;
     fn();
     if (kind && id) focusItem(kind, id);
     else if (add) {
       var button = board.querySelector('[data-add="' + add + '"]');
       if (button) button.focus({ preventScroll: true });
+    } else if (pin) {
+      var pinButton = board.querySelector('[data-pin="' + pin + '"]');
+      if (pinButton) pinButton.focus({ preventScroll: true });
     }
   }
 
@@ -712,7 +760,12 @@
   var resizeTimer = null;
   window.addEventListener('resize', function () {
     clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(fitFeatureBars, 60);
+    resizeTimer = setTimeout(function () {
+      // a taller or shorter window can change which pinned rows fit (fitPins); then everything is drawn again
+      var now = stackNow ? fitPins(pinWant, stackNow, window.innerHeight) : null;
+      if (now && pinsNow && !drag && (now.milestones !== pinsNow.milestones || now.epics !== pinsNow.epics)) draw();
+      else fitFeatureBars();
+    }, 60);
   });
   // The page's fonts can arrive after the first draw and change the text width, so fit once more when ready.
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitFeatureBars);

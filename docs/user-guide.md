@@ -32,7 +32,7 @@ Download `safe-roadmap.html` from the **Releases** page of the project on GitHub
 6. **Key.** What the colours, icons and symbols mean.
 7. **Sample-data note.** Shown until you change something. **New empty roadmap** clears the sample so you can start from nothing.
 8. **The board.** Five rows, top to bottom: the calendar and the PIs, then milestones and deliverables, epics, and features and enablers.
-9. **The "+" buttons.** Add an epic, feature, enabler or milestone.
+9. **The "+" buttons.** Add an epic, feature (**+F**), enabler (**+T**) or milestone. Hover over any of these small buttons to see what it does.
 
 **To start your own roadmap:** press **New empty** (it asks first), then set up your PIs and funding sources, then add epics and features with the "+" buttons.
 
@@ -67,6 +67,17 @@ A good view for planning a few PIs ahead and for talking to stakeholders. Featur
 ![The Product roadmap view](images/04-view-product.png)
 
 Six PIs by default, so about two years. Use the **Show** box in the header to show up to 12 PIs. Bars here can be narrow, so a small feature may show only its ID, and the full name appears when you hover over it.
+
+## Keeping the header in view
+
+On a long roadmap you can scroll down and still see which month and PI you are looking at. The month (or quarter) and year header, with weeks and sprints in the Single PI view, and the **PI** row always stay at the top of the window while the rest scrolls underneath.
+
+You can keep two more rows in view with the pin button (the pin icon) on the right of the row's name, next to the plus button that adds an item:
+
+- The pin on **Milestones & deliverables** keeps the milestones in view under the PI row.
+- The pin on **Epics** keeps the epics in view. You can pin either row or both. A pinned button is shaded; press it again to unpin.
+- Pinned rows take space from the board, so the tool never lets them use more than about 45% of the window. In a short window it lets go of **Epics** first, then **Milestones**, and shows the button with a dashed edge and "too short" in its hover text. Make the window taller and they come back.
+- The choice is remembered by this browser, like the theme. It is not saved in the roadmap, in exports or in a Save as HTML copy.
 
 ## Moving things around
 

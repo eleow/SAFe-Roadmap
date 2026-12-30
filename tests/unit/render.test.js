@@ -10,8 +10,8 @@ const count = (text, re) => (text.match(re) || []).length;
 // Escaped user text cannot contain a quote or angle bracket, so a tag always ends at the first ">" and a
 // quoted value always ends at the first '"'. Text that merely LOOKS like an attribute (inside a value, or
 // between tags) is therefore never mistaken for one.
-const ALLOWED_TAGS = ['b', 'br', 'button', 'div', 'small', 'span'];
-const ALLOWED_ATTRS = ['class', 'style', 'title', 'type', 'data-add', 'data-kind', 'data-id', 'data-nb', 'data-lane', 'tabindex'];
+const ALLOWED_TAGS = ['b', 'br', 'button', 'div', 'path', 'small', 'span', 'svg'];   // svg and path: the fixed icons of the row-label buttons
+const ALLOWED_ATTRS = ['class', 'style', 'title', 'type', 'viewBox', 'd', 'aria-hidden', 'aria-label', 'data-add', 'data-pin', 'aria-pressed', 'data-kind', 'data-id', 'data-nb', 'data-lane', 'tabindex'];
 function markup(out) {
   const tags = new Set();
   const attrs = new Set();
@@ -202,7 +202,7 @@ test('the rendered page contains no tag or attribute the app did not write itsel
   const model = M.buildBoard(d, '3pi', 0, 6);
   const out = M.boardHtml(model) + M.legendHtml(model);
   assertOnlyOurMarkup(out, 'board and legend');
-  assert.deepEqual(markup(out).tags, ['b', 'br', 'button', 'div', 'small', 'span']);
+  assert.deepEqual(markup(out).tags, ['b', 'br', 'button', 'div', 'path', 'small', 'span', 'svg']);
 });
 
 test('attribute values cannot be broken out of with quotes', () => {
@@ -219,7 +219,7 @@ test('styles only ever contain numbers and validated colours', () => {
   d.fundingSources[1].colour = 'red;background:url(javascript:alert(1))'; // not valid data, but rendering must stay safe
   const out = M.boardHtml(M.buildBoard(d, '3pi', 0, 6));
   for (const style of [...out.matchAll(/style="([^"]*)"/g)].map((m) => m[1])) {
-    assert.match(style, /^(?:(?:left|width|top|height):-?[\d.]+(?:%|px)|background(?:-color)?:#[0-9a-f]{6}|color:#[0-9a-f]{6})(?:;(?:(?:left|width|top|height):-?[\d.]+(?:%|px)|background(?:-color)?:#[0-9a-f]{6}|color:#[0-9a-f]{6}))*$/, style);
+    assert.match(style, /^(?:(?:left|width|top|height):-?[\d.]+(?:%|px)|z-index:\d{1,3}|background(?:-color)?:#[0-9a-f]{6}|color:#[0-9a-f]{6})(?:;(?:(?:left|width|top|height):-?[\d.]+(?:%|px)|z-index:\d{1,3}|background(?:-color)?:#[0-9a-f]{6}|color:#[0-9a-f]{6}))*$/, style);
   }
   assert.doesNotMatch(out, /javascript:/i);
 });

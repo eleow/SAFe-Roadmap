@@ -105,6 +105,22 @@ const MUTATIONS = [
   ['persist.js', "return '<title>' + escapeHtml(data.title) + '</title>';", "return '<title>' + data.title + '</title>';", 'copy title not escaped'],
   ['persist.js', "    dismiss = false;\n", "", 'other-tab warning can be dismissed'],
   ['persist.js', "if (Number.isInteger(j.productCount) && j.productCount >= MIN_PRODUCT_COUNT", "if (Number.isInteger(j.productCount) && j.productCount >= 0", 'bad product count accepted'],
+  ['layout.js', 'if (e && total() > limit) e = false;', '', 'Epics never let go when the pinned rows would be too tall'],
+  ['layout.js', 'if (m && total() > limit) m = false;', '', 'Milestones never let go in a very short window'],
+  ['layout.js', 'if (e && total() > limit) e = false;', 'if (e && total() >= limit) e = false;', 'a pinned stack exactly at the limit is refused'],
+  ['layout.js', 'if (e && total() > limit) e = false;\n  if (m && total() > limit) m = false;', 'if (m && total() > limit) m = false;\n  if (e && total() > limit) e = false;', 'Milestones let go before Epics'],
+  ['layout.js', 'epics: head + (m ? rowM : 0)', 'epics: head + rowM', 'pinned Epics leave a gap where unpinned Milestones were'],
+  ['layout.js', 'out.milestones = parsed.milestones === true;', 'out.milestones = !!parsed.milestones;', 'a saved choice that is not literally true counts as pinned'],
+  ['render.js', "(last ? ' last' : '')", "' last'", 'every pinned group marked as the last one'],
+  ['render.js', "(state === 'off' ? 'false' : 'true')", "(state === 'pinned' ? 'true' : 'false')", 'a wanted pin shows as unpressed while the window is too short'],
+  ['render.js', 'piRowHtml(model.piRow), 0, 24,', 'piRowHtml(model.piRow), 0, 5,', 'bars drawn over the pinned header as they scroll under it'],
+  ['render.js', "title=\"' + b[1] + '\" aria-label=\"' + b[1] + '\">'", "title=\"' + b[1] + '\">'", 'icon add buttons have no name for screen readers'],
+  ['render.js', "'\" title=\"' + title + '\" aria-label=\"Pin the '", "'\" title=\"' + title + '\" data-x=\"Pin the '", 'icon pin button has no name for screen readers'],
+  ['render.js', "(hint ? ' title=\"' + hint + '\"' : '')", "''", 'row hints (whole PIs, one PI each) lost'],
+  ['styles.css', 'z-index: 25; overflow: visible;', 'z-index: 20; overflow: visible;', 'pinned rows hide the need-by connector'],
+  ['render.js', 'piRowHtml(model.piRow), 0, 24,', 'piRowHtml(model.piRow), 0, 26,', 'pinned header drawn over the need-by connector'],
+  ['layout.js', "if (hold) { m = wantM && hold.milestones === 'pinned'; e = wantE && hold.epics === 'pinned'; }", '', 'a row pins or unpins in the middle of a drag'],
+  ['layout.js', "e = wantE && hold.epics === 'pinned'; }", "e = hold.epics === 'pinned'; }", 'a held drag pins a row nobody wants'],
 ];
 
 // Every test file, listed explicitly (no shell, so paths with spaces such as "Program Files" work).
