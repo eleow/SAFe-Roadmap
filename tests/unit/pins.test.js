@@ -9,8 +9,8 @@ const count = (text, re) => (text.match(re) || []).length;
 
 // ---------- the named constant and the saved choice ----------
 
-test('the pinned rows may use 45% of the window, kept in one named constant', () => {
-  assert.equal(M.PINNED_MAX_FRACTION, 0.45);
+test('the pinned rows may use 70% of the window by default, kept in one named constant (45% before M9)', () => {
+  assert.equal(M.PINNED_MAX_FRACTION, 0.70);
 });
 
 test('the choice is saved per browser under its own key, never inside the roadmap', () => {
@@ -39,61 +39,63 @@ test('pinsText and readPins round-trip, and ignore anything but the two flags', 
 // ---------- fitPins ----------
 
 const H = { head: 96, milestones: 78, epics: 82 };   // 3-PI view with two epic lines
+// These cases were worked out for a limit of 45% (the fixed limit before M9), so they pass it as maxFraction.
+const fit = (want, heights, windowHeight, hold) => M.fitPins(want, heights, windowHeight, hold, 0.45);
 
 test('fitPins: with nothing wanted only the header and PI rows are pinned', () => {
-  const r = M.fitPins({ milestones: false, epics: false }, H, 1000);
+  const r = fit({ milestones: false, epics: false }, H, 1000);
   assert.deepEqual([r.milestones, r.epics, r.height], ['off', 'off', 96]);
 });
 
 test('fitPins: everything wanted and it fits: all pinned, each row sticks under the ones above', () => {
-  const r = M.fitPins({ milestones: true, epics: true }, H, 1000);   // 256 of 450
+  const r = fit({ milestones: true, epics: true }, H, 1000);   // 256 of 450
   assert.deepEqual([r.milestones, r.epics, r.height], ['pinned', 'pinned', 256]);
   assert.deepEqual(r.tops, { milestones: 96, epics: 174 });
 });
 
 test('fitPins: Epics alone sticks directly under the PI row, not under the Milestones row', () => {
-  const r = M.fitPins({ milestones: false, epics: true }, H, 1000);
+  const r = fit({ milestones: false, epics: true }, H, 1000);
   assert.deepEqual([r.milestones, r.epics, r.height], ['off', 'pinned', 178]);
   assert.equal(r.tops.epics, 96);
 });
 
 test('fitPins: too tall: Epics are let go first and Milestones stay', () => {
   // 256 > 0.45 * 500 = 225, but 174 fits
-  const r = M.fitPins({ milestones: true, epics: true }, H, 500);
+  const r = fit({ milestones: true, epics: true }, H, 500);
   assert.deepEqual([r.milestones, r.epics, r.height], ['pinned', 'short', 174]);
 });
 
 test('fitPins: a very short window lets Milestones go too; the header and PI rows always stay', () => {
-  const r = M.fitPins({ milestones: true, epics: true }, H, 300);   // limit 135
+  const r = fit({ milestones: true, epics: true }, H, 300);   // limit 135
   assert.deepEqual([r.milestones, r.epics, r.height], ['short', 'short', 96]);
-  const tiny = M.fitPins({ milestones: true, epics: true }, H, 100);  // even the header is over the limit
+  const tiny = fit({ milestones: true, epics: true }, H, 100);  // even the header is over the limit
   assert.equal(tiny.height, 96);
 });
 
 test('fitPins: only a wanted row can be "short"; a row nobody asked for stays off', () => {
-  const r = M.fitPins({ milestones: false, epics: true }, H, 300);
+  const r = fit({ milestones: false, epics: true }, H, 300);
   assert.deepEqual([r.milestones, r.epics], ['off', 'short']);
 });
 
 test('fitPins: exactly at the limit still fits; one pixel over does not', () => {
   const heights = { head: 100, milestones: 80, epics: 20 };       // all pinned: 200
-  assert.equal(M.fitPins({ milestones: true, epics: true }, heights, 200 / 0.45).epics, 'pinned');
-  assert.equal(M.fitPins({ milestones: true, epics: true }, heights, 199.9 / 0.45).epics, 'short');
+  assert.equal(fit({ milestones: true, epics: true }, heights, 200 / 0.45).epics, 'pinned');
+  assert.equal(fit({ milestones: true, epics: true }, heights, 199.9 / 0.45).epics, 'short');
 });
 
 test('fitPins: an unknown window height means no limit; bad numbers count as zero', () => {
   for (const unknown of [undefined, null, NaN, 0, -5]) {
-    assert.equal(M.fitPins({ milestones: true, epics: true }, H, unknown).epics, 'pinned', String(unknown));
+    assert.equal(fit({ milestones: true, epics: true }, H, unknown).epics, 'pinned', String(unknown));
   }
-  const r = M.fitPins({ milestones: true, epics: true }, { head: NaN, milestones: -3, epics: 'x' }, 800);
+  const r = fit({ milestones: true, epics: true }, { head: NaN, milestones: -3, epics: 'x' }, 800);
   assert.equal(r.height, 0);
-  assert.deepEqual(M.fitPins(undefined, undefined, 800).tops, { milestones: 0, epics: 0 });
+  assert.deepEqual(fit(undefined, undefined, 800).tops, { milestones: 0, epics: 0 });
 });
 
 test('fitPins does not change what it is given', () => {
   const want = { milestones: true, epics: true };
   const heights = { head: 96, milestones: 78, epics: 82 };
-  M.fitPins(want, heights, 300);
+  fit(want, heights, 300);
   assert.deepEqual(want, { milestones: true, epics: true });
   assert.deepEqual(heights, { head: 96, milestones: 78, epics: 82 });
 });
@@ -121,7 +123,7 @@ test('without pins only the header and PI rows are in a sticky group, at the top
 
 test('pinned Milestones and Epics get their own sticky group at the height of the rows above', () => {
   const b = board('3pi');
-  const pins = M.fitPins({ milestones: true, epics: true }, b.stack, 2000);
+  const pins = fit({ milestones: true, epics: true }, b.stack, 2000);
   const h = M.boardHtml(b, pins);
   assert.equal(count(h, /class="stick/g), 3);
   assert.ok(h.includes('<div class="stick" style="top:' + b.stack.head + 'px;z-index:23"><div class="row"'), 'Milestones under the PI row');
@@ -135,7 +137,7 @@ test('the pinned rows sit above the bars and markers and below the connector ove
   const items = [...css.matchAll(/^\.(?:bar|nb|hl|ms)[^{]*\{[^}]*z-index: (\d+)/gm)].map((m) => +m[1]);
   assert.ok(items.length > 0, 'found the z-index of the bars and markers');
   const b = board('3pi');
-  const h = M.boardHtml(b, M.fitPins({ milestones: true, epics: true }, b.stack, 2000));
+  const h = M.boardHtml(b, fit({ milestones: true, epics: true }, b.stack, 2000));
   const sticky = [...h.matchAll(/class="stick[^"]*" style="[^"]*z-index:(\d+)/g)].map((m) => +m[1]);
   assert.equal(sticky.length, 3);
   for (const z of sticky) {
@@ -145,16 +147,35 @@ test('the pinned rows sit above the bars and markers and below the connector ove
 });
 
 test('fitPins with hold keeps the earlier choice of rows while the heights change (during a drag)', () => {
-  const before = M.fitPins({ milestones: true, epics: true }, H, 1000);          // both fit
+  const before = fit({ milestones: true, epics: true }, H, 1000);          // both fit
   const taller = { head: 96, milestones: 78, epics: 400 };                         // epics grew under the pointer
-  assert.equal(M.fitPins({ milestones: true, epics: true }, taller, 1000).epics, 'short', 'without hold it would let go');
-  const held = M.fitPins({ milestones: true, epics: true }, taller, 1000, before);
+  assert.equal(fit({ milestones: true, epics: true }, taller, 1000).epics, 'short', 'without hold it would let go');
+  const held = fit({ milestones: true, epics: true }, taller, 1000, before);
   assert.deepEqual([held.milestones, held.epics, held.height], ['pinned', 'pinned', 574]);
   assert.deepEqual(held.tops, { milestones: 96, epics: 174 });
-  const wasShort = M.fitPins({ milestones: true, epics: true }, H, 500);          // epics 'short'
+  const wasShort = fit({ milestones: true, epics: true }, H, 500);          // epics 'short'
   const shorter = { head: 96, milestones: 78, epics: 10 };
-  assert.equal(M.fitPins({ milestones: true, epics: true }, shorter, 500, wasShort).epics, 'short', 'no row is pinned mid-drag either');
-  assert.equal(M.fitPins({ milestones: false, epics: false }, H, 1000, before).epics, 'off', 'hold never pins a row nobody wants');
+  assert.equal(fit({ milestones: true, epics: true }, shorter, 500, wasShort).epics, 'short', 'no row is pinned mid-drag either');
+  assert.equal(fit({ milestones: false, epics: false }, H, 1000, before).epics, 'off', 'hold never pins a row nobody wants');
+});
+
+test('fitPins: without maxFraction the limit is PINNED_MAX_FRACTION (70%)', () => {
+  // 256 fits in 0.70 * 500 = 350, though not in 45% of it
+  assert.deepEqual(['milestones', 'epics'].map((k) => M.fitPins({ milestones: true, epics: true }, H, 500)[k]), ['pinned', 'pinned']);
+  const heights = { head: 100, milestones: 80, epics: 20 };       // all pinned: 200
+  assert.equal(M.fitPins({ milestones: true, epics: true }, heights, 200 / 0.7).epics, 'pinned');
+  assert.equal(M.fitPins({ milestones: true, epics: true }, heights, 199.9 / 0.7).epics, 'short');
+});
+
+test('fitPins: maxFraction from the Settings sets the limit; a bad one means the default', () => {
+  const both = { milestones: true, epics: true };
+  assert.equal(M.fitPins(both, H, 1000, null, 0.3).epics, 'pinned');    // 256 of 300
+  assert.equal(M.fitPins(both, H, 800, null, 0.3).epics, 'short');      // 256 of 240: Epics go first
+  assert.equal(M.fitPins(both, H, 800, null, 0.3).milestones, 'pinned'); // 174 of 240
+  for (const bad of [undefined, null, 0, -0.5, 1.5, NaN, '0.3', Infinity]) {
+    assert.equal(M.fitPins(both, H, 500, null, bad).epics, 'pinned', String(bad));   // as with the default 70%
+  }
+  assert.equal(M.fitPins(both, H, 256, null, 1).epics, 'pinned', 'a limit of the whole window is allowed');
 });
 
 test('exactly one group is marked last: the lowest pinned one', () => {

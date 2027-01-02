@@ -321,3 +321,16 @@ test('nextFundingSourceId never collides', () => {
   d.fundingSources.push({ id: 'FS6', name: 'B6', colour: '#000000' });
   assert.equal(M.nextFundingSourceId(d), 'FS7');
 });
+
+test('newItem: a feature or enabler is as long as the length option; epics and milestones ignore it', () => {
+  const d = sample();
+  assert.equal(M.newItem(d, 'feature').end, M.addDays(d.pis[0].start, 27), 'default is 2 sprints, as before M9');
+  for (const len of M.NEW_FEATURE_LENGTHS) {
+    const f = M.newItem(d, 'feature', { type: 'T', pi: 1, length: len });
+    assert.equal(f.start, d.pis[1].start);
+    assert.equal(f.end, M.newFeatureEnd(d.pis[1], len), len);
+    ok(M.addItem(d, 'feature', f));
+  }
+  assert.deepEqual(M.newItem(d, 'epic', { pi: 1, length: '1sprint' }), M.newItem(d, 'epic', { pi: 1 }));
+  assert.deepEqual(M.newItem(d, 'milestone', { pi: 1, length: '1sprint' }), M.newItem(d, 'milestone', { pi: 1 }));
+});

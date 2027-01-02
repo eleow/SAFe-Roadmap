@@ -25,3 +25,11 @@ var MAX_SPRINT_WEEKS = 6;
 var MIN_DATE = '2000-01-01';
 var MAX_DATE = '2099-12-31';
 var MAX_ERRORS = 25; // validation stops listing problems after this many
+
+// How long a new feature or enabler is, counted in whole sprints of the PI it starts in (newFeatureEnd in pis.js).
+// A browser setting (settings.js), never part of the roadmap. '2sprints' matches the 28 days used before M9.
+var NEW_FEATURE_LENGTHS = ['1sprint', '2sprints', 'halfpi', '1pi'];
+var DEFAULT_NEW_FEATURE_LENGTH = '2sprints';
+
+// The need-by triangle is this tall (px). layout.js uses it to place the triangle in the gap above a bar.
+var NEED_BY_MARKER_HEIGHT = 10;

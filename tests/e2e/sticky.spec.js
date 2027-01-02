@@ -18,6 +18,12 @@ async function open(page, height = 900, stretch = true) {
   if (stretch) await page.addStyleTag({ content: '.row:has(> .track.feat-track) { height: 1600px !important; }' });
   await page.mouse.move(2, 2);
 }
+// The Theme list is in the Settings dialog (M9): open it, choose, close it again.
+async function pickTheme(page, id) {
+  await page.click('#settings-btn');
+  await page.selectOption('#theme-select', id);
+  await page.keyboard.press('Escape');
+}
 const scrollTo = async (page, y) => {
   await page.evaluate((v) => window.scrollTo(0, v), y);
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
@@ -88,7 +94,7 @@ test('pinned rows hide what scrolls under them, in every theme', async ({ page }
   await open(page);
   await page.click('[data-pin="milestones"]');
   for (const theme of ['light', 'dark', 'terminal', 'atomic']) {
-    await page.selectOption('#theme-select', theme);
+    await pickTheme(page, theme);
     const alpha = await page.$$eval('#board .stick', (els) => els.map((e) => getComputedStyle(e).backgroundColor));
     for (const c of alpha) expect(c, theme).not.toMatch(/rgba\(.*, 0\)|transparent/);
   }
@@ -185,13 +191,13 @@ test('a short window lets Epics go first, then Milestones; a taller one brings t
   await scrollTo(page, 700);
   expect(await groups(page)).toHaveLength(3);                        // 296px of 900: fits
 
-  await page.setViewportSize({ width: 1300, height: 560 });         // limit 252: header + Milestones (214) fits, all (296) does not
+  await page.setViewportSize({ width: 1300, height: 360 });         // limit 70% = 252: header + Milestones (214) fits, all (296) does not
   await expect.poll(() => groups(page).then((g) => g.length)).toBe(2);
   expect(await pressed(page, 'epics')).toBe('true');                 // still wanted ...
   expect(await page.getAttribute('[data-pin="epics"]', 'class')).toContain('short'); // ... and it says it is not kept
   expect(await page.getAttribute('[data-pin="epics"]', 'title')).toContain('too short');
 
-  await page.setViewportSize({ width: 1300, height: 400 });         // limit 180: only the header and PI rows (136)
+  await page.setViewportSize({ width: 1300, height: 250 });         // limit 175: only the header and PI rows (136)
   await expect.poll(() => groups(page).then((g) => g.length)).toBe(1);
   expect(await pressed(page, 'milestones')).toBe('true');
 
@@ -363,8 +369,10 @@ test('a row that grows during a drag stays pinned until the drop, then follows t
   await page.click('[data-pin="epics"]');
   // a window just tall enough for the header, PI and Epics rows as they are now
   const total = (await page.$$eval('#board .stick', (els) => els.map((e) => e.getBoundingClientRect().height))).reduce((a, c) => a + c, 0);
-  await page.setViewportSize({ width: 1300, height: Math.ceil(total / 0.45) + 1 });
+  await page.setViewportSize({ width: 1300, height: Math.ceil(total / 0.7) + 1 });   // PINNED_MAX_FRACTION
   await expect.poll(() => groups(page).then((g) => g.length)).toBe(2);
+  // a window this short starts with the Epics row below its bottom edge; scroll so the pinned rows are stuck at the top
+  await scrollTo(page, 400);
   const pis = await piEdges(page);
   const b = await epicBox(page, 'EP4');
   // moving EP4 into PI 08 needs a third epic line, which makes the Epics row too tall for this window

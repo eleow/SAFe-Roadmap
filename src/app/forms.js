@@ -411,3 +411,43 @@ function deleteConfirmText(data, kind, id) {
   lines.push('You can undo this with Ctrl+Z.');
   return { question: 'Delete ' + itemNoun(kind, item) + ' ' + item.id + ' "' + item.name + '"?', lines: lines };
 }
+
+// ---------- the Settings dialog (M9) ----------
+
+// What the length choices are called in the dialog, in NEW_FEATURE_LENGTHS order.
+var NEW_FEATURE_LENGTH_LABELS = { '1sprint': '1 sprint', '2sprints': '2 sprints', halfpi: 'Half a PI', '1pi': 'Whole PI (up to the IP sprint)' };
+
+// How a setting's value is shown next to its slider.
+function settingValueText(key, value) {
+  return key === 'featureGap' ? value + ' px' : value + '%';
+}
+
+// The whole Settings form. themes: THEMES. themeId: the theme on screen. settings: as readSettings() returns.
+// It is drawn once; dialogs.js then keeps the fields in step with the settings, so a slider is never rebuilt
+// under the pointer. Field ids: theme-select, set-gap, set-gap-out, set-pin, set-pin-out, set-len, set-reset, set-close.
+function settingsFormHtml(themes, themeId, settings) {
+  var s = readSettings(settingsText(settings));
+  var gap = SETTING_LIMITS.featureGap;
+  var pin = SETTING_LIMITS.pinnedMaxPercent;
+  function slider(id, key, limit, label, help) {
+    return '<label for="' + id + '">' + escapeHtml(label) +
+      '<span class="range">' + inputHtml(id, String(s[key]), { type: 'range', min: limit.min, max: limit.max, step: limit.step, 'aria-describedby': id + '-help' }) +
+      '<output id="' + id + '-out" for="' + id + '">' + escapeHtml(settingValueText(key, s[key])) + '</output></span>' +
+      '<span class="sub" id="' + id + '-help">' + escapeHtml(help) + '</span></label>';
+  }
+  var h = '<h2 id="set-title">Settings</h2>';
+  h += labelled('Theme', selectHtml('theme-select', themes.map(function (t) {
+    return { value: t.id, label: t.label, selected: t.id === themeId };
+  })));
+  h += slider('set-gap', 'featureGap', gap, 'Gap between features and enablers',
+    'Below 10 px the need-by marker overlaps the top edge of its bar.');
+  h += slider('set-pin', 'pinnedMaxPercent', pin, 'Pinned rows may use up to',
+    'of the window height. Above that, Epics are let go first, then Milestones.');
+  h += labelled('Length of a new feature or enabler', selectHtml('set-len', NEW_FEATURE_LENGTHS.map(function (id) {
+    return { value: id, label: NEW_FEATURE_LENGTH_LABELS[id], selected: id === s.newFeatureLength };
+  })));
+  h += '<div class="hint">Kept in this browser only: not part of the roadmap, its export or a Save as HTML copy. Changes apply at once.</div>';
+  h += '<div class="btns"><button type="button" class="gap" id="set-reset">Restore defaults</button>' +
+    '<button type="submit" class="pri" id="set-close">Close</button></div>';
+  return h;
+}

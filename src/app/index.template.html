@@ -28,7 +28,6 @@
   </div>
   <label id="start-wrap">Starting PI <select id="start-pi"></select></label>
   <label id="count-wrap">Show <select id="pi-count"></select></label>
-  <label id="theme-wrap">Theme <select id="theme-select"></select></label>
   <span class="history">
     <button type="button" id="import-btn" title="Replace the roadmap with one from a JSON file">Import</button>
     <button type="button" id="export-btn" title="Download the roadmap as a JSON file">Export</button>
@@ -40,17 +39,19 @@
     <button type="button" id="undo" title="Undo (Ctrl+Z)" disabled>Undo</button>
     <button type="button" id="redo" title="Redo (Ctrl+Y)" disabled>Redo</button>
   </span>
+  <button type="button" id="settings-btn" title="Settings: theme, spacing, pinned rows, new item length" aria-label="Settings" aria-haspopup="dialog"></button>
 </header>
 <div class="legend" id="legend"></div>
 <div class="note" id="banner" hidden></div>
 <div class="note notice" id="notice" role="status" hidden></div>
 <main class="board" id="board" aria-label="Roadmap board"></main>
 <div id="tip" role="tooltip" hidden></div>
-<div class="note">Drag an item to move it; drag the edge of an epic, feature or enabler to resize it. Click an item to highlight what it links to (Esc clears). Double-click an item, or press Enter on it, to edit it; Delete removes it. Arrow keys move the focused item. Ctrl+Z undoes, Ctrl+Y redoes. "Funding sources" and "PI dates" edit those lists. "Export" downloads the roadmap as a file and "Import" replaces it from one. Changes are saved in this browser automatically; use "Export" to keep a copy elsewhere. Click the title to rename the roadmap. "Save as HTML" downloads a copy of this page with the roadmap built in, to share. "New empty" starts again, and "Reset" (shown only for a page with a built-in roadmap) goes back to it.</div>
+<div class="note">Drag an item to move it; drag the edge of an epic, feature or enabler to resize it. Click an item to highlight what it links to (Esc clears). Double-click an item, or press Enter on it, to edit it; Delete removes it. Arrow keys move the focused item. Ctrl+Z undoes, Ctrl+Y redoes. "Funding sources" and "PI dates" edit those lists. "Export" downloads the roadmap as a file and "Import" replaces it from one. The gear button opens Settings (theme, spacing, pinned rows and the length of new items). Changes are saved in this browser automatically; use "Export" to keep a copy elsewhere. Click the title to rename the roadmap. "Save as HTML" downloads a copy of this page with the roadmap built in, to share. "New empty" starts again, and "Reset" (shown only for a page with a built-in roadmap) goes back to it.</div>
 <dialog id="item-dialog"><form method="dialog" id="item-form" novalidate></form></dialog>
 <dialog id="funding-dialog" aria-labelledby="fs-title"><form method="dialog" id="funding-form" novalidate></form></dialog>
 <dialog id="pi-dialog" aria-labelledby="pi-title"><form method="dialog" id="pi-form" novalidate></form></dialog>
 <dialog id="import-dialog" aria-labelledby="imp-title"><form method="dialog" id="import-box" novalidate></form></dialog>
+<dialog id="settings-dialog" aria-labelledby="set-title"><form method="dialog" id="settings-form" novalidate></form></dialog>
 <input type="file" id="import-file" accept=".json,application/json" hidden>
 <dialog id="confirm-dialog" aria-labelledby="confirm-question">
   <form method="dialog" class="confirm">

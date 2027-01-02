@@ -1,6 +1,6 @@
 # Implementation plan
 
-Status: **approved, v0.1.0 released.** M1 to M4 are done (Playwright and the storage check, drag, resize, undo/redo, highlight, tooltip, need-by connector and keyboard nudging; all Playwright specs pass in Chromium, Firefox and WebKit); M5 (dialogs: item, funding sources, PI dates, import and export) is done (section 10, "M5 stages"; all Playwright specs pass in Chromium, Firefox and WebKit). M6 (persistence) is done (section 10, "M6 design" and "M6 as built"). Week snapping in the 3-PI and Product views is done (21 December 2026). **M7 (hardening) is done (23 December 2026):** contrast (text colour chosen by APCA, at least Lc 54 on any funding colour), the large-data check (600 features), keyboard-only operation (`tests/e2e/keyboard.spec.js`) and the manual Chrome and Edge checks (storage, import and export) all pass. **M8 (release) is done (23 December 2026):** tag `v0.1.0` is published on GitHub with the user guide (`docs/user-guide.md`, 13 pictures taken from the real page), `safe-roadmap.html`, `user-guide.html` and the sample roadmap (`docs/sample-roadmap.json`) attached; the released file was checked to open with the sample roadmap. **Themes (24 December 2026, branch `feature/themes`):** Light, Dark, Terminal and Atomic, chosen in the header and remembered per browser; see requirements.md "Themes". **Sticky header (issue #4, 28 to 29 December 2026, branch `sticky-header`):** the header and PI rows are always pinned; Milestones and Epics can be pinned per browser (`safeRoadmap.pins`), within `PINNED_MAX_FRACTION` of the window; the need-by connector is drawn over pinned rows and follows the scroll; see requirements.md "Pinned rows". Screen-reader support is out of scope (decided 22 December 2026). Manual storage checks in real Chrome and Edge profiles passed ([storage-findings.md](storage-findings.md)). Requirements: [requirements.md](requirements.md). Data shape: [data-model.md](data-model.md). The clickable prototype is `src/ui-prototype/index.html`.
+Status: **approved, v0.1.0 released.** M1 to M4 are done (Playwright and the storage check, drag, resize, undo/redo, highlight, tooltip, need-by connector and keyboard nudging; all Playwright specs pass in Chromium, Firefox and WebKit); M5 (dialogs: item, funding sources, PI dates, import and export) is done (section 10, "M5 stages"; all Playwright specs pass in Chromium, Firefox and WebKit). M6 (persistence) is done (section 10, "M6 design" and "M6 as built"). Week snapping in the 3-PI and Product views is done (21 December 2026). **M7 (hardening) is done (23 December 2026):** contrast (text colour chosen by APCA, at least Lc 54 on any funding colour), the large-data check (600 features), keyboard-only operation (`tests/e2e/keyboard.spec.js`) and the manual Chrome and Edge checks (storage, import and export) all pass. **M8 (release) is done (23 December 2026):** tag `v0.1.0` is published on GitHub with the user guide (`docs/user-guide.md`, 13 pictures taken from the real page), `safe-roadmap.html`, `user-guide.html` and the sample roadmap (`docs/sample-roadmap.json`) attached; the released file was checked to open with the sample roadmap. **Themes (24 December 2026, branch `feature/themes`):** Light, Dark, Terminal and Atomic, chosen in the header and remembered per browser; see requirements.md "Themes". **Sticky header (issue #4, 28 to 29 December 2026, branch `sticky-header`):** the header and PI rows are always pinned; Milestones and Epics can be pinned per browser (`safeRoadmap.pins`), within `PINNED_MAX_FRACTION` of the window; the need-by connector is drawn over pinned rows and follows the scroll; see requirements.md "Pinned rows". **User settings (M9) is in progress (branch `user-settings`):** stages 1 (the pure settings logic) and 2 (the Settings dialog) are done, and stage 3 was settled by testing; only the docs (stage 4) are left. See section 10, "M9 design", "M9 stages" and "M9 stage 1 as built" and "M9 stage 2 as built". Screen-reader support is out of scope (decided 22 December 2026). Manual storage checks in real Chrome and Edge profiles passed ([storage-findings.md](storage-findings.md)). Requirements: [requirements.md](requirements.md). Data shape: [data-model.md](data-model.md). The clickable prototype is `src/ui-prototype/index.html`.
 
 ## 1. Goal and scope
 
@@ -164,6 +164,10 @@ Acceptance tests are derived directly from `requirements.md`; each rule in secti
 | M5 | Dialogs and settings | **Done.** Item, funding sources, PI dates (with the change preview), and import and export dialogs, all with validation and one undo step each |
 | M6 | Persistence | **Done.** Auto-save, load, broken-data recovery, sample data and empty roadmap, designed from `docs/storage-findings.md` |
 | M7 | Hardening | **Done (23 December 2026).** Keyboard support, contrast (done with APCA instead of the WCAG 2 ratio, decided 22 December 2026; at least Lc 54 on any colour), large-data check (500+ items, 600 features tested), cross-browser pass (Chrome and Edge). **No screen-reader work** (decided 22 December 2026) |
+| M8 | Release | **Done (23 December 2026).** Released as `v0.1.0` on GitHub, with `dist/safe-roadmap.html` (no built-in data), `dist/user-guide.html` and `docs/sample-roadmap.json` attached. Release notes list the changes since the start of the project (no earlier release). Earlier work: the user guide (`docs/user-guide.md`, including how to share a roadmap with Save as HTML, with pictures), the README link to it, and the sample JSON in `docs/`. |
+| M9 | User settings | **In progress: stages 1 and 2 of 4 done (1 January 2027).** A Settings dialog (gear in the header) with Theme (moved from the header), gap between features and enablers, pinned rows limit and length of a new feature or enabler; per browser; need-by marker overlaps the bar edge in small gaps (option C). See "M9 design" and "M9 stages" |
+
+Milestones run in order.
 
 **M7 large-data results (22 December 2026, 600 features and about 690 items, Playwright on the built page):**
 
@@ -176,9 +180,151 @@ Acceptance tests are derived directly from `requirements.md`; each rule in secti
 | Import and first draw | 306 ms | 568 ms | 292 ms |
 
 Saved size is about 283,000 characters (0.28 MB, far below the browser storage limit). Before the layout fix in `fitFeatureBars` (it read and wrote each bar's size one at a time, forcing a re-layout per bar), a drag step took 149, 95 and 166 ms. A drag with 690 items is now about 17 to 20 frames a second on Chromium and Firefox and about 10 on WebKit. **Known limit:** each pointer step still rebuilds the whole board's HTML. If larger roadmaps need smoother drags, the next step is to move only the dragged bar during a drag and rebuild the board on drop (it must also handle lane stacking, wrapped text heights and the need-by marker, so it needs its own tests). Sample-size roadmaps are unaffected.
-| M8 | Release | **Done (23 December 2026).** Released as `v0.1.0` on GitHub, with `dist/safe-roadmap.html` (no built-in data), `dist/user-guide.html` and `docs/sample-roadmap.json` attached. Release notes list the changes since the start of the project (no earlier release). Earlier work: the user guide (`docs/user-guide.md`, including how to share a roadmap with Save as HTML, with pictures), the README link to it, and the sample JSON in `docs/`. |
 
-Milestones run in order.
+### M9 design (decided 31 December 2026, detailed 1 January 2027)
+
+Rules are in requirements.md "User settings". They were checked with a working prototype: the real page plus a thin layer that drove the layout through its globals. That prototype is not in the repository. It showed the rules work at every gap from 0 to 18 px with no overlapping bars, and that the lengths and pin limit behave as specified. This section says how to build them in the real code.
+
+**Principle.** Settings are browser preferences, not roadmap data. They never go through `ops.js` or the undo history, and they never reach `serialize.js`, `persist.js` data keys or Save as HTML. Every pure function that uses one takes it as an **argument with today's value as the default**, so existing calls and tests keep their meaning. A setting can only change how things are drawn or what a new item starts as.
+
+**Stored values.** One JSON object under `safeRoadmap.settings`:
+
+| Key | Type and range | Default | Source of the default |
+|---|---|---|---|
+| `featureGap` | integer px, 0 to 18 | 18 | `BOARD_ROWS.featureBarTop` |
+| `pinnedMaxPercent` | integer, 30 to 70, multiple of 5 | 70 (tested 1 January 2027) | `PINNED_MAX_FRACTION` × 100 (changed from 0.45 to 0.70) |
+| `newFeatureLength` | `'1sprint'`, `'2sprints'`, `'halfpi'` or `'1pi'` | `'2sprints'` | `DEFAULT_NEW_FEATURE_LENGTH` |
+
+The percent is stored as a whole number, so no rounding errors. Each key is checked on its own, and a missing, wrong-type or out-of-range value falls back to its default. Unknown keys are ignored and dropped on the next write. The theme stays under `safeRoadmap.theme` and is not in this object.
+
+**Per file**
+
+- **`constants.js`**: `NEW_FEATURE_LENGTHS = ['1sprint', '2sprints', 'halfpi', '1pi']`, `DEFAULT_NEW_FEATURE_LENGTH = '2sprints'`, `NEED_BY_MARKER_HEIGHT = 10`.
+- **`pis.js`**: new `newFeatureEnd(pi, length)`, which returns an ISO date. It takes the delivery sprints from `sprintsOf(pi)` (they are all the sprints when the PI has no IP sprint) and counts `n` of them:
+  - 1 sprint: `n` = 1
+  - 2 sprints: `n` = 2
+  - half a PI: `n` = max(1, floor(count / 2))
+  - whole PI: `n` = all delivery sprints
+
+  It returns the end of sprint min(`n`, count). An unknown length counts as `'2sprints'`. The result can never pass the PI end, because `sprintsOf` fills the PI exactly.
+- **`ops.js`**: `newItem(data, kind, options)` reads `options.length` for features and enablers, and the end becomes `newFeatureEnd(pi, options.length)`. This replaces `start + 27` days. It gives the same result for 2-week sprints, except when sprint 2 is the PI's last delivery sprint (it also takes the leftover days) or the PI has only one delivery sprint. Epics and milestones don't change.
+- **`layout.js`**:
+  - `BOARD_ROWS.featureMarkerTop` and `featureStep` are removed, so the same fact isn't stored twice. `featureBarTop: 18` stays as the default gap.
+  - New `featureGeometry(gap)` returns `{ barTop, step, markerTop, lift }`:
+    - `barTop = gap`
+    - `step = gap + FEATURE_MIN_HEIGHT`
+    - `markerTop = max(gap − 10, min(gap − 5, 0))` (10 is `NEED_BY_MARKER_HEIGHT`)
+    - `lift = max(0, −markerTop)`, the extra space at the top of the row (5 − gap when the gap is under 5 px)
+
+    A gap that isn't a whole number from 0 to 18 gives the default. At 18 px this reproduces today's 18 / 46 / 8 / 0.
+  - `buildBoard(data, view, startIndex, productCount, themeId, featureGap)` places feature bars at `lift + barTop + lane × step` and markers at `lift + markerTop + lane × step`. The row height becomes `lift + lanes × step + featurePad`.
+  - `fitFeatureLanes(bars, featureGap)` uses the same geometry. Each lane gains `marker` (its marker top), so `main.js` no longer adds `BOARD_ROWS.featureMarkerTop` itself. With every bar at the minimum height it must still match `buildBoard`, which `lanes.test.js` already checks, now at several gaps.
+  - `fitPins(want, heights, windowHeight, hold, maxFraction)` takes an optional `maxFraction`. If it's missing or not a number from 0 to 1 (0 excluded), it uses `PINNED_MAX_FRACTION`.
+- **`settings.js`** (new, pure, in `modules.js` straight after `layout.js`):
+  - `SETTINGS_KEY`
+  - `SETTING_LIMITS` (the min, max and step for the gap and the pin percent, the one place to narrow the pin range after testing)
+  - `defaultSettings()` (a fresh object each time)
+  - `readSettings(text)`
+  - `settingsText(settings)`
+  - `sameSettings(a, b)`
+- **`forms.js`**: `settingsFormHtml(themes, labels)`. Every label goes through `escapeHtml()`.
+  - The field ids are `theme-select` (kept, so the theme code and tests find it), `set-gap` and `set-gap-out`, `set-pin` and `set-pin-out`, `set-len`, `set-reset` and `set-close`.
+  - The two sliders are `<input type="range">` with an `<output>` showing "N px" and "N%", and a short help line under each.
+  - The length choices read "1 sprint", "2 sprints", "Half a PI" and "Whole PI (up to the IP sprint)".
+  - A hint says the settings are kept in this browser only and apply at once.
+- **`render.js`**: `ICON_GEAR`, the Tabler "settings" outline icon, next to `ICON_PLUS` and `ICON_PIN` and under the same note about the MIT icons.
+- **`index.template.html`**:
+  - Remove `#theme-wrap`.
+  - Add `<button type="button" id="settings-btn" title="Settings" aria-label="Settings"></button>` after the `.history` span, so it sits at the right end of the header.
+  - Add `<dialog id="settings-dialog" aria-labelledby="set-title"><form method="dialog" id="settings-form" novalidate></form></dialog>`.
+  - The head boot script doesn't change.
+- **`dialogs.js`**: `initSettings()` fills the form once at start-up. It's never rebuilt while open, so a slider keeps focus and its drag. `openSettings()` copies the current values in and calls `showModal()`. Each `input` or `change` calls `app.setSetting(key, value)` or `app.setTheme(id)`. **Restore defaults** calls `app.restoreSettings()`. **Close** and `Escape` close it, and the focus goes back to the gear. `anyOpen()` includes this dialog, so Ctrl+Z does nothing while it's open.
+- **`main.js`**:
+  - At start: `var settings = readSettings(store.get(SETTINGS_KEY))`. The gear gets `ICON_GEAR`, and the theme option list is now made by `settingsFormHtml`.
+  - Four call sites pass a setting: `buildBoard` (`settings.featureGap`), `fitFeatureBars` → `fitFeatureLanes` (`settings.featureGap`), both `fitPins` calls (`settings.pinnedMaxPercent / 100`), and `addNew` → `newItem` (`length: settings.newFeatureLength`).
+  - `setSetting` checks the value through `readSettings` rules, saves (a blocked store still applies the setting for this visit), then calls `draw()` for the gap or pin limit. A new-item length needs no redraw.
+  - `restoreSettings` resets all three, removes `SETTINGS_KEY` and `THEME_KEY`, sets `themeChosen = false` and shows the system theme. So the page follows the system setting live again, as before a theme was first chosen.
+  - Settings aren't synced live between tabs; another tab picks them up when it's reloaded, like the theme and pins today.
+- **`styles.css`** (variables only):
+  - `#settings-btn`: a square icon button the same height as the header buttons, with focus ring `--focus`.
+  - `dialog#settings-dialog`: width 380 px, `margin: 56px 16px auto auto` (top right). On a narrow window it falls back to the normal `max-width`.
+  - `dialog .range` (a slider and its value on one line), and `dialog .sub` for the help lines.
+  - `.nb` gains `pointer-events: none`, `z-index: 7` (above bars, highlight and focus at 5 to 6, below the pinned rows at 22 to 24) and `filter: drop-shadow(0 0 1px var(--panel)) drop-shadow(0 0 1px var(--panel))` for the outline. Check this in all four themes, including Terminal's glow and the Atomic outlines.
+- **Connector.** No change: it already starts at the marker's top (`a.top` in `showConnectors`), the wide side of the triangle, wherever the marker is drawn.
+- **Print.** Nothing extra: the board is drawn with the gap, and `beforeprint` still switches to Light. Dialogs aren't printed.
+- **Legend and user text.** The legend keeps "▼ Need-by". The footer help note gains one sentence about the gear.
+
+**Tests that must change because of the refactor, not the behaviour:**
+- `lanes.test.js` (`TOP = 18` stays as the default, with new cases for other gaps)
+- `pins.test.js` (the constant test becomes 0.70; the limit cases that divide by 0.45 pass `maxFraction: 0.45` so they keep testing the same edges, plus cases at 0.70)
+- `themes.spec.js` and `sticky.spec.js` (`#theme-select` is now inside the dialog, so the test opens it first)
+- `tests/helpers/mutate.js` (two entries quote `top += BOARD_ROWS.featureBarTop + h;`; rewrite them to the new line and add entries for the marker formula, the lift and the half-PI rounding)
+
+### M9 stages
+
+1. **Settings core (pure):** `constants.js` additions, `newFeatureEnd`, `newItem` length, `featureGeometry`, gap arguments in `buildBoard` and `fitFeatureLanes`, `maxFraction` in `fitPins`, and `settings.js`.
+   - Unit tests:
+     - `settings.test.js`: defaults, bad JSON, each key wrong or out of range on its own, off-step percent, unknown keys
+     - `pis.test.js`: each length with 2- and 3-week sprints, PI 07 (7 delivery sprints: 14 Oct, 28 Oct, 11 Nov, 17 Jan), a PI with no IP sprint, a one-sprint PI
+     - `ops.test.js`: default length unchanged for the sample
+     - `lanes.test.js` and `layout.test.js`: gaps 0, 4, 5, 10 and 18 (bar tops, marker tops, lift, row height, no bars overlapping, `fitFeatureLanes` matches `buildBoard`)
+     - `pins.test.js`
+   - Nothing visible changes yet, and the existing tests pass untouched apart from the refactor list above.
+2. **Settings dialog and header:** template, gear, `settingsFormHtml`, `dialogs.js`, `main.js` wiring, CSS, and `forms.test.js` cases for the form HTML (escaping, ids, values).
+   - The e2e updates listed above.
+   - New `tests/e2e/settings.spec.js`:
+     - each setting applies at once and survives a reload
+     - nothing appears in an Export or Save as HTML copy
+     - bad stored settings fall back
+     - Restore defaults goes back to following the system theme
+     - keyboard only: Tab to the gear, Enter, arrow keys on the sliders, Escape returns focus
+     - a bar with a marker over its top edge can still be dragged and double-clicked at gap 0
+     - the connector meets the marker at gap 0
+     - printing (`emulateMedia('print')`) keeps the gap and uses Light
+3. **Pin limit (done 1 January 2027, by testing the prototype):** default 70%, range 30% to 70%. Nothing to build beyond stages 1 and 2.
+4. **Docs and release:**
+   - The user guide's "Themes" section becomes "Settings" (the gear, the four settings, themes below them).
+   - Retake the pictures with `scripts/guide-images.js`, including the header without the Theme list. The "Pinned rows" part of the guide says "about 45%"; change it to 70% and say it can be changed in Settings.
+   - Update requirements.md and data-model.md (no change to the data, noted as such), the CLAUDE.md status line, this plan's status line and section 12.
+   - Version bump and release notes when released.
+
+### M9 stage 2 as built (1 January 2027)
+
+- **Page:**
+  - The Theme list left the header.
+  - A gear button (`#settings-btn`, `ICON_GEAR` in `render.js`) is at the right end of the header. It comes after Undo and Redo in the Tab order.
+  - A `#settings-dialog` opens at the top right, under the gear.
+  - The footer help note mentions the gear.
+- **`forms.js`** builds the form with `settingsFormHtml(themes, themeId, settings)`, plus `NEW_FEATURE_LENGTH_LABELS` and `settingValueText`.
+- **`dialogs.js`** draws the form once, then only updates its values (`syncSettings`). It opens it (`openSettings`, focus on Theme), and the focus goes back to the gear when it closes. It counts as open for Ctrl+Z.
+- **`main.js`:**
+  - Reads the settings at start and passes them to `buildBoard`, `fitFeatureLanes`, both `fitPins` calls and `newItem`.
+  - `setSetting` saves and redraws. `chooseTheme` replaces the old Theme list handler. `restoreSettings` removes both keys and follows the system theme again.
+  - A system light or dark change while no theme is chosen also updates the open dialog.
+- **`styles.css`:**
+  - Gear button and dialog rules, using variables only.
+  - `.nb` is now `z-index: 7` with `pointer-events: none` and a `drop-shadow` outline in `--panel`. I checked it by eye in all four themes at a 2 px gap.
+- **Tests:**
+  - 390 unit tests pass, including three new `forms.test.js` cases.
+  - There are two new `mutate.js` entries, and all 119 are caught.
+  - New `tests/e2e/settings.spec.js` (13 tests, passed three times in a row): the dialog and its focus, defaults, gap, marker placement, double-click and drag through a marker at 0 px, connector at 0 px, pin limit, lengths (epics still a whole PI), bad saved settings, Restore defaults, keyboard only, no settings in Export or Save as HTML, and printing.
+  - `themes.spec.js` and `sticky.spec.js` pick the theme through the dialog (`pickTheme`). `keyboard.spec.js` has the new header Tab order.
+  - The whole e2e suite passes in Chromium (163 tests). Firefox, WebKit and Edge still need a run on a machine that has them.
+
+### M9 stage 1 as built (1 January 2027)
+
+- **New:** `settings.js` (pure, after `layout.js` in `modules.js`), `newFeatureEnd` in `pis.js`, `featureGeometry` and the `FEATURE_GAP_MIN` and `FEATURE_GAP_MAX` constants in `layout.js`, and `NEW_FEATURE_LENGTHS`, `DEFAULT_NEW_FEATURE_LENGTH` and `NEED_BY_MARKER_HEIGHT` in `constants.js`.
+- **Changed:**
+  - `newItem` takes `options.length`.
+  - `buildBoard` and `fitFeatureLanes` take the gap. Each lane now gives its `marker` top, which `main.js` uses instead of `BOARD_ROWS.featureMarkerTop` (removed, with `featureStep`).
+  - `fitPins` takes `maxFraction`.
+  - `PINNED_MAX_FRACTION` is now **0.70**. This is the one visible change so far: pinned rows keep their place in shorter windows.
+- **`main.js` doesn't read the settings yet** (stage 2), so every setting is at its default.
+- **Tests:**
+  - 387 unit tests pass. New cases are in `settings.test.js`, `pis.test.js`, `ops.test.js`, `lanes.test.js` and `pins.test.js`; the older fitPins cases pass `maxFraction: 0.45`, so they test the same edges.
+  - The 11 new `mutate.js` entries are all caught, and all 117 are caught overall.
+  - In `sticky.spec.js`, two tests needed new window sizes for 70%: 360 and 250 px instead of 560 and 400. The drag test also scrolls first, because a window that short starts with the Epics row off screen.
+  - The whole e2e suite passes in Chromium (150 tests). Firefox and WebKit still need a run on a machine that has them.
 
 ### M1 as built
 
@@ -445,7 +591,8 @@ Review notes from the close-out:
 16. **Releases are GitHub releases** with the compiled `safe-roadmap.html` attached, containing no built-in data. Save as HTML copies are for sharing one user's roadmap with other users and are never part of a release.
 17. **Safari is not a supported browser for now** (decided 21 December 2026; see 12.4). The M7 cross-browser pass and the manual storage checks cover Chrome and Edge.
 18. **Themes** (24 December 2026): Light, Dark, Terminal and Atomic. The choice is a per-browser preference (`safeRoadmap.theme`), never part of the roadmap. A theme is one entry in `themes.js` plus one CSS block; funding colours are tinted per theme in `layout.js`. Printing uses Light. Details: requirements.md "Themes".
-19. **Pinned rows** (28 December 2026, issue #4): header and PI rows always pinned; Milestones and Epics pinnable, off by default, a per-browser choice (`safeRoadmap.pins`), never part of the roadmap; at most 45% of the window, Epics let go first. The need-by connector behaves the same pinned or not: drawn in full over the pinned rows and kept on both ends while scrolling (29 December 2026). No row pins or unpins during a drag. Safari before 16 is not a target (`overflow: clip`). Details: requirements.md "Pinned rows".
+19. **Pinned rows** (28 December 2026, issue #4): header and PI rows always pinned; Milestones and Epics pinnable, off by default, a per-browser choice (`safeRoadmap.pins`), never part of the roadmap; at most 45% of the window, Epics let go first (70% by default and settable from M9, see 20). The need-by connector behaves the same pinned or not: drawn in full over the pinned rows and kept on both ends while scrolling (29 December 2026). No row pins or unpins during a drag. Safari before 16 is not a target (`overflow: clip`). Details: requirements.md "Pinned rows".
+20. **User settings** (31 December 2026, M9): a Settings dialog from a gear in the header holds Theme (moved from the header), gap between features and enablers (0 to 18 px, default 18), pinned rows limit (default 70%, 30% to 70%, settled by testing 1 January 2027) and length of a new feature or enabler (1 sprint, 2 sprints, half PI, 1 PI; default 2 sprints). All per browser, never in the roadmap. In gaps under 10 px the need-by marker overlaps the bar's top edge (option C). Printing uses the gap but always Light. New epics still cover one full PI. Confirmed 1 January 2027 with a prototype: the dialog opens at the top right under the gear; "whole PI" stops before the IP sprint; "half a PI" rounds down; "2 sprints" follows each PI's sprint grid. Details: requirements.md "User settings".
 
 ### 12.2 Sprint definition
 
@@ -467,6 +614,7 @@ Review notes from the close-out:
 None blocking M4. Still to decide before the milestone that needs it:
 - Which browsers are supported: **decided 21 December 2026 — Safari is not supported for now.** The M7 cross-browser pass and the manual storage checks cover Chrome and Edge; Playwright's Chromium, Firefox and WebKit engines still run for the automated end-to-end tests.
 - Storage key and conflict rule: **decided** in section 10, "M6 design" (a random file ID per Save as HTML copy; saved data wins). Manual storage checks in real Chrome and Edge (including a downloaded copy) are still open; see [storage-findings.md](storage-findings.md).
+- User settings (M9): **all settled on 1 January 2027**, including the pinned rows limit (default 70%, range 30% to 70%).
 
 ### 12.5 Later ideas (not v1)
 

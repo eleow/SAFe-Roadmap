@@ -45,11 +45,12 @@ test.describe('keyboard only', () => {
       seen.push(await focusName(page));
     }
     // Undo and Redo are disabled with nothing to undo, and Reset only shows for a built-in roadmap: all skipped
-    expect(seen).toEqual(['roadmap-title', 'tab:single', 'tab:3pi', 'tab:product', 'start-pi', 'theme-select', 'import-btn', 'export-btn', 'save-html-btn', 'new-btn', 'pi-btn']);
+    // The Theme list moved into the Settings dialog (M9); the gear comes last, after Undo and Redo
+    expect(seen).toEqual(['roadmap-title', 'tab:single', 'tab:3pi', 'tab:product', 'start-pi', 'import-btn', 'export-btn', 'save-html-btn', 'new-btn', 'pi-btn', 'funding-btn']);
     await page.keyboard.press('Tab');
-    expect(await focusName(page)).toBe('funding-btn');
+    expect(await focusName(page)).toBe('settings-btn');
     await page.keyboard.press('Shift+Tab');
-    expect(await focusName(page)).toBe('pi-btn');
+    expect(await focusName(page)).toBe('funding-btn');
   });
 
   test('the view tabs work with Enter', async ({ page }) => {

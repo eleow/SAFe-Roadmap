@@ -15,6 +15,9 @@
   var themeShown = themeId;   // differs from themeId only while printing
   // Pinned rows: which of Milestones and Epics the person wants kept in view. One choice per browser (PINS_KEY), like the theme.
   var pinWant = readPins(store.get(PINS_KEY));
+  // User settings (M9): gap between feature lanes, pinned rows limit, length of a new feature. One object per browser
+  // (SETTINGS_KEY), never part of the roadmap; each value is checked on its own (readSettings).
+  var settings = readSettings(store.get(SETTINGS_KEY));
   var pinsNow = null;         // what fitPins() decided for the last draw
   var stackNow = null;        // the row heights of the last draw (model.stack), for the window resize check
   document.documentElement.setAttribute('data-theme', themeShown);
@@ -233,7 +236,12 @@
     data: function () { return state.data; },
     view: function () { return state.view; },
     commit: commit,
-    focusItem: function (kind, id) { focusItem(kind, id); }
+    focusItem: function (kind, id) { focusItem(kind, id); },
+    settings: function () { return settings; },
+    themeId: function () { return themeId; },
+    setSetting: setSetting,
+    setTheme: chooseTheme,
+    restoreSettings: restoreSettings
   });
 
   // Opens the dialog for a new item: 'epic', 'F', 'T' or 'milestone'. It starts in the first PI on screen; a
@@ -241,7 +249,7 @@
   function addNew(which) {
     var kind = which === 'F' || which === 'T' ? 'feature' : which;
     var epicId = state.selection && state.selection.kind === 'epic' ? state.selection.id : null;
-    dialogs.openItem(kind, newItem(state.data, kind, { type: which, pi: state.startIndex, epicId: epicId }), true);
+    dialogs.openItem(kind, newItem(state.data, kind, { type: which, pi: state.startIndex, epicId: epicId, length: settings.newFeatureLength }), true);
   }
 
   function editItem(kind, id) {
@@ -283,12 +291,12 @@
     var measured = bars.map(function (bar) {
       return { lane: parseInt(bar.getAttribute('data-lane'), 10) || 0, height: bar.getBoundingClientRect().height };
     });
-    var fit = fitFeatureLanes(measured);
+    var fit = fitFeatureLanes(measured, settings.featureGap);
     // 3. place everything
     bars.forEach(function (bar, i) { bar.style.top = fit.barTops[i] + 'px'; });
     markers.forEach(function (marker) {
       var lane = fit.lanes[parseInt(marker.getAttribute('data-lane'), 10) || 0];
-      if (lane) marker.style.top = (lane.top + BOARD_ROWS.featureMarkerTop) + 'px';
+      if (lane) marker.style.top = lane.marker + 'px';
     });
     track.parentNode.style.height = fit.rowHeight + 'px';
   }
@@ -324,7 +332,7 @@
   function draw() {
     clampState();
     var data = shown();
-    var model = buildBoard(data, state.view, state.startIndex, state.productCount, themeShown);
+    var model = buildBoard(data, state.view, state.startIndex, state.productCount, themeShown, settings.featureGap);
     state.range = model.range;
 
     document.title = data.title;
@@ -335,7 +343,7 @@
     var dragInProgress = !!(drag && drag.moved);
     stackNow = model.stack;
     // during a drag the pinned rows stay as they were when it began (fitPins hold), so none pins or unpins mid-gesture
-    pinsNow = fitPins(pinWant, model.stack, window.innerHeight, dragInProgress ? pinsNow : null);
+    pinsNow = fitPins(pinWant, model.stack, window.innerHeight, dragInProgress ? pinsNow : null, settings.pinnedMaxPercent / 100);
     document.documentElement.style.setProperty('--stick-h', pinsNow.height + 'px');
     board.innerHTML = boardHtml(model, pinsNow);
     updateStuck();
@@ -717,16 +725,34 @@
     saveView();
   });
 
-  // ---------- theme ----------
+  // ---------- settings and theme (M9: both in the Settings dialog, opened by the gear) ----------
 
-  var themeSelect = byId('theme-select');
-  THEMES.forEach(function (t) {
-    var option = document.createElement('option');
-    option.value = t.id;
-    option.textContent = t.label;
-    themeSelect.appendChild(option);
-  });
-  themeSelect.value = themeId;
+  var settingsButton = byId('settings-btn');
+  settingsButton.innerHTML = ICON_GEAR;   // static markup, no roadmap text
+  settingsButton.addEventListener('click', function () { hideTip(); clearOverlay(); dialogs.openSettings(); });
+
+  // Changes one setting at once. A value that readSettings would not accept is ignored. The board is drawn again
+  // for the gap and the pinned rows limit; the length of a new item only matters when the next one is added.
+  function setSetting(key, value) {
+    var next = { featureGap: settings.featureGap, pinnedMaxPercent: settings.pinnedMaxPercent, newFeatureLength: settings.newFeatureLength };
+    next[key] = value;
+    next = readSettings(settingsText(next));
+    if (sameSettings(next, settings)) return;
+    settings = next;
+    store.set(SETTINGS_KEY, settingsText(settings));   // if storage is blocked the setting still applies for this visit
+    if (key !== 'newFeatureLength') draw();
+  }
+
+  // Restore defaults: every setting back to its default and the theme back to following the system, live, as it is
+  // before a theme is first chosen. Both keys are removed, so nothing of the old choice is left behind.
+  function restoreSettings() {
+    settings = defaultSettings();
+    store.remove(SETTINGS_KEY);
+    store.remove(THEME_KEY);
+    themeChosen = false;
+    themeId = resolveTheme(null, !!(systemDark && systemDark.matches));
+    showTheme(themeId);
+  }
 
   // Shows a theme: the colour variables switch at once; the bars are drawn again because funding colours are tinted.
   function showTheme(id) {
@@ -735,20 +761,21 @@
     hideTip();
     draw();
   }
-  themeSelect.addEventListener('change', function () {
-    if (!findTheme(themeSelect.value)) return;
-    themeId = themeSelect.value;
+  // The Theme list in the Settings dialog.
+  function chooseTheme(id) {
+    if (!findTheme(id)) return;
+    themeId = id;
     themeChosen = true;
     store.set(THEME_KEY, themeId);   // if storage is blocked the theme still applies for this visit
     showTheme(themeId);
-  });
+  }
   // Until a theme is chosen, a change of the system setting (for example at sunset) is followed live.
   if (systemDark && systemDark.addEventListener) {
     systemDark.addEventListener('change', function () {
       if (themeChosen) return;
       themeId = resolveTheme(null, systemDark.matches);
-      themeSelect.value = themeId;
       showTheme(themeId);
+      dialogs.syncSettings();
     });
   }
   // Paper is always printed with the Light theme, whatever is on screen.
@@ -762,7 +789,7 @@
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(function () {
       // a taller or shorter window can change which pinned rows fit (fitPins); then everything is drawn again
-      var now = stackNow ? fitPins(pinWant, stackNow, window.innerHeight) : null;
+      var now = stackNow ? fitPins(pinWant, stackNow, window.innerHeight, null, settings.pinnedMaxPercent / 100) : null;
       if (now && pinsNow && !drag && (now.milestones !== pinsNow.milestones || now.epics !== pinsNow.epics)) draw();
       else fitFeatureBars();
     }, 60);

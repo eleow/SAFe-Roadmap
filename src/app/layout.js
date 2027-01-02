@@ -15,11 +15,29 @@ var BOARD_ROWS = {
   yearHeight: 22, periodHeight: 26, stripHeight: 20,        // the header strips
   piHeight: 48, milestoneHeight: 78,
   epicTop: 6, epicStep: 36, epicPad: 10,                    // epic bars are 28px tall, one per lane
-  featureBarTop: 18, featureMarkerTop: 8, featureStep: 46, featurePad: 16
+  featureBarTop: 18, featurePad: 16                          // featureBarTop: the default gap (see featureGeometry)
 };
 
 // A feature or enabler bar is at least this tall (px). Longer names wrap onto more lines and the bar grows.
 var FEATURE_MIN_HEIGHT = 28;
+
+// The gap between lanes of features and enablers is a browser setting (settings.js): 0 to 18 px, 18 by default.
+var FEATURE_GAP_MIN = 0;
+var FEATURE_GAP_MAX = 18;
+
+// Where things go in the features row for a gap (px). Returns, all in px:
+//   barTop:    from the top of a lane to its bars (the gap)
+//   step:      from one lane to the next when every bar has the minimum height
+//   markerTop: from the top of a lane to its need-by triangle. With a gap of 10 px or more the triangle sits in the
+//              gap with its tip on the bar's top edge (8 at the default 18); in a smaller gap it overlaps the bar's
+//              edge, at most half its height into the bar, and only goes above the lane when the gap is under 5 px.
+//   lift:      extra space at the top of the row, so the first lane's triangles are never cut off (0 from 5 px up)
+// A gap that is not a whole number from FEATURE_GAP_MIN to FEATURE_GAP_MAX means the default.
+function featureGeometry(gap) {
+  var g = Number.isInteger(gap) && gap >= FEATURE_GAP_MIN && gap <= FEATURE_GAP_MAX ? gap : BOARD_ROWS.featureBarTop;
+  var markerTop = Math.max(g - NEED_BY_MARKER_HEIGHT, Math.min(g - NEED_BY_MARKER_HEIGHT / 2, 0));
+  return { barTop: g, step: g + FEATURE_MIN_HEIGHT, markerTop: markerTop, lift: Math.max(0, -markerTop) };
+}
 
 // A feature or enabler bar narrower than this (px) is too narrow to show its name even when wrapped: it shows
 // only its ID badge instead (the full name stays available as a hover tooltip). About the width of the badge,
@@ -38,7 +56,9 @@ function featureShowsText(widthPx) {
 
 // The pinned rows may use at most this fraction of the window height; the board keeps the rest. When the wanted
 // pins would use more, Epics are let go first, then Milestones. The header and PI rows are always pinned.
-var PINNED_MAX_FRACTION = 0.45;
+// The default; the person can change it in Settings (settings.js), which passes it to fitPins as maxFraction.
+// 70% was chosen after trying 30% to 70% (1 January 2027); it was a fixed 45% before M9.
+var PINNED_MAX_FRACTION = 0.70;
 
 // One choice per browser, like the theme (THEME_KEY): not part of the roadmap, never exported or saved with a copy.
 var PINS_KEY = 'safeRoadmap.pins';
@@ -63,16 +83,18 @@ function pinsText(want) {
 // pixels, where head is the header plus the PI row. windowHeight: the visible height in pixels (unknown or not
 // positive means no limit). hold (optional): an earlier result whose choice of rows is kept as it is; used while
 // a drag is in progress, so a row that grows or shrinks under the pointer never pins or unpins mid-gesture (the
-// heights and tops still follow the new row heights). Returns
+// heights and tops still follow the new row heights). maxFraction (optional): the share of the window the pinned
+// rows may use, from the Settings; missing or not above 0 and at most 1 means PINNED_MAX_FRACTION. Returns
 //   milestones, epics: 'pinned' | 'short' (wanted, but the window is too short) | 'off'
 //   height: pixels the pinned stack takes
 //   tops:   where each row sticks (pixels from the top of the window)
-function fitPins(want, heights, windowHeight, hold) {
+function fitPins(want, heights, windowHeight, hold, maxFraction) {
   function px(n) { return isFinite(n) && n > 0 ? n : 0; }
   var head = px(heights && heights.head);
   var rowM = px(heights && heights.milestones);
   var rowE = px(heights && heights.epics);
-  var limit = isFinite(windowHeight) && windowHeight > 0 ? windowHeight * PINNED_MAX_FRACTION : Infinity;
+  var fraction = typeof maxFraction === 'number' && maxFraction > 0 && maxFraction <= 1 ? maxFraction : PINNED_MAX_FRACTION;
+  var limit = isFinite(windowHeight) && windowHeight > 0 ? windowHeight * fraction : Infinity;
   var wantM = !!(want && want.milestones);
   var wantE = !!(want && want.epics);
   var m = wantM;
@@ -174,12 +196,14 @@ function axisSprints(pis) {
 // once the browser has laid it out. main.js measures every bar and calls this to work out where each lane
 // starts, so a tall bar pushes the lanes below it down instead of overlapping them.
 //
-// bars: [{ lane, height }] with heights in pixels as measured. Returns
-//   { barTops: [px for each bar, same order], lanes: [{ top, height }], rowHeight }
+// bars: [{ lane, height }] with heights in pixels as measured. gap (optional): the gap setting, see featureGeometry.
+// Returns { barTops: [px for each bar, same order], lanes: [{ top, height, marker }], rowHeight }, where marker is
+// the top of that lane's need-by triangles.
 // A lane is as tall as its tallest bar plus the strip above it where the need-by marker sits. A lane with
 // no bars still takes the minimum height, and there is always at least one lane. With every bar at the
 // minimum height this reproduces the positions buildBoard() gives, so the two can never drift apart.
-function fitFeatureLanes(bars) {
+function fitFeatureLanes(bars, gap) {
+  var geo = featureGeometry(gap);
   function laneOf(b) {
     var n = Math.floor(Number(b.lane));
     return n >= 0 ? Math.min(n, bars.length) : 0; // a bad lane number is treated as lane 0, never trusted as a size
@@ -195,13 +219,13 @@ function fitFeatureLanes(bars) {
   });
 
   var lanes = [];
-  var top = 0;
+  var top = geo.lift;
   tallest.forEach(function (h) {
-    lanes.push({ top: top, height: BOARD_ROWS.featureBarTop + h });
-    top += BOARD_ROWS.featureBarTop + h;
+    lanes.push({ top: top, height: geo.barTop + h, marker: top + geo.markerTop });
+    top += geo.barTop + h;
   });
   return {
-    barTops: bars.map(function (b) { return lanes[laneOf(b)].top + BOARD_ROWS.featureBarTop; }),
+    barTops: bars.map(function (b) { return lanes[laneOf(b)].top + geo.barTop; }),
     lanes: lanes,
     rowHeight: top + BOARD_ROWS.featurePad
   };
@@ -231,7 +255,8 @@ function boardControls(pis, view, range, productCount) {
 // startIndex: index of the first visible PI. productCount: how many PIs the product view shows (3 to 12).
 // themeId (optional): the theme the board is drawn on. Funding colours are adapted to it (tintColour in themes.js) and
 // the text colour is chosen on the adapted colour, so readability holds in every theme. No theme: colours as stored.
-function buildBoard(data, view, startIndex, productCount, themeId) {
+// featureGap (optional): the gap between lanes of features and enablers, from the Settings (see featureGeometry).
+function buildBoard(data, view, startIndex, productCount, themeId, featureGap) {
   function tinted(colour) { return tintColour(themeId, colour); }
   var range = viewRange(data.pis, view, startIndex, productCount);
   var lo = dayNumber(range.start);
@@ -320,6 +345,7 @@ function buildBoard(data, view, startIndex, productCount, themeId) {
   // features and enablers: stacked into lines so none overlap
   var featuresShown = data.features.filter(function (f) { return intersectsRange(range, f.start, f.end); });
   var packed = packLanes(featuresShown);
+  var geo = featureGeometry(featureGap);
   var features = featuresShown.map(function (f) {
     var b = box(f.start, f.end);
     var colour = colourOf(f.fundingSourceId);
@@ -327,7 +353,7 @@ function buildBoard(data, view, startIndex, productCount, themeId) {
     return {
       id: f.id, name: f.name, type: f.type, status: f.status, colour: colour, textColour: textColourOn(colour),
       left: b.left, width: b.width, clipStart: b.clipStart, clipEnd: b.clipEnd,
-      lane: lane, top: BOARD_ROWS.featureBarTop + lane * BOARD_ROWS.featureStep,
+      lane: lane, top: geo.lift + geo.barTop + lane * geo.step,
       late: isLate(f),
       ipWarning: single && overlapsIpSprint(data.pis, f)
     };
@@ -340,7 +366,7 @@ function buildBoard(data, view, startIndex, productCount, themeId) {
     if (d < lo || d > hi) return;
     needBy.push({
       id: f.id, late: isLate(f), left: at(d + 0.5), lane: packed.lanes[f.id],
-      top: BOARD_ROWS.featureMarkerTop + packed.lanes[f.id] * BOARD_ROWS.featureStep
+      top: geo.lift + geo.markerTop + packed.lanes[f.id] * geo.step
     });
   });
 
@@ -366,7 +392,7 @@ function buildBoard(data, view, startIndex, productCount, themeId) {
     },
     features: {
       items: features, needBy: needBy, empty: features.length === 0, lanes: packed.count,
-      height: packed.count * BOARD_ROWS.featureStep + BOARD_ROWS.featurePad
+      height: geo.lift + packed.count * geo.step + BOARD_ROWS.featurePad
     },
     legend: {
       fundingSources: data.fundingSources.map(function (f) { return { name: f.name, colour: tinted(safeColour(f.colour)) }; }),

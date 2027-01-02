@@ -79,6 +79,22 @@ function sprintsOf(pi) {
   return out;
 }
 
+// The end date of a new feature or enabler that starts at the start of this PI. length: one of
+// NEW_FEATURE_LENGTHS; anything else counts as DEFAULT_NEW_FEATURE_LENGTH. Counts delivery sprints only (all the
+// sprints when the PI has no IP sprint): '1sprint' and '2sprints' end at the end of sprint 1 or 2, 'halfpi' at
+// the end of half of them rounded down (at least 1), '1pi' at the end of the last one, so a new item never starts
+// in the IP sprint. Never past the PI end, because the sprints fill the PI exactly.
+function newFeatureEnd(pi, length) {
+  var delivery = sprintsOf(pi).filter(function (sp) { return !sp.ip; });
+  var count = delivery.length;
+  var kind = NEW_FEATURE_LENGTHS.indexOf(length) !== -1 ? length : DEFAULT_NEW_FEATURE_LENGTH;
+  var n = kind === '1sprint' ? 1
+    : kind === '2sprints' ? 2
+    : kind === 'halfpi' ? Math.max(1, Math.floor(count / 2))
+    : count;
+  return delivery[Math.min(n, count) - 1].end;
+}
+
 // The IP sprint of a PI, or null if it has none.
 function ipSprintOf(pi) {
   var all = sprintsOf(pi);

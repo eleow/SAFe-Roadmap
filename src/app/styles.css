@@ -62,6 +62,11 @@ header select:focus-visible { outline: 3px solid var(--focus); outline-offset: 1
 .history button { border: 1px solid var(--line); background: var(--panel); padding: 4px 10px; cursor: pointer; font: inherit; color: var(--ink); border-radius: var(--r-sm); text-transform: var(--head-tx); }
 .history button:disabled { opacity: .45; cursor: default; }
 .history button:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
+/* the Settings gear, at the right end of the header */
+#settings-btn { width: 30px; height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center; flex: none; border: 1px solid var(--line); background: var(--panel); color: var(--ink); border-radius: var(--r-sm); cursor: pointer; }
+#settings-btn:hover { background: var(--soft); color: var(--soft-ink); }
+#settings-btn:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
+#settings-btn .ico { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
 
 /* ---------- board ---------- */
 /* overflow: clip, not hidden: it clips the same way but does not make the board a scroll container, which would stop the
@@ -122,7 +127,10 @@ html { scroll-padding-top: calc(var(--stick-h, 0px) + 8px); }
 .ms b.d { display: block; width: 16px; height: 16px; background: var(--marker); transform: rotate(45deg); margin: 0 0 0 -8px; border-radius: var(--r-xs); }
 .ms.dl b.d { background: var(--panel); border: 3px solid var(--marker); }
 .ms span { position: absolute; top: 22px; left: -55px; width: 110px; text-align: center; font-size: 11px; line-height: 1.15; }
-.nb { position: absolute; width: 0; height: 0; border-left: 6px solid transparent; border-right: 6px solid transparent; border-top: 10px solid var(--marker); margin-left: -6px; z-index: 6; }
+/* The need-by triangle. In a small gap (Settings) it overlaps the top edge of a bar, so: it never catches the pointer (the bar
+   under it can still be dragged and double-clicked), it is drawn above bars, highlight and focus (5 to 6) but under the
+   pinned rows (22 to 24), and a thin outline in the surface colour keeps it clear on any funding colour. */
+.nb { position: absolute; width: 0; height: 0; border-left: 6px solid transparent; border-right: 6px solid transparent; border-top: 10px solid var(--marker); margin-left: -6px; z-index: 7; pointer-events: none; filter: drop-shadow(0 0 1px var(--panel)) drop-shadow(0 0 1px var(--panel)); }
 .nb.late { border-top-color: var(--late); }
 
 /* ---------- dragging and resizing ---------- */
@@ -193,6 +201,12 @@ dialog .fsrow { display: grid; grid-template-columns: 1fr 44px auto; gap: 6px; a
 dialog .fsrow input[type="color"] { padding: 1px; height: 30px; width: 44px; }
 dialog .fsrow .hd { grid-column: 1 / -1; margin-top: -3px; }
 dialog#pi-dialog { width: 640px; }
+/* Settings opens at the top right, under the gear, so the board stays in view while a change applies */
+dialog#settings-dialog { width: 380px; margin: 56px 16px auto auto; }
+dialog .range { display: grid; grid-template-columns: 1fr 52px; gap: 8px; align-items: center; }
+dialog .range input { padding: 0; border: 0; accent-color: var(--accent); }
+dialog .range output { font-size: 13px; color: var(--ink); text-align: right; font-variant-numeric: tabular-nums; }
+dialog .sub { font-size: 11px; color: var(--mut); }
 dialog .pirows { display: grid; gap: 6px; max-height: 50vh; overflow-y: auto; }
 dialog .pirow { display: grid; grid-template-columns: 1.2fr 1.3fr 1.3fr 70px auto; gap: 6px; align-items: center; }
 dialog .pihead { font-size: 12px; color: var(--mut); margin-bottom: -4px; }
