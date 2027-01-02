@@ -245,7 +245,8 @@ test('need-by markers: only for drawn features, only inside the range, red when 
   assert.equal(mk.F5.late, true); // ends 28 May, needed by 14 May
   assert.equal(mk.F2.late, false);
   const lane = b.features.items.find((f) => f.id === 'F5').lane;
-  assert.equal(mk.F5.top, 8 + lane * 46);
+  const geo = M.featureGeometry(); // the default gap (0 px): the triangle overlaps the bar's top edge
+  assert.equal(mk.F5.top, geo.lift + geo.markerTop + lane * geo.step);
   near(mk.F7.left, ((day('2027-01-22') + 0.5) / 365) * 100, 'F7 marker');
   function day(s) { return M.dayNumber(s) - M.dayNumber('2026-10-01'); }
   // a need-by date outside the visible range draws no marker

@@ -4,11 +4,11 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { M, sample } = require('../helpers/fixtures');
 
-const DEFAULTS = { featureGap: 18, pinnedMaxPercent: 70, newFeatureLength: '2sprints' };
+const DEFAULTS = { featureGap: 0, pinnedMaxPercent: 70, newFeatureLength: '2sprints' };
 
-test('the defaults are today\'s look, the tested 70% pin limit and 2 sprints', () => {
+test('the defaults: no gap between lanes, the tested 70% pin limit and 2 sprints', () => {
   assert.deepEqual(M.defaultSettings(), DEFAULTS);
-  assert.equal(M.defaultSettings().featureGap, M.BOARD_ROWS.featureBarTop);
+  assert.equal(M.defaultSettings().featureGap, M.DEFAULT_FEATURE_GAP);
   assert.equal(M.defaultSettings().pinnedMaxPercent / 100, M.PINNED_MAX_FRACTION);
   assert.equal(M.defaultSettings().newFeatureLength, M.DEFAULT_NEW_FEATURE_LENGTH);
 });
@@ -49,7 +49,7 @@ test('readSettings: each bad value falls back on its own, the others are kept', 
   const badLengths = ['3sprints', '1PI', '', 2, null, ['1pi']];
   for (const g of badGaps) {
     assert.deepEqual(M.readSettings(JSON.stringify({ featureGap: g, pinnedMaxPercent: 40, newFeatureLength: 'halfpi' })),
-      { featureGap: 18, pinnedMaxPercent: 40, newFeatureLength: 'halfpi' }, 'gap ' + JSON.stringify(g));
+      { featureGap: 0, pinnedMaxPercent: 40, newFeatureLength: 'halfpi' }, 'gap ' + JSON.stringify(g));
   }
   for (const p of badPercents) {
     assert.deepEqual(M.readSettings(JSON.stringify({ featureGap: 3, pinnedMaxPercent: p, newFeatureLength: 'halfpi' })),
@@ -68,7 +68,7 @@ test('readSettings: unknown keys are ignored and never come back out', () => {
 });
 
 test('settingsText and readSettings round-trip; settingsText never writes a bad value', () => {
-  for (const s of [DEFAULTS, { featureGap: 0, pinnedMaxPercent: 30, newFeatureLength: '1sprint' }, { featureGap: 12, pinnedMaxPercent: 55, newFeatureLength: 'halfpi' }]) {
+  for (const s of [DEFAULTS, { featureGap: 18, pinnedMaxPercent: 30, newFeatureLength: '1sprint' }, { featureGap: 12, pinnedMaxPercent: 55, newFeatureLength: 'halfpi' }]) {
     assert.deepEqual(M.readSettings(M.settingsText(s)), s);
   }
   assert.equal(M.settingsText({ featureGap: 99, pinnedMaxPercent: 'x', newFeatureLength: 'nope' }), M.settingsText(DEFAULTS));
@@ -79,6 +79,7 @@ test('sameSettings compares the checked values', () => {
   assert.ok(M.sameSettings(DEFAULTS, M.defaultSettings()));
   assert.ok(M.sameSettings({ featureGap: 99 }, DEFAULTS), 'a bad value counts as its default');
   assert.ok(!M.sameSettings(DEFAULTS, { featureGap: 4, pinnedMaxPercent: 70, newFeatureLength: '2sprints' }));
+  assert.ok(!M.sameSettings(DEFAULTS, { featureGap: 18, pinnedMaxPercent: 70, newFeatureLength: '2sprints' }));
 });
 
 test('settings are not roadmap data: the export and a Save as HTML copy never contain them', () => {

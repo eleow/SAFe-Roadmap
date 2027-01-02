@@ -15,26 +15,28 @@ var BOARD_ROWS = {
   yearHeight: 22, periodHeight: 26, stripHeight: 20,        // the header strips
   piHeight: 48, milestoneHeight: 78,
   epicTop: 6, epicStep: 36, epicPad: 10,                    // epic bars are 28px tall, one per lane
-  featureBarTop: 18, featurePad: 16                          // featureBarTop: the default gap (see featureGeometry)
+  featurePad: 16                                            // under the last lane of features (the gap is a setting: featureGeometry)
 };
 
 // A feature or enabler bar is at least this tall (px). Longer names wrap onto more lines and the bar grows.
 var FEATURE_MIN_HEIGHT = 28;
 
-// The gap between lanes of features and enablers is a browser setting (settings.js): 0 to 18 px, 18 by default.
+// The gap between lanes of features and enablers is a browser setting (settings.js): 0 to 18 px, 0 by default
+// (decided 2 January 2027; before M9 it was a fixed 18 px).
 var FEATURE_GAP_MIN = 0;
 var FEATURE_GAP_MAX = 18;
+var DEFAULT_FEATURE_GAP = 0;
 
 // Where things go in the features row for a gap (px). Returns, all in px:
 //   barTop:    from the top of a lane to its bars (the gap)
 //   step:      from one lane to the next when every bar has the minimum height
 //   markerTop: from the top of a lane to its need-by triangle. With a gap of 10 px or more the triangle sits in the
-//              gap with its tip on the bar's top edge (8 at the default 18); in a smaller gap it overlaps the bar's
+//              gap with its tip on the bar's top edge (8 at 18 px); in a smaller gap it overlaps the bar's
 //              edge, at most half its height into the bar, and only goes above the lane when the gap is under 5 px.
 //   lift:      extra space at the top of the row, so the first lane's triangles are never cut off (0 from 5 px up)
-// A gap that is not a whole number from FEATURE_GAP_MIN to FEATURE_GAP_MAX means the default.
+// A gap that is missing or not a whole number from FEATURE_GAP_MIN to FEATURE_GAP_MAX means DEFAULT_FEATURE_GAP.
 function featureGeometry(gap) {
-  var g = Number.isInteger(gap) && gap >= FEATURE_GAP_MIN && gap <= FEATURE_GAP_MAX ? gap : BOARD_ROWS.featureBarTop;
+  var g = Number.isInteger(gap) && gap >= FEATURE_GAP_MIN && gap <= FEATURE_GAP_MAX ? gap : DEFAULT_FEATURE_GAP;
   var markerTop = Math.max(g - NEED_BY_MARKER_HEIGHT, Math.min(g - NEED_BY_MARKER_HEIGHT / 2, 0));
   return { barTop: g, step: g + FEATURE_MIN_HEIGHT, markerTop: markerTop, lift: Math.max(0, -markerTop) };
 }

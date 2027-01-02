@@ -219,7 +219,7 @@ test('settingsFormHtml: every field, with the current values, and only our own m
 
 test('settingsFormHtml: bad settings are shown as their defaults, and theme labels are escaped', () => {
   const out = M.settingsFormHtml([{ id: 'x"><b', label: HOSTILE }], 'none', { featureGap: 99, pinnedMaxPercent: 'a', newFeatureLength: '?' });
-  assert.match(out, /id="set-gap" value="18"/);
+  assert.match(out, /id="set-gap" value="0"/);
   assert.match(out, /id="set-pin" value="70"/);
   assert.match(out, /<option value="2sprints" selected>2 sprints<\/option>/);
   assert.ok(!out.includes('<img') && !out.includes('<script'), 'label escaped');

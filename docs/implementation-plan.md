@@ -191,7 +191,7 @@ Rules are in requirements.md "User settings". They were checked with a working p
 
 | Key | Type and range | Default | Source of the default |
 |---|---|---|---|
-| `featureGap` | integer px, 0 to 18 | 18 | `BOARD_ROWS.featureBarTop` |
+| `featureGap` | integer px, 0 to 18 | 0 (decided 2 January 2027) | `DEFAULT_FEATURE_GAP` in `layout.js` |
 | `pinnedMaxPercent` | integer, 30 to 70, multiple of 5 | 70 (tested 1 January 2027) | `PINNED_MAX_FRACTION` × 100 (changed from 0.45 to 0.70) |
 | `newFeatureLength` | `'1sprint'`, `'2sprints'`, `'halfpi'` or `'1pi'` | `'2sprints'` | `DEFAULT_NEW_FEATURE_LENGTH` |
 
@@ -209,14 +209,14 @@ The percent is stored as a whole number, so no rounding errors. Each key is chec
   It returns the end of sprint min(`n`, count). An unknown length counts as `'2sprints'`. The result can never pass the PI end, because `sprintsOf` fills the PI exactly.
 - **`ops.js`**: `newItem(data, kind, options)` reads `options.length` for features and enablers, and the end becomes `newFeatureEnd(pi, options.length)`. This replaces `start + 27` days. It gives the same result for 2-week sprints, except when sprint 2 is the PI's last delivery sprint (it also takes the leftover days) or the PI has only one delivery sprint. Epics and milestones don't change.
 - **`layout.js`**:
-  - `BOARD_ROWS.featureMarkerTop` and `featureStep` are removed, so the same fact isn't stored twice. `featureBarTop: 18` stays as the default gap.
+  - `BOARD_ROWS.featureMarkerTop` and `featureStep` are removed, so the same fact isn't stored twice. `featureBarTop` was also removed when the default gap became 0 px (2 January 2027); the default is `DEFAULT_FEATURE_GAP`.
   - New `featureGeometry(gap)` returns `{ barTop, step, markerTop, lift }`:
     - `barTop = gap`
     - `step = gap + FEATURE_MIN_HEIGHT`
     - `markerTop = max(gap − 10, min(gap − 5, 0))` (10 is `NEED_BY_MARKER_HEIGHT`)
     - `lift = max(0, −markerTop)`, the extra space at the top of the row (5 − gap when the gap is under 5 px)
 
-    A gap that isn't a whole number from 0 to 18 gives the default. At 18 px this reproduces today's 18 / 46 / 8 / 0.
+    A gap that is missing or isn't a whole number from 0 to 18 gives the default (0 px: 0 / 28 / −5 / 5). At 18 px this reproduces the pre-M9 18 / 46 / 8 / 0.
   - `buildBoard(data, view, startIndex, productCount, themeId, featureGap)` places feature bars at `lift + barTop + lane × step` and markers at `lift + markerTop + lane × step`. The row height becomes `lift + lanes × step + featurePad`.
   - `fitFeatureLanes(bars, featureGap)` uses the same geometry. Each lane gains `marker` (its marker top), so `main.js` no longer adds `BOARD_ROWS.featureMarkerTop` itself. With every bar at the minimum height it must still match `buildBoard`, which `lanes.test.js` already checks, now at several gaps.
   - `fitPins(want, heights, windowHeight, hold, maxFraction)` takes an optional `maxFraction`. If it's missing or not a number from 0 to 1 (0 excluded), it uses `PINNED_MAX_FRACTION`.
@@ -287,6 +287,13 @@ The percent is stored as a whole number, so no rounding errors. Each key is chec
    - Retake the pictures with `scripts/guide-images.js`, including the header without the Theme list. The "Pinned rows" part of the guide says "about 45%"; change it to 70% and say it can be changed in Settings.
    - Update requirements.md and data-model.md (no change to the data, noted as such), the CLAUDE.md status line, this plan's status line and section 12.
    - Version bump and release notes when released.
+
+### M9 change after stage 2 (2 January 2027): default gap 0 px
+
+- The default gap is now **0 px** instead of 18 px, so every board is tighter unless the person chooses a gap. `DEFAULT_FEATURE_GAP = 0` in `layout.js` is the one default; `BOARD_ROWS.featureBarTop` is gone. `featureGeometry()` with no gap and `defaultSettings()` both use it.
+- The pre-M9 lane cases in `lanes.test.js` now pass 18 px (`fit18`), so they still test the same edges. The marker check in `layout.test.js` follows `featureGeometry()`. `settings.test.js`, `forms.test.js` and `settings.spec.js` expect 0 px.
+- 390 unit tests pass, and the e2e suite passes in Chromium (163) and Firefox (163, in the sandbox).
+- **Full run on Windows (2 January 2027):** five tests failed when all four browsers ran at once: Firefox `large-data.spec.js` (both timing tests) and `storage.spec.js` Q1, WebKit `large-data.spec.js` (drag) and `sticky.spec.js` ("after a scroll the connector..."). All 16 passed when those two specs and the sticky test were rerun on their own, one worker at a time. So these are timing-sensitive tests under load, not M9 faults. If it keeps happening, the fix is to run them with fewer workers or give them a retry, not to change the app.
 
 ### M9 stage 2 as built (1 January 2027)
 
@@ -592,7 +599,7 @@ Review notes from the close-out:
 17. **Safari is not a supported browser for now** (decided 21 December 2026; see 12.4). The M7 cross-browser pass and the manual storage checks cover Chrome and Edge.
 18. **Themes** (24 December 2026): Light, Dark, Terminal and Atomic. The choice is a per-browser preference (`safeRoadmap.theme`), never part of the roadmap. A theme is one entry in `themes.js` plus one CSS block; funding colours are tinted per theme in `layout.js`. Printing uses Light. Details: requirements.md "Themes".
 19. **Pinned rows** (28 December 2026, issue #4): header and PI rows always pinned; Milestones and Epics pinnable, off by default, a per-browser choice (`safeRoadmap.pins`), never part of the roadmap; at most 45% of the window, Epics let go first (70% by default and settable from M9, see 20). The need-by connector behaves the same pinned or not: drawn in full over the pinned rows and kept on both ends while scrolling (29 December 2026). No row pins or unpins during a drag. Safari before 16 is not a target (`overflow: clip`). Details: requirements.md "Pinned rows".
-20. **User settings** (31 December 2026, M9): a Settings dialog from a gear in the header holds Theme (moved from the header), gap between features and enablers (0 to 18 px, default 18), pinned rows limit (default 70%, 30% to 70%, settled by testing 1 January 2027) and length of a new feature or enabler (1 sprint, 2 sprints, half PI, 1 PI; default 2 sprints). All per browser, never in the roadmap. In gaps under 10 px the need-by marker overlaps the bar's top edge (option C). Printing uses the gap but always Light. New epics still cover one full PI. Confirmed 1 January 2027 with a prototype: the dialog opens at the top right under the gear; "whole PI" stops before the IP sprint; "half a PI" rounds down; "2 sprints" follows each PI's sprint grid. Details: requirements.md "User settings".
+20. **User settings** (31 December 2026, M9): a Settings dialog from a gear in the header holds Theme (moved from the header), gap between features and enablers (0 to 18 px, default 0 px since 2 January 2027), pinned rows limit (default 70%, 30% to 70%, settled by testing 1 January 2027) and length of a new feature or enabler (1 sprint, 2 sprints, half PI, 1 PI; default 2 sprints). All per browser, never in the roadmap. In gaps under 10 px the need-by marker overlaps the bar's top edge (option C). Printing uses the gap but always Light. New epics still cover one full PI. Confirmed 1 January 2027 with a prototype: the dialog opens at the top right under the gear; "whole PI" stops before the IP sprint; "half a PI" rounds down; "2 sprints" follows each PI's sprint grid. Details: requirements.md "User settings".
 
 ### 12.2 Sprint definition
 

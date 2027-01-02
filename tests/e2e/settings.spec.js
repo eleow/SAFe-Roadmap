@@ -52,11 +52,11 @@ test('the gear opens Settings at the top right with the focus on Theme; Escape c
   expect(await page.evaluate(() => document.activeElement.id)).toBe('settings-btn');
 });
 
-test('the defaults: today\'s 18 px gap, 70% pin limit and 2 sprints; nothing is saved until something changes', async ({ page }) => {
+test('the defaults: no gap (0 px), 70% pin limit and 2 sprints; nothing is saved until something changes', async ({ page }) => {
   await open(page);
   await openSettings(page);
-  expect(await page.inputValue('#set-gap')).toBe('18');
-  expect(await page.textContent('#set-gap-out')).toBe('18 px');
+  expect(await page.inputValue('#set-gap')).toBe('0');
+  expect(await page.textContent('#set-gap-out')).toBe('0 px');
   expect(await page.inputValue('#set-pin')).toBe('70');
   expect(await page.textContent('#set-pin-out')).toBe('70%');
   expect(await page.inputValue('#set-len')).toBe('2sprints');
@@ -67,15 +67,15 @@ test('the gap applies at once, is saved, and survives a reload', async ({ page }
   await open(page);
   const before = await featureRowHeight(page);
   await openSettings(page);
-  await slide(page, 'set-gap', 4);
-  expect(await page.textContent('#set-gap-out')).toBe('4 px');
+  await slide(page, 'set-gap', 18);
+  expect(await page.textContent('#set-gap-out')).toBe('18 px');
   const after = await featureRowHeight(page);
-  expect(after).toBeLessThan(before - 30);                             // every lane lost 14 px
-  expect(await saved(page)).toEqual({ featureGap: 4, pinnedMaxPercent: 70, newFeatureLength: '2sprints' });
+  expect(after).toBeGreaterThan(before + 30);                          // every lane gained 18 px (less the 5 px lift)
+  expect(await saved(page)).toEqual({ featureGap: 18, pinnedMaxPercent: 70, newFeatureLength: '2sprints' });
   await page.reload();
   expect(await featureRowHeight(page)).toBe(after);
   await openSettings(page);
-  expect(await page.inputValue('#set-gap')).toBe('4');
+  expect(await page.inputValue('#set-gap')).toBe('18');
 });
 
 test('need-by marker: tip on the bar edge from 10 px; in a smaller gap it overlaps the edge by at most half', async ({ page }) => {
@@ -202,7 +202,7 @@ test('bad saved settings fall back one by one and do not break the page', async 
   }, SETTINGS_KEY);
   await open(page);
   await openSettings(page);
-  expect(await page.inputValue('#set-gap')).toBe('18');
+  expect(await page.inputValue('#set-gap')).toBe('0');
   expect(await page.inputValue('#set-pin')).toBe('40');
   expect(await page.inputValue('#set-len')).toBe('2sprints');
   await page.evaluate((k) => localStorage.setItem(k, '{not json'), SETTINGS_KEY);
@@ -221,7 +221,7 @@ test('Restore defaults resets every setting and the theme goes back to following
   await page.selectOption('#set-len', '1pi');
   expect(await page.evaluate((k) => localStorage.getItem(k), THEME_KEY)).toBe('terminal');
   await page.click('#set-reset');
-  expect(await page.inputValue('#set-gap')).toBe('18');
+  expect(await page.inputValue('#set-gap')).toBe('0');
   expect(await page.inputValue('#set-pin')).toBe('70');
   expect(await page.inputValue('#set-len')).toBe('2sprints');
   expect(await page.inputValue('#theme-select')).toBe('light');
@@ -238,9 +238,9 @@ test('everything works from the keyboard', async ({ page }) => {
   await page.keyboard.press('Enter');
   await page.keyboard.press('Tab');
   expect(await page.evaluate(() => document.activeElement.id)).toBe('set-gap');
-  await page.keyboard.press('ArrowLeft');
-  await page.keyboard.press('ArrowLeft');
-  expect(await page.textContent('#set-gap-out')).toBe('16 px');
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowRight');
+  expect(await page.textContent('#set-gap-out')).toBe('2 px');
   await page.keyboard.press('Tab');
   expect(await page.evaluate(() => document.activeElement.id)).toBe('set-pin');
   await page.keyboard.press('ArrowLeft');
@@ -254,11 +254,11 @@ test('everything works from the keyboard', async ({ page }) => {
   expect(ring).toBe('3px');
   await page.keyboard.press('Enter');
   await expect(page.locator('#settings-dialog')).toBeHidden();
-  expect(await saved(page)).toEqual({ featureGap: 16, pinnedMaxPercent: 65, newFeatureLength: '2sprints' });
+  expect(await saved(page)).toEqual({ featureGap: 2, pinnedMaxPercent: 65, newFeatureLength: '2sprints' });
   // Ctrl+Z is not taken by the open dialog, and a setting is not an undo step
   await page.click('#tabs [data-view="3pi"]');
   await page.keyboard.press('Control+z');
-  expect(await saved(page)).toEqual({ featureGap: 16, pinnedMaxPercent: 65, newFeatureLength: '2sprints' });
+  expect(await saved(page)).toEqual({ featureGap: 2, pinnedMaxPercent: 65, newFeatureLength: '2sprints' });
 });
 
 test('settings never reach the export or a Save as HTML copy', async ({ page }) => {

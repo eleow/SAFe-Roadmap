@@ -19,7 +19,7 @@ var SETTING_LIMITS = {
 // A fresh object each time, so a caller can never change the defaults.
 function defaultSettings() {
   return {
-    featureGap: BOARD_ROWS.featureBarTop,
+    featureGap: DEFAULT_FEATURE_GAP,
     pinnedMaxPercent: Math.round(PINNED_MAX_FRACTION * 100),
     newFeatureLength: DEFAULT_NEW_FEATURE_LENGTH
   };
