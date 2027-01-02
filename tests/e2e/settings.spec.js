@@ -194,13 +194,10 @@ test('the length of a new feature or enabler follows the setting; epics still co
 });
 
 test('bad saved settings fall back one by one and do not break the page', async ({ page }) => {
-  await page.addInitScript((k) => {
-    if (!sessionStorage.getItem('seeded')) {
-      localStorage.setItem(k, JSON.stringify({ featureGap: 'wide', pinnedMaxPercent: 40, newFeatureLength: 'forever', extra: '<b>' }));
-      sessionStorage.setItem('seeded', '1');
-    }
-  }, SETTINGS_KEY);
+  // saved text is put in place, then the page is loaded again to read it (no init script: it would run on every reload)
   await open(page);
+  await page.evaluate((k) => localStorage.setItem(k, JSON.stringify({ featureGap: 'wide', pinnedMaxPercent: 40, newFeatureLength: 'forever', extra: '<b>' })), SETTINGS_KEY);
+  await page.reload();
   await openSettings(page);
   expect(await page.inputValue('#set-gap')).toBe('0');
   expect(await page.inputValue('#set-pin')).toBe('40');
