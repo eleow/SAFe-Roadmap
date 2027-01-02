@@ -34,7 +34,8 @@ function setTitle(data, title) {
 // ---------- items ----------
 
 // Builds a new item with sensible defaults. Does NOT add it. The caller edits it and passes it to addItem().
-//   kind: 'epic' | 'feature' | 'milestone'    options: { type:'F'|'T', pi:index of the PI to start in }
+//   kind: 'epic' | 'feature' | 'milestone'
+//   options: { type:'F'|'T', pi:index of the PI to start in, epicId, length: one of NEW_FEATURE_LENGTHS (features) }
 function newItem(data, kind, options) {
   options = options || {};
   var pis = data.pis;
@@ -60,7 +61,7 @@ function newItem(data, kind, options) {
       id: suggestId(data, ID_PREFIX[type]), jiraKey: '', name: type === 'T' ? 'New enabler' : 'New feature',
       description: '', type: type,
       fundingSourceId: epic ? epic.fundingSourceId : data.fundingSources[0].id,
-      start: pi.start, end: isoFromDay(Math.min(dayNumber(pi.start) + 27, dayNumber(pi.end))),
+      start: pi.start, end: newFeatureEnd(pi, options.length),
       status: 'ns', epicIds: epic ? [epic.id] : [], needBy: null, milestoneId: null
     };
   }

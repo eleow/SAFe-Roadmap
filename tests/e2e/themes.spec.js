@@ -9,6 +9,12 @@ const THEME_KEY = 'safeRoadmap.theme';
 const theme = (page) => page.evaluate(() => document.documentElement.getAttribute('data-theme'));
 const picked = (page) => page.inputValue('#theme-select');
 
+// The Theme list is in the Settings dialog (M9): open it, choose, close it again.
+async function pickTheme(page, id) {
+  await page.click('#settings-btn');
+  await page.selectOption('#theme-select', id);
+  await page.keyboard.press('Escape');
+}
 async function open(page, scheme) {
   await page.emulateMedia({ colorScheme: scheme || 'light' });
   await page.setViewportSize({ width: 1400, height: 900 });
@@ -31,7 +37,7 @@ test('the picker lists every theme and each one applies', async ({ page }) => {
   const ids = await page.$$eval('#theme-select option', (o) => o.map((x) => x.value));
   expect(ids).toEqual(['light', 'dark', 'terminal', 'atomic']);
   for (const id of ids) {
-    await page.selectOption('#theme-select', id);
+    await pickTheme(page, id);
     expect(await theme(page)).toBe(id);
     const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
     expect(bg).toMatch(/^rgb/);
@@ -40,7 +46,7 @@ test('the picker lists every theme and each one applies', async ({ page }) => {
 
 test('a chosen theme is remembered across reloads, even against the system setting, and is not in the roadmap data', async ({ page }) => {
   await open(page, 'light');
-  await page.selectOption('#theme-select', 'terminal');
+  await pickTheme(page, 'terminal');
   await page.click('#tabs [data-view="3pi"]'); // any edit that is saved
   expect(await page.evaluate((k) => localStorage.getItem(k), THEME_KEY)).toBe('terminal');
   await page.reload();
@@ -77,13 +83,13 @@ test('funding colours are tinted for Terminal and the stored colours are untouch
   await open(page);
   const bar = '.bar.feat';
   const light = await page.$eval(bar, (e) => getComputedStyle(e).backgroundColor);
-  await page.selectOption('#theme-select', 'terminal');
+  await pickTheme(page, 'terminal');
   const dark = await page.$eval(bar, (e) => getComputedStyle(e).backgroundColor);
   expect(dark).not.toBe(light);
-  await page.selectOption('#theme-select', 'light');
+  await pickTheme(page, 'light');
   expect(await page.$eval(bar, (e) => getComputedStyle(e).backgroundColor)).toBe(light);
   // legend swatches match the bars of their source
-  await page.selectOption('#theme-select', 'terminal');
+  await pickTheme(page, 'terminal');
   const swatches = await page.$$eval('.legend .sw', (s) => s.map((x) => getComputedStyle(x).backgroundColor));
   expect(new Set(swatches).size).toBe(swatches.length);
 });
@@ -91,7 +97,7 @@ test('funding colours are tinted for Terminal and the stored colours are untouch
 test('the keyboard focus ring is drawn in every theme and differs from the surface it sits on', async ({ page }) => {
   await open(page);
   for (const id of ['light', 'dark', 'terminal', 'atomic']) {
-    await page.selectOption('#theme-select', id);
+    await pickTheme(page, id);
     await page.focus('#undo, #import-btn');
     await page.focus('#import-btn');
     await page.keyboard.press('Tab');
@@ -109,7 +115,7 @@ test('the keyboard focus ring is drawn in every theme and differs from the surfa
 
 test('the whole page, dialogs included, follows the theme', async ({ page }) => {
   await open(page);
-  await page.selectOption('#theme-select', 'dark');
+  await pickTheme(page, 'dark');
   await page.click('#funding-btn');
   const colours = await page.$eval('#funding-dialog', (d) => {
     const s = getComputedStyle(d);

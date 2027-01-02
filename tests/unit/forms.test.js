@@ -194,3 +194,40 @@ test('the delete question warns about features left without an epic or losing a 
   assert.deepEqual(M.deleteConfirmText(d, 'feature', 'F1').lines, ['You can undo this with Ctrl+Z.']);
   assert.equal(M.deleteConfirmText(d, 'feature', 'NOPE'), null);
 });
+
+// ---------- the Settings dialog (M9) ----------
+
+test('settingsFormHtml: every field, with the current values, and only our own markup', () => {
+  const s = { featureGap: 4, pinnedMaxPercent: 55, newFeatureLength: 'halfpi' };
+  const out = M.settingsFormHtml(M.THEMES, 'terminal', s);
+  ALLOWED_TAGS.push('output');
+  ALLOWED_ATTRS.push('for', 'step');
+  try { assertOnlyOurMarkup(out, 'settings'); } finally { ALLOWED_TAGS.pop(); ALLOWED_ATTRS.pop(); ALLOWED_ATTRS.pop(); }
+  for (const id of ['set-title', 'theme-select', 'set-gap', 'set-gap-out', 'set-pin', 'set-pin-out', 'set-len', 'set-reset', 'set-close']) {
+    assert.equal((out.match(new RegExp('id="' + id + '"', 'g')) || []).length, 1, id);
+  }
+  assert.match(out, /<option value="terminal" selected>Terminal<\/option>/);
+  assert.equal((out.match(/ selected>/g) || []).length, 2, 'one theme and one length chosen');
+  assert.match(out, /id="set-gap" value="4" type="range" min="0" max="18" step="1"/);
+  assert.match(out, /id="set-pin" value="55" type="range" min="30" max="70" step="5"/);
+  assert.match(out, />4 px<\/output>/);
+  assert.match(out, />55%<\/output>/);
+  assert.match(out, /<option value="halfpi" selected>Half a PI<\/option>/);
+  assert.match(out, /Whole PI \(up to the IP sprint\)/);
+  assert.match(out, /type="submit" class="pri" id="set-close">Close</);
+});
+
+test('settingsFormHtml: bad settings are shown as their defaults, and theme labels are escaped', () => {
+  const out = M.settingsFormHtml([{ id: 'x"><b', label: HOSTILE }], 'none', { featureGap: 99, pinnedMaxPercent: 'a', newFeatureLength: '?' });
+  assert.match(out, /id="set-gap" value="0"/);
+  assert.match(out, /id="set-pin" value="70"/);
+  assert.match(out, /<option value="2sprints" selected>2 sprints<\/option>/);
+  assert.ok(!out.includes('<img') && !out.includes('<script'), 'label escaped');
+  assert.ok(out.includes('value="x&quot;&gt;&lt;b"'), 'id escaped');
+});
+
+test('the length labels cover every length, and the value text names its unit', () => {
+  assert.deepEqual(Object.keys(M.NEW_FEATURE_LENGTH_LABELS), M.NEW_FEATURE_LENGTHS);
+  assert.equal(M.settingValueText('featureGap', 0), '0 px');
+  assert.equal(M.settingValueText('pinnedMaxPercent', 70), '70%');
+});

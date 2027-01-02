@@ -4,7 +4,7 @@ A roadmap you can open in your browser, drag around and share. There is nothing 
 
 This guide shows the real tool. In every picture the black numbered circles match the numbered list under it.
 
-**Contents:** [What it can do](#what-it-can-do) · [Getting started](#getting-started) · [The three views](#the-three-views) · [Moving things around](#moving-things-around) · [Seeing how things connect](#seeing-how-things-connect) · [Editing an item](#editing-an-item) · [Funding sources and colours](#funding-sources-and-colours) · [Themes](#themes) · [PI dates](#pi-dates) · [Saving, exporting and importing](#saving-exporting-and-importing) · [Sharing your roadmap](#sharing-your-roadmap) · [Keyboard](#keyboard) · [Questions and answers](#questions-and-answers)
+**Contents:** [What it can do](#what-it-can-do) · [Getting started](#getting-started) · [The three views](#the-three-views) · [Moving things around](#moving-things-around) · [Seeing how things connect](#seeing-how-things-connect) · [Editing an item](#editing-an-item) · [Funding sources and colours](#funding-sources-and-colours) · [Settings and themes](#settings-and-themes) · [PI dates](#pi-dates) · [Saving, exporting and importing](#saving-exporting-and-importing) · [Sharing your roadmap](#sharing-your-roadmap) · [Keyboard](#keyboard) · [Questions and answers](#questions-and-answers)
 
 ## What it can do
 
@@ -33,6 +33,7 @@ Download `safe-roadmap.html` from the **Releases** page of the project on GitHub
 7. **Sample-data note.** Shown until you change something. **New empty roadmap** clears the sample so you can start from nothing.
 8. **The board.** Five rows, top to bottom: the calendar and the PIs, then milestones and deliverables, epics, and features and enablers.
 9. **The "+" buttons.** Add an epic, feature (**+F**), enabler (**+T**) or milestone. Hover over any of these small buttons to see what it does.
+10. **Settings (the gear).** The theme, the space between features, how much room pinned rows may take, and how long a new feature starts. See [Settings and themes](#settings-and-themes).
 
 **To start your own roadmap:** press **New empty** (it asks first), then set up your PIs and funding sources, then add epics and features with the "+" buttons.
 
@@ -76,8 +77,8 @@ You can keep two more rows in view with the pin button (the pin icon) on the rig
 
 - The pin on **Milestones & deliverables** keeps the milestones in view under the PI row.
 - The pin on **Epics** keeps the epics in view. You can pin either row or both. A pinned button is shaded; press it again to unpin.
-- Pinned rows take space from the board, so the tool never lets them use more than about 45% of the window. In a short window it lets go of **Epics** first, then **Milestones**, and shows the button with a dashed edge and "too short" in its hover text. Make the window taller and they come back.
-- The choice is remembered by this browser, like the theme. It is not saved in the roadmap, in exports or in a Save as HTML copy.
+- Pinned rows take space from the board, so the tool never lets them use more than 70% of the window. You can lower that in [Settings](#settings-and-themes). In a short window it lets go of **Epics** first, then **Milestones**, and shows the button with a dashed edge and "too short" in its hover text. Make the window taller and they come back.
+- The choice is remembered by this browser, like the theme and the other settings. It is not saved in the roadmap, in exports or in a Save as HTML copy.
 
 ## Moving things around
 
@@ -126,6 +127,8 @@ Rest your pointer on any item to see its details. If it has a need-by date linke
 
 **Double-click** any item, or select it and press **Enter**, to open its details. To add something new, use a **"+" button** in its row. Nothing is added until you press **Add**.
 
+A new feature or enabler starts at the beginning of the first PI on screen and is two sprints long. You can change that length in [Settings](#settings-and-themes). A new epic always covers one whole PI.
+
 ![The item details window](images/08-item-dialog.png)
 
 1. **ID.** Must be unique. It turns red as you type if it is already used. Renaming an ID updates every link to it.
@@ -155,13 +158,24 @@ Press **Funding sources** in the header. A funding source is a name and a colour
 
 Nothing changes until you press **Save**.
 
-## Themes
+## Settings and themes
 
-Use the **Theme** list in the header to change how the page looks: **Light**, **Dark**, **Terminal** (green phosphor) or **Atomic** (cream, blue and yellow). Nothing in your roadmap changes; only the look does.
+Press the **gear** at the right end of the header. The Settings window opens at the top right, so you can see the board change as you go. Every change applies straight away; there is nothing to save. Press **Close** or **Escape** when you are done.
 
-- The first time, the page follows your computer's light or dark setting. Once you choose a theme, this browser remembers it. The choice is not saved in the roadmap, in exports or in a Save as HTML copy, so a copy you share opens in the other person's own theme.
+![The Settings window](images/14-settings.png)
+
+1. **Theme.** How the page looks: **Light**, **Dark**, **Terminal** (green phosphor) or **Atomic** (cream, blue and yellow). Nothing in your roadmap changes; only the look does.
+2. **Gap between features and enablers.** The space between the lines of features, from 0 to 18 px. It starts at 0 px, the tightest board. Below 10 px the need-by triangle overlaps the top edge of its bar; you can still click and drag the bar underneath it.
+3. **Pinned rows may use up to.** How much of the window the [pinned rows](#keeping-the-header-in-view) may take, from 30% to 70% (70% to start with). Above that, Epics are let go first, then Milestones.
+4. **Length of a new feature or enabler.** 1 sprint, 2 sprints (to start with), half a PI, or the whole PI up to the IP sprint. It counts whole sprints of the PI, so a new item lines up with the sprint edges. Changing it does not change items you already have.
+5. **Restore defaults.** Puts everything back as it was at the start, and the theme goes back to following your computer's light or dark setting.
+
+A few things to know:
+
+- The first time, the page follows your computer's light or dark setting. Once you choose a theme, this browser remembers it.
+- Settings belong to **this browser**, like the pinned rows. They are not saved in the roadmap, in exports or in a Save as HTML copy, so a copy you share opens with the other person's own settings.
 - Funding colours are adjusted a little to suit each theme (for example darker on Terminal), and the text on them stays easy to read. The colours you set in **Funding sources** are not changed.
-- Printing always uses the Light theme.
+- Printing always uses the Light theme, with your gap between features.
 
 ## PI dates
 
@@ -276,7 +290,10 @@ By design, features and enablers live inside one PI. For something that spans PI
 Features snap to whole sprints (Single PI view) or whole weeks. Sprints and weeks are not all the same length, because the last sprint of a PI takes any leftover days. If a feature is moved into a PI that is too short for it, it is shortened and you are told.
 
 **Can I change the colours?**
-Yes: **Funding sources**, then click a colour swatch.
+Yes: **Funding sources**, then click a colour swatch. For the look of the whole page, choose a theme in **Settings** (the gear).
+
+**The features are packed too tightly (or not tightly enough).**
+Change **Gap between features and enablers** in **Settings**. It starts at 0 px; 18 px is how the board looked before this setting existed.
 
 **Can I reuse the pictures in this guide?**
 They are in the `docs/images` folder. They are taken from the real tool by `node scripts/guide-images.js`, so they stay accurate.

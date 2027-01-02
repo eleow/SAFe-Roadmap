@@ -101,10 +101,11 @@ const SHOTS = [
   ['01-overview.png', async (b, name) => {
     const page = await openPage(b, { banner: true });
     await mark(page, [
-      { n: 1, sel: '#roadmap-title', at: 'b', dy: 2 }, { n: 2, sel: '#tabs', at: 'b', dy: 2 }, { n: 3, sel: '#start-wrap', at: 'r' },
-      { n: 4, sel: '#import-btn', at: 'tl' }, { n: 5, sel: '#undo', at: 't' },
+      { n: 1, sel: '#roadmap-title', at: 'b', dy: 2 }, { n: 2, sel: '#tabs', at: 'tl' }, { n: 3, sel: '#start-wrap', at: 'r' },
+      { n: 4, sel: '#import-btn', at: 'l' }, { n: 5, sel: '#undo', at: 't' },
       { n: 6, sel: '#legend', at: 'tr', dx: -24, dy: 8 }, { n: 7, sel: '#banner', at: 'tr', dx: -24, dy: 8 },
-      { n: 8, sel: '#board', at: 'tr', dx: -16, dy: 8 }, { n: 9, sel: '[data-add="epic"]', at: 'r' }
+      { n: 8, sel: '#board', at: 'tr', dx: -16, dy: 8 }, { n: 9, sel: '[data-add="epic"]', at: 'r' },
+      { n: 10, sel: '#settings-btn', at: 't' }
     ]);
     await shot(page, name, ['header', '#banner', '#board']);
   }],
@@ -143,7 +144,7 @@ const SHOTS = [
     await page.mouse.move(x + 90, y, { steps: 10 }); // far enough to run into the end of PI 08
     await mark(page, [
       { n: 1, sel: item('feature', 'F2'), at: 'tl' },
-      { n: 2, sel: '.feat-track .pt', nth: 1, at: 't' },
+      { n: 2, sel: '.feat-track .pt', nth: 1, at: 'b', dx: 18, dy: -30 },
       { n: 3, sel: item('feature', 'F2') + ' .late', at: 'r' }
     ]);
     await shot(page, name, ['#board']);
@@ -237,6 +238,20 @@ const SHOTS = [
       { n: 3, sel: '#imp-cancel', at: 'tl' }, { n: 4, sel: '#imp-ok', at: 'tl' }
     ], '#import-dialog');
     await shot(page, name, ['#import-dialog'], 18);
+  }],
+
+  ['14-settings.png', async (b, name) => {
+    const page = await openPage(b, { view: '3pi' });
+    await page.click('#settings-btn');
+    await page.waitForSelector('#settings-dialog[open]');
+    await page.mouse.move(2, 2);
+    await page.evaluate(() => document.activeElement.blur()); // no focus ring in the picture
+    await mark(page, [
+      { n: 1, sel: '#theme-select', at: 'tr', dx: -12, dy: -8 }, { n: 2, sel: '#set-gap-out', at: 'tr', dx: -12, dy: -16 },
+      { n: 3, sel: '#set-pin-out', at: 'tr', dx: -12, dy: -16 }, { n: 4, sel: '#set-len', at: 'tr', dx: -12, dy: -8 },
+      { n: 5, sel: '#set-reset', at: 'tl' }
+    ], '#settings-dialog');
+    await shot(page, name, ['#settings-dialog'], 18);
   }],
 
   ['13-keyboard.png', async (b, name) => {

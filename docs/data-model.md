@@ -66,3 +66,7 @@ Shape of the data stored in localStorage and in exported JSON (stored compact, e
 | the same key plus `.broken` | Saved text that could not be read, set aside before anything else is saved |
 | the same key plus `.view` | `{ view, startIndex, productCount }` (not exported) |
 | `safeRoadmap.theme` | The chosen theme id (for example `terminal`). One per browser, shared by every roadmap file; never exported and never part of the roadmap |
+| `safeRoadmap.pins` | `{ milestones, epics }`: which rows the person wants pinned (booleans). One per browser, like the theme |
+| `safeRoadmap.settings` | `{ featureGap, pinnedMaxPercent, newFeatureLength }` (M9 Settings; rules in requirements.md "User settings"). One per browser, like the theme; each value is checked on its own when read |
+
+M9 (user settings) did **not** change the roadmap format: the schema version is still 1, and files exported before and after M9 are the same shape.

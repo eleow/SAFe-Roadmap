@@ -34,7 +34,7 @@ const MUTATIONS = [
   ['render.js', "data-kind=\"milestone\" data-id=\"' + escapeHtml(m.id)", "data-kind=\"milestone\" data-id=\"' + (m.id)", 'milestone id not escaped (attribute)'],
   ['layout.js', 'return isFinite(widthPx) && widthPx >= FEATURE_TEXT_MIN_WIDTH;', 'return true;', 'narrow bars never drop to the badge'],
   ['layout.js', 'return isFinite(widthPx) && widthPx >= FEATURE_TEXT_MIN_WIDTH;', 'return false;', 'bars never show their name'],
-  ['layout.js', 'top += BOARD_ROWS.featureBarTop + h;', 'top += BOARD_ROWS.featureBarTop + FEATURE_MIN_HEIGHT;', 'tall bars do not push lanes down'],
+  ['layout.js', 'top += geo.barTop + h;', 'top += geo.barTop + FEATURE_MIN_HEIGHT;', 'tall bars do not push lanes down'],
   ['layout.js', 'Math.ceil(b.height)) : FEATURE_MIN_HEIGHT', 'Math.floor(b.height)) : FEATURE_MIN_HEIGHT', 'bar height rounded down (text clipped)'],
   ['layout.js', 'if (h > tallest[laneOf(b)]) tallest[laneOf(b)] = h;', 'tallest[laneOf(b)] = h;', 'lane takes the LAST bar, not the tallest'],
   ['render.js', "'<span class=\"rest\">' + (f.clipStart", "'<span>' + (f.clipStart", 'hideable part not marked'],
@@ -121,6 +121,20 @@ const MUTATIONS = [
   ['render.js', 'piRowHtml(model.piRow), 0, 24,', 'piRowHtml(model.piRow), 0, 26,', 'pinned header drawn over the need-by connector'],
   ['layout.js', "if (hold) { m = wantM && hold.milestones === 'pinned'; e = wantE && hold.epics === 'pinned'; }", '', 'a row pins or unpins in the middle of a drag'],
   ['layout.js', "e = wantE && hold.epics === 'pinned'; }", "e = hold.epics === 'pinned'; }", 'a held drag pins a row nobody wants'],
+  // M9 user settings
+  ['layout.js', 'Math.min(g - NEED_BY_MARKER_HEIGHT / 2, 0)', 'Math.min(g - NEED_BY_MARKER_HEIGHT, 0)', 'need-by marker sinks fully into its bar in a small gap'],
+  ['layout.js', 'lift: Math.max(0, -markerTop)', 'lift: 0', 'first lane markers cut off at the top of the row'],
+  ['layout.js', 'var top = geo.lift;', 'var top = 0;', 'measured lanes ignore the lift (markers and bars move after measuring)'],
+  ['layout.js', 'top: geo.lift + geo.markerTop + packed.lanes[f.id] * geo.step', 'top: geo.markerTop + packed.lanes[f.id] * geo.step', 'drawn markers ignore the lift'],
+  ['layout.js', 'gap >= FEATURE_GAP_MIN && gap <= FEATURE_GAP_MAX ? gap', 'gap >= FEATURE_GAP_MIN ? gap', 'a gap above the maximum is accepted'],
+  ['layout.js', 'maxFraction > 0 && maxFraction <= 1 ? maxFraction', 'maxFraction >= 0 ? maxFraction', 'a pin limit of 0 or over 100% is accepted'],
+  ['layout.js', 'windowHeight * fraction', 'windowHeight * PINNED_MAX_FRACTION', 'the pin limit setting is ignored'],
+  ['pis.js', "Math.max(1, Math.floor(count / 2))", "Math.max(1, Math.ceil(count / 2))", 'half a PI rounds up'],
+  ['pis.js', 'var delivery = sprintsOf(pi).filter(function (sp) { return !sp.ip; });', 'var delivery = sprintsOf(pi);', 'a whole-PI item runs into the IP sprint'],
+  ['settings.js', '(n - limit.min) % limit.step === 0', 'true', 'an off-step pin percent is accepted'],
+  ['settings.js', 'out[key] = checkSetting(key, parsed[key]);', 'out[key] = parsed[key];', 'saved settings are trusted unchecked'],
+  ['forms.js', 'var s = readSettings(settingsText(settings));', 'var s = settings;', 'the Settings form shows a bad value as it is'],
+  ['forms.js', "return { value: t.id, label: t.label, selected: t.id === themeId };", "return { value: t.id, label: t.label, selected: true };", 'every theme marked as chosen'],
 ];
 
 // Every test file, listed explicitly (no shell, so paths with spaces such as "Program Files" work).

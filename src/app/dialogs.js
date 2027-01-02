@@ -7,6 +7,9 @@
 //   app.commit(next, info)     makes next the roadmap as one undo step; info: { renamed:{kind,from,to} } or
 //                              { deleted:{kind,id} } so main.js can keep the selection right
 //   app.focusItem(kind, id)    puts the keyboard focus back on an item after the dialog closes
+//   app.settings()             the user settings (settings.js), and app.themeId() the theme on screen
+//   app.setSetting(key, value) changes one setting at once; app.setTheme(id) chooses a theme
+//   app.restoreSettings()      puts every setting and the theme back to the defaults
 
 function createDialogs(app) {
   function byId(id) { return document.getElementById(id); }
@@ -387,7 +390,7 @@ function createDialogs(app) {
   var importPending = null; // the parsed roadmap waiting for the user's confirmation
   var importReturnFocus = null;
 
-  function anyOpen() { return itemDialog.open || confirmDialog.open || fundingDialog.open || piDialog.open || importDialog.open; }
+  function anyOpen() { return itemDialog.open || confirmDialog.open || fundingDialog.open || piDialog.open || importDialog.open || settingsDialog.open; }
 
   function showImport(result, fileName) {
     importPending = result.ok ? result.data : null;
@@ -450,7 +453,49 @@ function createDialogs(app) {
     return true;
   }
 
+  // ---------- Settings (M9) ----------
+  // Drawn once; after that only the values change, so a slider is never rebuilt while it is being dragged.
+  // Every change applies at once (main.js saves it and draws again); there is nothing to save or cancel.
+  var settingsDialog = byId('settings-dialog');
+  var settingsForm = byId('settings-form');
+  var settingsReturnFocus = null;
+  settingsForm.innerHTML = settingsFormHtml(THEMES, app.themeId(), app.settings());
+  function setEl(id) { return settingsForm.querySelector('#' + id); }
+
+  // Puts the current settings and theme into the fields.
+  function syncSettings() {
+    var s = app.settings();
+    setEl('theme-select').value = app.themeId();
+    setEl('set-gap').value = String(s.featureGap);
+    setEl('set-gap-out').textContent = settingValueText('featureGap', s.featureGap);
+    setEl('set-pin').value = String(s.pinnedMaxPercent);
+    setEl('set-pin-out').textContent = settingValueText('pinnedMaxPercent', s.pinnedMaxPercent);
+    setEl('set-len').value = s.newFeatureLength;
+  }
+
+  function openSettings() {
+    if (anyOpen()) return;
+    settingsReturnFocus = document.activeElement;
+    syncSettings();
+    settingsDialog.showModal();
+    setEl('theme-select').focus();
+  }
+
+  setEl('theme-select').addEventListener('change', function () { app.setTheme(setEl('theme-select').value); });
+  // "input" fires while a slider moves, so the board follows it; the value shown follows too
+  setEl('set-gap').addEventListener('input', function () { app.setSetting('featureGap', parseInt(setEl('set-gap').value, 10)); syncSettings(); });
+  setEl('set-pin').addEventListener('input', function () { app.setSetting('pinnedMaxPercent', parseInt(setEl('set-pin').value, 10)); syncSettings(); });
+  setEl('set-len').addEventListener('change', function () { app.setSetting('newFeatureLength', setEl('set-len').value); syncSettings(); });
+  setEl('set-reset').addEventListener('click', function () { app.restoreSettings(); syncSettings(); });
+  settingsDialog.addEventListener('close', function () {
+    if (settingsDialog.open) return;
+    if (settingsReturnFocus && settingsReturnFocus.focus && document.contains(settingsReturnFocus)) settingsReturnFocus.focus({ preventScroll: true });
+    settingsReturnFocus = null;
+  });
+
   return {
+    openSettings: openSettings,
+    syncSettings: syncSettings,
     openItem: openItem,
     askDelete: askDelete,
     askConfirm: askConfirm,

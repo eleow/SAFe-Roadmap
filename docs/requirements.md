@@ -34,7 +34,7 @@ Decided with the person who raised issue #4 (keep the header visible while the r
 - The Month / Year (or Quarter / Year) header, including weeks and sprints in the Single PI view, and the PI row are **always** pinned: they stay at the top of the window while the page scrolls. The toolbar and the legend scroll away as before.
 - The **Milestones and deliverables** row and the **Epics** row can each be pinned too, with a pin icon button next to the add (plus) button in the row's label. Both are off by default and can be pinned in any combination. A pinned row sticks directly under the pinned rows above it; an unpinned row scrolls away in its normal place.
 - Rows keep their full height when pinned (no compact version).
-- The pinned rows may use at most 45% of the window height (`PINNED_MAX_FRACTION` in `layout.js`, the one number to change). If the wanted pins would be taller, **Epics are let go first, then Milestones**; the header and PI rows always stay. A row that is wanted but let go stays pressed and is marked as too short ("Pinned, but the window is too short"); it comes back when the window is taller. While an item is being dragged no row is pinned or let go (an epic drag can change the Epics row's height); the rule is applied again at the drop.
+- The pinned rows may use at most a set share of the window height: **70% by default** (chosen after testing, 1 January 2027; it was a fixed 45% before M9), changed in **Settings** ("Pinned rows limit", see "User settings"). `PINNED_MAX_FRACTION` in `layout.js` holds the default. If the wanted pins would be taller, **Epics are let go first, then Milestones**; the header and PI rows always stay. A row that is wanted but let go stays pressed and is marked as too short ("Pinned, but the window is too short"); it comes back when the window is taller. While an item is being dragged no row is pinned or let go (an epic drag can change the Epics row's height); the rule is applied again at the drop.
 - The choice is kept **per browser** under its own key (`safeRoadmap.pins`), like the theme. It is not part of the roadmap, is not exported and is not saved in a Save as HTML copy.
 - Moving, resizing, highlighting and editing work in pinned rows as before. Tab and Shift+Tab never leave an item hidden under the pinned rows.
 - The **need-by connector behaves the same whether rows are pinned or not** (decided 29 December 2026): it is always drawn in full from the need-by marker to the milestone diamond, over the pinned rows, and it is drawn again while the page scrolls so it keeps meeting both ends (a pinned milestone stays put while the feature moves).
@@ -78,12 +78,31 @@ Decided with the person who raised issue #4 (keep the header visible while the r
 
 Decided 24 December 2026.
 
-- Four themes: **Light** (the original look), **Dark**, **Terminal** (Pip-Boy green phosphor: monospaced capitals, square corners, glow, optional CRT scanlines that give way to the high-contrast setting) and **Atomic** (Vault-Tec-style cream, blue and yellow, thick outlines). The Theme picker is in the header.
+- Four themes: **Light** (the original look), **Dark**, **Terminal** (Pip-Boy green phosphor: monospaced capitals, square corners, glow, optional CRT scanlines that give way to the high-contrast setting) and **Atomic** (Vault-Tec-style cream, blue and yellow, thick outlines). The Theme picker is in the **Settings** dialog (moved from the header, decided 31 December 2026; see "User settings").
 - **Expandable:** a theme is one entry in `src/app/themes.js` plus one `:root[data-theme="id"]` block at the end of `styles.css`. Every colour, radius and font in `styles.css` is a CSS variable, so no other code changes. Tests fail if a listed theme has no CSS block.
 - **Remembered per browser** (key `safeRoadmap.theme`), never in the roadmap, its export or a Save as HTML copy. Until a theme is chosen the page follows the system light or dark setting, live. A saved theme that no longer exists is ignored.
 - **Funding colours are tinted per theme** (hue kept, lightness and saturation moved into the theme's range) so they suit the surface; the stored colour is untouched and the text colour is chosen by APCA on the tinted colour, so the Lc 54 minimum holds in every theme. Fill colour still means funding source only.
 - **Printing always uses Light.**
 - The theme is applied by a tiny script in the page head before the first paint, so there is no flash of the wrong theme.
+
+## User settings
+
+Decided 31 December 2026; details confirmed 1 January 2027 with a working prototype.
+
+- A **Settings** dialog opens from a gear icon button at the right end of the header (hover text and screen-reader name "Settings"). It opens at the **top right, under the gear**, not in the centre like the other dialogs, so the board stays in view while a change applies. It holds:
+
+  | Setting | Choices | Default |
+  |---|---|---|
+  | Theme | the themes in `themes.js` (moved here from the header) | follow the system until chosen, as before |
+  | Gap between features and enablers | 0 to 18 px | **0 px** (decided 2 January 2027; it was a fixed 18 px before M9) |
+  | Pinned rows limit | 30% to 70% of the window height, in steps of 5% | 70% (tested 1 January 2027) |
+  | Length of a new feature or enabler | 1 sprint, 2 sprints, half a PI, whole PI (up to the IP sprint) | 2 sprints |
+
+- **Kept per browser**, like the theme and pinned rows: never part of the roadmap, its export, import or a Save as HTML copy. The theme keeps its own key (`safeRoadmap.theme`) so existing choices and the before-first-paint script are unchanged; the other settings share one key (`safeRoadmap.settings`). Anything unreadable or out of range falls back to the default for that setting only.
+- A change applies **at once** and is saved at once. Settings are not roadmap edits: they are not undo steps. The dialog has a **Restore defaults** button.
+- **Printing** uses the gap setting too. The theme is the exception: printing always uses Light.
+- **Gap and need-by markers (option C):** the gap is the strip above each bar (a fixed 18 px before M9, 0 px by default now). When the gap is at least 10 px the need-by triangle sits in the strip with its tip on the bar's top edge, as it did before M9. When the gap is smaller the triangle keeps its size and overlaps the bar's top edge: it reaches at most half its height (5 px) into the bar, and above its own lane only when the gap is under 5 px. It is drawn above the bars with a thin outline in the surface colour so it stays clear on every funding colour and theme; a LATE marker stays red. The marker never catches the pointer, so a bar under it can still be dragged, resized and double-clicked. When the gap is under 5 px the features row starts that much lower, so the first lane's markers are never cut off. The need-by connector still starts at the top (wide side) of the triangle, wherever it is drawn. Bars never overlap each other, whatever the gap. The marker is placed at its need-by date, so it is often not over its own bar; in a small gap it can overlap the bottom edge of a bar in the lane above.
+- **Length of a new feature or enabler** counts whole sprints of the PI it starts in (from that PI's start, as now): "1 sprint" ends at the end of the first sprint, "2 sprints" at the end of the second (the same as today's 28 days when sprints are 2 weeks; with 3-week sprints it is 6 weeks), "half a PI" at the end of half the delivery sprints, rounded down and at least one (7 delivery sprints give 3), and "whole PI" at the end of the last delivery sprint, so a new item never starts with the IP sprint warning. A PI with no IP sprint counts all its sprints. It never runs past the PI end. Dragging, resizing and the item dialog are unchanged. **New epics still cover one full PI.**
 
 ## Interaction
 
@@ -157,6 +176,7 @@ Changes are **saved automatically** in the browser (localStorage), shortly after
 ## Defaults
 
 - A new feature or enabler defaults to the currently highlighted epic if one is selected, otherwise the first epic. Its funding source follows that epic until changed.
+- A new feature or enabler is as long as the "Length of a new feature or enabler" setting (default 2 sprints); a new epic covers one full PI (see "User settings").
 
 ## Future versions
 
@@ -164,5 +184,5 @@ Changes are **saved automatically** in the browser (localStorage), shortly after
 
 ## Open questions
 
-None outstanding.
+None outstanding. (The pinned rows limit was settled on 1 January 2027: 70% by default, 30% to 70% in Settings.)
 

@@ -270,3 +270,39 @@ test('snapEpicToPis snaps typed or stale dates to whole PIs and fixes reversed r
   assert.deepEqual(M.snapEpicToPis(P, '2026-10-15', '2027-02-10'), { start: '2026-10-01', end: '2027-05-31' });
   assert.deepEqual(M.snapEpicToPis(P, '2027-03-01', '2026-10-05'), { start: '2027-02-01', end: '2027-05-31' });
 });
+
+// ---------- length of a new feature or enabler (M9 setting) ----------
+test('newFeatureEnd: each length in PI 07 (2-week sprints, 7 delivery sprints and an IP sprint)', () => {
+  const pi = P[0]; // 2026-10-01..2027-01-31, IP sprint 2027-01-18..31
+  assert.equal(M.newFeatureEnd(pi, '1sprint'), '2026-10-14');
+  assert.equal(M.newFeatureEnd(pi, '2sprints'), '2026-10-28');
+  assert.equal(M.newFeatureEnd(pi, 'halfpi'), '2026-11-11');   // 7 / 2 rounded down = 3 sprints
+  assert.equal(M.newFeatureEnd(pi, '1pi'), '2027-01-17');      // up to, not into, the IP sprint
+});
+
+test('newFeatureEnd: 2 sprints is the old 28 days whenever sprint 2 is an ordinary 2-week sprint', () => {
+  for (const pi of P) assert.equal(M.newFeatureEnd(pi, '2sprints'), M.addDays(pi.start, 27), pi.name);
+});
+
+test('newFeatureEnd: follows the sprint grid for other sprint lengths', () => {
+  const pi = { name: 'X', start: '2027-03-01', end: '2027-06-27', sprintWeeks: 3 }; // 119 days: 4 delivery (last one 5 weeks) + IP
+  assert.equal(M.newFeatureEnd(pi, '1sprint'), '2027-03-21');
+  assert.equal(M.newFeatureEnd(pi, '2sprints'), '2027-04-11');  // 6 weeks
+  assert.equal(M.newFeatureEnd(pi, 'halfpi'), '2027-04-11');    // 4 / 2 = 2 sprints
+  assert.equal(M.newFeatureEnd(pi, '1pi'), '2027-06-06');       // IP sprint is 2027-06-07..27
+});
+
+test('newFeatureEnd: short PIs, PIs with no IP sprint, and unknown lengths', () => {
+  const noIp = { name: 'S', start: '2027-03-01', end: '2027-03-21', sprintWeeks: 2 }; // 21 days: one sprint, no IP
+  for (const len of M.NEW_FEATURE_LENGTHS) assert.equal(M.newFeatureEnd(noIp, len), '2027-03-21', len);
+  const tiny = { name: 'T', start: '2027-03-01', end: '2027-03-05', sprintWeeks: 2 };
+  for (const len of M.NEW_FEATURE_LENGTHS) assert.equal(M.newFeatureEnd(tiny, len), '2027-03-05', len);
+  const two = { name: 'W', start: '2027-03-01', end: '2027-04-18', sprintWeeks: 2 }; // 49 days: 2 delivery + IP
+  assert.equal(M.newFeatureEnd(two, 'halfpi'), '2027-03-14');   // half of 2 = 1
+  assert.equal(M.newFeatureEnd(two, '2sprints'), '2027-04-04'); // sprint 2 also takes the leftover week
+  for (const bad of [undefined, null, '', '3sprints', 'HALFPI', 2]) assert.equal(M.newFeatureEnd(P[0], bad), '2026-10-28', String(bad));
+  for (const pi of P) for (const len of M.NEW_FEATURE_LENGTHS) {
+    const end = M.newFeatureEnd(pi, len);
+    assert.ok(end >= pi.start && end <= pi.end, pi.name + ' ' + len);
+  }
+});
